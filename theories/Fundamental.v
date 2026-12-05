@@ -3,7 +3,7 @@ From LogRel Require Import Utils Syntax.All GenericTyping DeclarativeTyping Logi
 From LogRel.LogicalRelation Require Import Properties.
 From LogRel.Validity Require Import Validity Irrelevance Properties ValidityTactics.
 From LogRel.Validity.Introductions Require Import Application Universe Pi Lambda Var Nat Empty SimpleArr Sigma Id.
-From LogRel.Validity.Introductions Require Import Quote Inject Reflect.
+From LogRel.Validity.Introductions Require Import Quote Inject.
 
 Set Primitive Projections.
 Set Universe Polymorphism.
@@ -207,31 +207,6 @@ Section Fundamental.
     + irrValid.
   Qed.
 
-  Lemma FundTmDecide : forall (Γ : context) (A t u : term),
-    FundTy Γ A -> FundTmEq Γ A t t -> FundTmEq Γ A u u -> FundTm Γ tNat (tDecide A t u).
-  Proof.
-    intros * [] [] []; econstructor.
-    unshelve eapply DecideCongValid; tea.
-    irrValid.
-    Unshelve. apply natValid.
-  Qed.
-
-  Lemma FundTmReflect : forall (Γ : context) (A t u e : term),
-    FundTy Γ A ->
-    FundTm Γ A t ->
-    FundTm Γ A u ->
-    FundTm Γ (tId tNat (tDecide A t u) tZero) e -> FundTm Γ (tId A t u) (tReflect A t u e).
-  Proof.
-    intros * [] [] [] []; econstructor.
-    unshelve eapply ReflectCongValid; tea.
-    + irrValid.
-    + apply natValid.
-    + irrValid.
-    + irrValid.
-    Unshelve.
-    unshelve eapply IdValid; irrValid.
-  Qed.
-
 (*
   Lemma FundTmStep : forall (Γ : context) (t u : term),
     FundTmEq Γ (arr tNat tNat) t t -> FundTmEq Γ tNat u u ->
@@ -369,89 +344,6 @@ Section Fundamental.
     + irrValid.
     + irrValid.
     + irrValid.
-  Qed.
-
-  Lemma FundTmEqDecideEvalEq : forall Γ A t u,
-    FundTy Γ A ->
-    FundTmEq Γ A t t ->
-    FundTmEq Γ A u u ->
-    dnf t -> dnf u -> closed0 t -> closed0 u -> eqnf t u ->
-    FundTmEq Γ tNat (tDecide A t u) tZero.
-  Proof.
-    intros * [] [] [] **; econstructor.
-    eapply DecideEvalEqValid; tea.
-    + irrValid.
-    + apply term_eq_beq; tea.
-    Unshelve. apply natValid.
-  Qed.
-
-  Lemma FundTmEqDecideEvalNeq : forall Γ A t u,
-    FundTy Γ A ->
-    FundTmEq Γ A t t ->
-    FundTmEq Γ A u u ->
-    dnf t -> dnf u -> closed0 t -> closed0 u -> negb (term_beq (erase t) (erase u)) = true ->
-    FundTmEq Γ tNat (tDecide A t u) (tSucc tZero).
-  Proof.
-    intros * [] [] [] **; econstructor.
-    eapply DecideEvalNeqValid; tea.
-    irrValid.
-    Unshelve. apply natValid.
-  Qed.
-
-  Lemma FundTmEqDecideCong : forall Γ A A' t t' u u',
-    FundTyEq Γ A A' -> FundTmEq Γ A t t' -> FundTmEq Γ A u u' ->
-    FundTmEq Γ tNat (tDecide A t u) (tDecide A' t' u').
-  Proof.
-    intros * [] [] []; econstructor.
-    eapply DecideCongValid; tea; irrValid.
-    Unshelve.
-    + irrValid.
-    + apply natValid.
-    + irrValid.
-  Qed.
-
-  Lemma FundTmEqReflectEval : forall (Γ : context) (A X x t u : term),
-    FundTy Γ A ->
-    FundTm Γ A t ->
-    FundTm Γ A u ->
-    FundTyEq Γ X tNat ->
-    FundTmEq Γ tNat x (tDecide A t u) ->
-    FundTmEq Γ tNat x tZero -> FundTmEq Γ (tId A t u) (tReflect A t u (tRefl X x)) (tRefl A t).
-  Proof.
-    intros * [] [] [] [] [] []; econstructor.
-    eapply ReflectEvalValid; tea.
-    all: try irrValid.
-    Unshelve.
-    + eapply IdValid.
-      all: irrValid.
-    + apply natValid.
-    + irrValid.
-    Unshelve.
-    irrValid.
-  Qed.
-
-  Lemma FundTmEqReflectCong : forall (Γ : context) (A A' t t' u u' e e' : term),
-    FundTy Γ A ->
-    FundTyEq Γ A A' ->
-    FundTmEq Γ A t t' ->
-    FundTmEq Γ A u u' ->
-    FundTmEq Γ (tId tNat (tDecide A t u) tZero) e e' ->
-    FundTmEq Γ (tId A t u) (tReflect A t u e) (tReflect A' t' u' e').
-  Proof.
-    intros * [] [] [] [] [].
-    assert [Γ ||-v< one > tId A t u ≅ tId A t u | VΓ].
-    { unshelve eapply IdValid; tea; irrValid. }
-    unshelve econstructor; [tea|irrValid|].
-    unshelve eapply ReflectCongValid.
-    + eapply IdValid.
-      - eapply DecideCongValid; irrValid.
-      - unshelve apply zeroValid.
-    + unshelve irrValid.
-    + unshelve apply natValid.
-    + unshelve irrValid.
-    + unshelve irrValid.
-    + unshelve irrValid.
-    Unshelve. all: irrValid.
   Qed.
 
 (*
@@ -1035,8 +927,6 @@ Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) 
   + intros; now eapply FundTmIdElim.
   + intros; now eapply FundTmQuote.
   + intros; now eapply FundTmInject.
-  + intros; now apply FundTmDecide.
-  + intros; now apply FundTmReflect.
 (*   + intros; now apply FundTmStep. *)
 (*   + intros; now apply FundTmReflect. *)
   + intros; now eapply FundTmConv.
@@ -1052,11 +942,6 @@ Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) 
   + intros; now apply FundTmEqQuoteCong.
   + intros; now apply FundTmEqInjectEval.
   + intros; now apply FundTmEqInjectCong.
-  + intros; now apply FundTmEqDecideEvalEq.
-  + intros; now apply FundTmEqDecideEvalNeq.
-  + intros; now apply FundTmEqDecideCong.
-  + intros; now apply FundTmEqReflectEval.
-  + intros; now apply FundTmEqReflectCong.
 (*   + intros; now eapply FundTmEqStepEval. *)
 (*   + intros; now eapply FundTmEqStepCong. *)
 (*   + intros; now apply FundTmEqReflectEval. *)

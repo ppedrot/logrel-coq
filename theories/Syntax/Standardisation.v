@@ -40,12 +40,6 @@ Inductive sred : red_tag -> term -> term -> Set :=
   [w →s tIdElim A' x' P' hr' y' e']
 | sred_quote {w A A' t t'} : [w →w* tQuote A t] -> [A →s A'] -> [t →s t'] -> [w →s tQuote A' t']
 | sred_inject {w A A' t t' u u' e e'} : [w →w* tInject A t u e] -> [A →s A'] -> [t →s t'] -> [u →s u'] -> [e →s e'] -> [w →s tInject A' t' u' e']
-| sred_decide {w A A' t t' u u'} :
-  [w →w* tDecide A t u] -> [A →s A'] -> [t →s t'] -> [u →s u'] -> [w →s tDecide A' t' u']
-| sred_reflect {w A A' t t' u u' e e'} :
-  [w →w* tReflect A t u e] -> [A →s A'] -> [t →s t'] -> [u →s u'] ->  [e →s e'] -> [w →s tReflect A' t' u' e']
-| sred_reify {w A A' t t' u u' e e'} :
-  [w →w* tReify A t u e] -> [A →s A'] -> [t →s t'] -> [u →s u'] ->  [e →s e'] -> [w →s tReify A' t' u' e']
 
 | wred_BRed {A a t} :
   [tApp (tLambda A t) a →w t[a..]]
@@ -90,29 +84,7 @@ Inductive sred : red_tag -> term -> term -> Set :=
   [e →w e'] ->
   [tInject A t u e →w tInject A t u e']
 
-| wred_decideEvalEq {A t t' u u'} :
-  [t →s t'] -> [u →s u'] ->
-  dnf t' -> dnf u' ->
-  closed0 t' -> closed0 u' ->
-  term_beq (erase t') (erase u') ->
-  [tDecide A t u →w tZero]
-| wred_decideEvalNeq {A t t' u u'} :
-  [t →s t'] -> [u →s u'] ->
-  dnf t' -> dnf u' ->
-  closed0 t' -> closed0 u' ->
-  negb (term_beq (erase t') (erase u')) ->
-  [tDecide A t u →w tSucc tZero]
 
-| wred_reflectEval {A X x t u} :
-  [tReflect A t u (tRefl X x) →w tRefl A t]
-| wred_reflectSubt {A t u e e'} :
-  [e →w e'] ->
-  [tReflect A t u e →w tReflect A t u e']
-| wred_reifyEval {A X x t u} :
-  [tReify A t u (tRefl X x) →w tRefl tNat tZero]
-| wred_reifySubt {A t u e e'} :
-  [e →w e'] ->
-  [tReify A t u e →w tReify A t u e']
 
 | wred_refl {t} : [t →w* t]
 | wred_trans {t u r} :
@@ -168,11 +140,6 @@ intros tag t t' ρ Hr; revert ρ; induction Hr; intros ρ; cbn in *; eauto using
   constructor.
 + rewrite quote_ren; [|tea].
   constructor; eauto using dnf_ren, closed0_ren.
-+ econstructor; eauto using dnf_ren, closed0_ren.
-  rewrite !erase_is_closed0_ren_id; tea.
-+ econstructor; eauto using dnf_ren, closed0_ren.
-  revert i; apply contraNN.
-  now rewrite !erase_is_closed0_ren_id.
 Unshelve. all: exact tZero.
 Qed.
 
@@ -194,16 +161,6 @@ all: try eauto 10 using sred, wsred_step.
   constructor.
 + rewrite quote_subst; [|tea].
   constructor; eauto using closed0_subst, dnf_closed0_subst, sred_refl.
-+ econstructor.
-  1:{ apply IHsred1; eauto using sred_refl. }
-  1:{ apply IHsred2; eauto using sred_refl. }
-  1-4: eauto using closed0_subst, dnf_closed0_subst.
-  rewrite !erase_is_closed0_subst_id; eauto.
-+ econstructor.
-  1:{ apply IHsred1; eauto using sred_refl. }
-  1:{ apply IHsred2; eauto using sred_refl. }
-  1-4: eauto using closed0_subst, dnf_closed0_subst.
-  rewrite !erase_is_closed0_subst_id; eauto.
 Unshelve. all: exact U.
 Qed.
 
@@ -280,26 +237,6 @@ induction Hr; try discriminate Htag.
 Qed.
 
 Lemma wsred_inject : forall A t u e e', [e →w* e'] -> [tInject A t u e →w* tInject A t u e'].
-Proof.
-intros * Hr.
-remember RedWhStar as tag eqn:Htag in *.
-induction Hr; try discriminate Htag.
-+ reflexivity.
-+ econstructor; [|eauto].
-  now constructor.
-Qed.
-
-Lemma wsred_reflect : forall A t u e e', [e →w* e'] -> [tReflect A t u e →w* tReflect A t u e'].
-Proof.
-intros * Hr.
-remember RedWhStar as tag eqn:Htag in *.
-induction Hr; try discriminate Htag.
-+ reflexivity.
-+ econstructor; [|eauto].
-  now constructor.
-Qed.
-
-Lemma wsred_reify : forall A t u e e', [e →w* e'] -> [tReify A t u e →w* tReify A t u e'].
 Proof.
 intros * Hr.
 remember RedWhStar as tag eqn:Htag in *.
@@ -452,30 +389,6 @@ all: try now (inversion Hst; subst; inversion Hred; subst; eauto using sred).
     eapply redalg_sred_trans; [now eapply wsred_inject|].
     eapply redalg_sred_trans; [eapply wsred_step, wred_injectEval|].
     eauto using sred.
-+ inversion Hst; subst.
-  inversion Hred; subst.
-  - econstructor; eauto.
-  - eapply redalg_sred_trans; [tea|].
-    constructor; eapply wsred_step, wred_decideEvalEq; eauto using dnf_unannot_rev.
-  - eapply redalg_sred_trans; [tea|].
-    econstructor; [|apply sred_refl].
-    eapply wsred_step, wred_decideEvalNeq; eauto using dnf_unannot_rev.
-+ inversion Hst; subst.
-  inversion Hred; subst.
-  - econstructor; eauto.
-  - inversion H8; subst.
-    eapply redalg_sred_trans; [tea|].
-    eapply redalg_sred_trans; [now eapply wsred_reflect|].
-    eapply redalg_sred_trans; [apply wsred_step; eauto using sred|].
-    eauto using sred.
-+ inversion Hst; subst.
-  inversion Hred; subst.
-  - econstructor; eauto.
-  - inversion H8; subst.
-    eapply redalg_sred_trans; [tea|].
-    eapply redalg_sred_trans; [now eapply wsred_reify|].
-    eapply redalg_sred_trans; [apply wsred_step; eauto using sred|].
-    eauto using sred.
 Unshelve. all: exact U.
 Qed.
 
@@ -613,27 +526,6 @@ all: try (injection Hr; intros; subst; try now inversion Hn).
   eexists; split; [|split]; [|now eapply whne_tInject|].
   - now eapply redalg_inject, eval_dredalg.
   - apply dredalg_inject; eauto; now eapply eval_dredalg.
-+ cbn in Hr; casenf; repeat expandopt.
-  - match goal with [ H : context [term_beq ?t ?u] |- _ ] => remember (term_beq t u) as tub eqn:Htub end.
-    destruct tub; injection Hr; intros; subst; inversion Hn.
-  - eexists; split; [|split].
-    * eapply redalg_decide; eauto using eval_dredalg, eval_dnf.
-    * eauto using whne, whnf, eval_dnf.
-    * injection Hr; intros; subst; apply dredalg_decide; eauto using eval_dredalg, eval_dnf.
-+ cbn in Hr; casenf; repeat expandopt; try congruence.
-  eexists; split; [|split].
-  - eapply redalg_decide; eauto using eval_dredalg, eval_dnf.
-  - constructor; eauto using eval_dnf.
-  - injection Hr; intros; subst.
-    eapply dredalg_decide; eauto using eval_dnf, eval_dredalg.
-+ eexists; split; [|split]; [|now eapply whne_tReflect|].
-  - now eapply redalg_reflect, eval_dredalg.
-  - apply dredalg_reflect; eauto using eval_dredalg, eval_dnf.
-    now inversion Hn; subst.
-+ eexists; split; [|split]; [|now eapply whne_tReify|].
-  - now eapply redalg_reify, eval_dredalg.
-  - apply dredalg_reify; eauto using eval_dredalg, eval_dnf.
-    now inversion Hn; subst.
 Qed.
 
 (* Quasi-reduction: reduction up to some annotations *)
@@ -659,7 +551,7 @@ assert (Hne : forall t u, unannot t = unannot u -> dne t -> dne u).
 assert (Hwhne : forall t u, unannot t = unannot u -> whne t -> whne u).
 { intros; now eapply whne_eqannot. }
 unfold eqannot; intros deep t t' u Htt' Hr; revert t' Htt'; induction Hr; intros; cbn in *.
-all: try match goal with H : is_true ?deep |- _ => match deep with term_beq _ _ => fail 1 end; destruct deep; [|discriminate H] end.
+all: try match goal with H : is_true ?deep |- _ => destruct deep; [|discriminate H] end.
 all: repeat match goal with H : _ = unannot ?t |- _ => destruct t; try discriminate H; []; try (injection H; intros; subst); clear H end.
 all: repeat match goal with
   | H : forall (t' : term), (unannot ?t = unannot t') -> _, H' : unannot ?t = _ |- _ =>
@@ -668,25 +560,11 @@ all: repeat match goal with
 all: try (eexists; split; [|now constructor; eauto]; []; cbn; congruence).
 + eexists; split; [|constructor].
   rewrite !unannot_subst1; congruence.
-+ exists tZero; split; [reflexivity|].
-  constructor; eauto using closed0_eqannot.
-  rewrite !erase_unannot_etared in *; apply term_eq_beq; apply term_beq_eq in i; congruence.
-+ exists (tSucc tZero); split; [reflexivity|].
-  constructor; eauto using closed0_eqannot.
-  revert i; apply contraNN; intro i.
-  apply term_beq_eq in i; apply term_eq_beq.
-  rewrite !erase_unannot_etared in *; congruence.
 + eexists; split; [reflexivity|].
   replace (erase t) with (erase t'2); [eauto using @OneRedAlg, closed0_eqannot|].
   rewrite !erase_unannot_etared; now f_equal.
 + eexists (tQuote _ _); split; [|apply quoteDom; eauto using closed0_eqannot]; [cbn; congruence|].
   intro Hc; elim n; unfold closed0 in *; rewrite <- closedn_unannot; rewrite <- closedn_unannot in Hc; congruence.
-+ rewrite H, H0.
-  eexists (tDecide projT1 _ _); split; [now cbn; f_equal|].
-  destruct deep; [|discriminate].
-  constructor; eauto.
-  destruct s as [s|s]; [left|right]; intro Hc; elim s;
-  unfold closed0 in *; rewrite <- closedn_unannot; rewrite <- closedn_unannot in Hc; congruence.
 Qed.
 
 Lemma eqannot_redalg_qred : forall deep t t' u,
@@ -844,37 +722,6 @@ all: try now (eapply qred_dqred, IHsred; eauto using whnf, whne; eapply qred_ref
   destruct IHsred4 as (u₀&?&?); tea.
   eexists; split; [now apply eqannot_tInject|].
   apply dredalg_inject; eauto using dnf_eqannot, dne_eqannot.
-+ eapply qred_trans with (tDecide A t' u').
-  - apply qred_dqred, IHsred1; eauto using whnf, whne.
-    destruct IHsred3 as (t₀&?&?); tea.
-    destruct IHsred4 as (u₀&?&?); tea.
-    eexists; split; [|eapply redalg_decide; cbn; eauto using dnf_eqannot].
-    apply eqannot_tDecide; eauto; reflexivity.
-  - destruct IHsred2 as (A₀&?&?); tea.
-    eexists; split; [|apply dredalg_decide]; eauto.
-    apply eqannot_tDecide; eauto; reflexivity.
-+ destruct IHsred5 as (e₀&?&He); eauto using dnf, dne.
-  apply dredalg_whne_inv in He; [|eapply dne_eqannot; tea].
-  destruct He as (en&?&?&?).
-  assert (qred false (tReflect A t u e) (tReflect A t u en)).
-  { eexists; split; [reflexivity|]; now apply redalg_reflect. }
-  eapply qred_trans; [eapply qred_dqred, IHsred1; tea|]; eauto using whnf, whne.
-  destruct IHsred2 as (A₀&?&?); tea.
-  destruct IHsred3 as (t₀&?&?); tea.
-  destruct IHsred4 as (u₀&?&?); tea.
-  eexists; split; [now apply eqannot_tReflect|].
-  apply dredalg_reflect; eauto using dnf_eqannot, dne_eqannot.
-+ destruct IHsred5 as (e₀&?&He); eauto using dnf, dne.
-  apply dredalg_whne_inv in He; [|eapply dne_eqannot; tea].
-  destruct He as (en&?&?&?).
-  assert (qred false (tReify A t u e) (tReify A t u en)).
-  { eexists; split; [reflexivity|]; now apply redalg_reify. }
-  eapply qred_trans; [eapply qred_dqred, IHsred1; tea|]; eauto using whnf, whne.
-  destruct IHsred2 as (A₀&?&?); tea.
-  destruct IHsred3 as (t₀&?&?); tea.
-  destruct IHsred4 as (u₀&?&?); tea.
-  eexists; split; [now apply eqannot_tReify|].
-  apply dredalg_reify; eauto using dnf_eqannot, dne_eqannot.
 + destruct H0 as (r₀&?&?).
   eexists; split; [tea|].
   econstructor; [|tea]; constructor.
@@ -1049,62 +896,6 @@ all: try now (eapply qred_dqred, IHsred; eauto using whnf, whne; eapply qred_ref
     eexists; split; [|tea].
     etransitivity; [tea|]; now apply eqannot_tInject.
   - discriminate.
-+ eapply qred_trans with (tDecide A t' u').
-  - destruct IHsred1 as (t₀&?&?); tea.
-    destruct IHsred2 as (u₀&?&?); tea.
-    eexists; split; [apply eqannot_tDecide; tea; reflexivity|].
-    apply redalg_decide; eauto using dnf_eqannot.
-  - eapply qred_trans; [|tea].
-    apply red_qred, redalg_one_step; constructor; eauto.
-+ eapply qred_trans with (tDecide A t' u').
-  - destruct IHsred1 as (t₀&?&?); tea.
-    destruct IHsred2 as (u₀&?&?); tea.
-    eexists; split; [apply eqannot_tDecide; tea; reflexivity|].
-    apply redalg_decide; eauto using dnf_eqannot.
-  - eapply qred_trans; [|tea].
-    apply red_qred, redalg_one_step; constructor; eauto.
-+ eapply qred_trans; [|tea].
-  apply red_qred, redalg_one_step; constructor; eauto.
-+ destruct H1 as (r₀&?&Hr).
-  apply redalg_eval in Hr; [|now eapply whnf_eqannot].
-  destruct Hr as [k Hr]; rewrite UntypedReduction.eval_unfold in Hr.
-  destruct k; [discriminate Hr|].
-  expandopt; caseval; try casenf.
-  - apply eval_dredalg in Hrw.
-    edestruct IHsred as (e₀&He₀&?); [|now apply red_qred|]; eauto using whnf, whne.
-    destruct e₀; try discriminate He₀; unfold eqannot in He₀; cbn in He₀; injection He₀; intros.
-    eexists; split; [tea|].
-    injection Hr; intros; subst; clear Hr.
-    etransitivity; [now eapply redalg_reflect|tea].
-    apply redalg_one_step; constructor.
-  - injection Hr; intros; subst; clear Hr.
-    apply eval_dredalg in Hrw.
-    edestruct IHsred as (e₀&He₀&?); [|now apply red_qred|]; eauto using whnf, whne.
-    assert (Hred : [tReflect A t u e ⤳* tReflect A t u e₀]) by now eapply redalg_reflect.
-    eexists; split; [|tea].
-    etransitivity; [tea|]; now apply eqannot_tReflect.
-  - discriminate.
-+ eapply qred_trans; [|tea].
-  apply red_qred, redalg_one_step; constructor; eauto.
-+ destruct H1 as (r₀&?&Hr).
-  apply redalg_eval in Hr; [|now eapply whnf_eqannot].
-  destruct Hr as [k Hr]; rewrite UntypedReduction.eval_unfold in Hr.
-  destruct k; [discriminate Hr|].
-  expandopt; caseval; try casenf.
-  - apply eval_dredalg in Hrw.
-    edestruct IHsred as (e₀&He₀&?); [|now apply red_qred|]; eauto using whnf, whne.
-    destruct e₀; try discriminate He₀; unfold eqannot in He₀; cbn in He₀; injection He₀; intros.
-    eexists; split; [tea|].
-    injection Hr; intros; subst; clear Hr.
-    etransitivity; [now eapply redalg_reify|tea].
-    apply redalg_one_step; constructor.
-  - injection Hr; intros; subst; clear Hr.
-    apply eval_dredalg in Hrw.
-    edestruct IHsred as (e₀&He₀&?); [|now apply red_qred|]; eauto using whnf, whne.
-    assert (Hred : [tReify A t u e ⤳* tReify A t u e₀]) by now eapply redalg_reify.
-    eexists; split; [|tea].
-    etransitivity; [tea|]; now apply eqannot_tReify.
-  - discriminate.
 Qed.
 
 Lemma sred_dredalg : forall t u, [t →s u] -> dnf u -> ∑ u', eqannot u u' × [t ⇶* u'].
@@ -1141,12 +932,6 @@ Inductive erased : term -> term -> Set :=
   erased (tIdElim A x P hr y e) (tIdElim A' x' P' hr' y' e')
 | erased_tQuote {A A' t t'} : erased A A' -> erased t t' -> erased (tQuote A t) (tQuote A' t')
 | erased_tInject {A A' t t' u u' e e'} : erased A A' -> erased t t' -> erased u u' -> erased e e' -> erased (tInject A t u e) (tInject A' t' u' e')
-| erased_tDecide {A A' t t' u u'} :
-  erased A A' -> erased t t' -> erased u u' -> erased (tDecide A t u) (tDecide A' t' u')
-| erased_tReflect {A A' t t' u u' e e'} :
-  erased A A' -> erased t t' -> erased u u' -> erased e e' -> erased (tReflect A t u e) (tReflect A' t' u' e')
-| erased_tReify {A A' t t' u u' e e'} :
-  erased A A' -> erased t t' -> erased u u' -> erased e e' -> erased (tReify A t u e) (tReify A' t' u' e')
 (** Additional erasure primitives *)
 | erased_tLambda_eta {A t r} : erased t (tApp r⟨↑⟩ (tRel 0)) -> erased (tLambda A t) r
 | erased_tPair_eta {A B a b r} : erased a (tFst r) -> erased b (tSnd r) -> erased (tPair A B a b) r
@@ -1171,7 +956,7 @@ Proof.
 induction 1; eauto using
   eqnf_tRel, eqnf_tSort, eqnf_tProd, eqnf_tLambda, eqnf_tApp, eqnf_tNat, eqnf_tZero, eqnf_tSucc,
   eqnf_tNatElim, eqnf_tEmpty, eqnf_tEmptyElim, eqnf_tSig, eqnf_tPair, eqnf_tFst, eqnf_tSnd, eqnf_tId,
-  eqnf_tRefl, eqnf_tIdElim, eqnf_tQuote, eqnf_tInject, eqnf_tDecide, eqnf_tReflect, eqnf_tReify, eqnf_tLambda_whne, eqnf_tPair_whne.
+  eqnf_tRefl, eqnf_tIdElim, eqnf_tQuote, eqnf_tInject, eqnf_tLambda_whne, eqnf_tPair_whne.
 Qed.
 
 Lemma erased_is_closedn : forall t t' n, erased t t' -> is_closedn n t = is_closedn n t'.
@@ -1220,8 +1005,6 @@ Proof.
 induction 1; intros Hne; inversion Hne; subst; eauto using whne.
 + constructor; eauto using erased_dnf.
   unfold closed0; erewrite <- erased_is_closedn; tea.
-+ constructor; eauto using erased_dnf.
-  destruct H5; [left|right]; unfold closed0; erewrite <- erased_is_closedn; tea.
 Qed.
 
 Lemma erased_ren : forall t t' ρ, erased t t' -> erased t⟨ρ⟩ t'⟨ρ⟩.
@@ -1277,14 +1060,13 @@ all: eauto 10 using erased.
 Qed.
 
 Fixpoint is_shallow t := match t with
-| tQuote _ _ | tDecide _ _ _ => false
+| tQuote _ _ => false
 | tApp t _ => is_shallow t
 | tNatElim _ _ _ t => is_shallow t
 | tIdElim _ _ _ _ _ t => is_shallow t
 | tEmptyElim _ t => is_shallow t
 | tFst t | tSnd t => is_shallow t
 | tInject _ _ _ e => is_shallow e
-| tReflect _ _ _ t | tReify _ _ _ t => is_shallow t
 | _ => true
 end.
 
@@ -1301,13 +1083,6 @@ all: eauto using sred, wsred_app, wsred_natElim, wsred_idElim, wsred_emptyElim, 
 + eauto 10 using wsred_trans, sred, wsred_snd.
 + eauto 10 using wsred_trans, sred, wsred_snd.
 + eauto 10 using wsred_trans, sred, wsred_idElim.
-+ eauto 12 using bigstep_dredalg, dredalg_pred_clos, pred_sred, sred, bigstep_dnf.
-+ eauto 12 using bigstep_dredalg, dredalg_pred_clos, pred_sred, sred, bigstep_dnf.
-+ discriminate H1.
-+ eauto 10 using wsred_trans, sred, wsred_reflect.
-+ eauto 10 using wsred_trans, sred, wsred_reflect.
-+ eauto 10 using wsred_trans, sred, wsred_reify.
-+ eauto 10 using wsred_trans, sred, wsred_reify.
 + eauto 7 using bigstep_dredalg, dredalg_pred_clos, pred_sred, sred, bigstep_dnf.
 + discriminate H0.
 + eauto using wsred_trans, sred, wsred_inject.
@@ -1428,7 +1203,7 @@ all: repeat match goal with
   edestruct H as (?&Her&?); [exact He|]; clear H
 end.
 all: try (eexists; split; [now eauto using erased|]).
-all: eauto using sred, wsred_app, wsred_natElim, wsred_idElim, wsred_emptyElim, wsred_fst, wsred_snd, wsred_inject, wsred_reflect, wsred_reify.
+all: eauto using sred, wsred_app, wsred_natElim, wsred_idElim, wsred_emptyElim, wsred_fst, wsred_snd, wsred_inject.
 + inversion H1; subst; clear H1.
   - edestruct IHsred2 as (v₀&Hv&?); tea.
     eexists; split; [now constructor|]; eauto using sred.
@@ -1470,19 +1245,6 @@ all: eauto using sred, wsred_app, wsred_natElim, wsred_idElim, wsred_emptyElim, 
 + eexists; split; [apply erased_refl|].
   replace (erase t') with (erase projT1) by now symmetry; apply erased_eqnf.
   eauto using sred, erased_dnf, erased_closed0.
-+ apply wsred_step.
-  econstructor; eauto using erased_dnf, erased_closed0.
-  apply term_eq_beq; apply term_beq_eq in i.
-  etransitivity; [|etransitivity]; [|apply i|].
-  - now symmetry; apply erased_eqnf.
-  - now apply erased_eqnf.
-+ apply wsred_step.
-  econstructor; eauto using erased_dnf, erased_closed0.
-  revert i; apply contraNN; intro i.
-  apply term_eq_beq; apply term_beq_eq in i.
-  etransitivity; [|etransitivity]; [|apply i|].
-  - now apply erased_eqnf.
-  - now symmetry; apply erased_eqnf.
 + now etransitivity.
 Unshelve. all: exact U.
 Qed.

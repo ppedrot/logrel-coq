@@ -3,7 +3,7 @@
 all: logrel
 
 autosubst:
-	autosubst -f -s urocq -v ge813 -p ./theories/AutoSubst/Ast_preamble -no-static -o ./theories/AutoSubst/Ast.v ./theories/AutoSubst/Ast.sig
+	autosubst -allfv -f -s urocq -v ge813 -p ./theories/AutoSubst/Ast_preamble -no-static -o ./theories/AutoSubst/Ast.v ./theories/AutoSubst/Ast.sig
 
 logrel: Makefile.rocq
 	@+$(MAKE) -f Makefile.rocq all

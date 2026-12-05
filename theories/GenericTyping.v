@@ -350,17 +350,6 @@ Section GenericTyping.
       [ Γ |- u : A ] ->
       [ Γ |- e : tId tNat (tQuote A t) (tQuote A u) ] ->
       [ Γ |- tInject A t u e : tId A t u ];
-    ty_decide {Γ A t u} :
-      [Γ |- A] ->
-      [Γ |- t ≅ t : A] ->
-      [Γ |- u ≅ u : A] ->
-      [Γ |- tDecide A t u : tNat];
-    ty_reflect {Γ A t u e} :
-      [Γ |- A] ->
-      [Γ |- t : A] ->
-      [Γ |- u : A] ->
-      [Γ |- e : tId tNat (tDecide A t u) tZero] ->
-      [Γ |- tReflect A t u e : tId A t u];
 (*     ty_step {Γ} {t u} : *)
 (*       [ Γ |- t ≅ t : arr tNat tNat ] -> *)
 (*       [ Γ |- u ≅ u : tNat ] -> *)
@@ -522,21 +511,6 @@ Section GenericTyping.
       [Γ |- u ≅ u' : A] ->
       [Γ |- e ~ e' : tId tNat (tQuote A t) (tQuote A u) ] ->
       [Γ |- tInject A t u e ~ tInject A' t' u' e' : tId A t u];
-    convneu_decide {Γ A A' t t' u u'} :
-      [Γ |- A] ->
-      [Γ |- A ≅ A'] ->
-      [Γ |- t ≅ t' : A] ->
-      [Γ |- u ≅ u' : A] ->
-      dnf t -> dnf t' -> dnf u -> dnf u' ->
-      (~ closed0 t) + (~ closed0 u) -> (~ closed0 t') + (~ closed0 u') ->
-      [Γ |- tDecide A t u ~ tDecide A' t' u' : tNat];
-    convneu_reflect {Γ A A' t t' u u' e e'} :
-      [Γ |- A] ->
-      [Γ |- A ≅ A'] ->
-      [Γ |- t ≅ t' : A] ->
-      [Γ |- u ≅ u' : A] ->
-      [Γ |- e ~ e' : tId tNat (tDecide A t u) tZero] ->
-      [Γ |- tReflect A t u e ~ tReflect A' t' u' e' : tId A t u];
 (*     convneu_step {Γ t t' t₀ u u' u₀} : *)
 (*       [Γ |- t ≅ t' : arr tNat tNat] -> *)
 (*       [Γ |- u ≅ u' : tNat] -> *)
@@ -667,42 +641,6 @@ Section GenericTyping.
       [Γ |- u : A] ->
       [Γ |- e ⤳* e' : tId tNat (tQuote A t) (tQuote A u)] ->
       [Γ |- tInject A t u e ⤳* tInject A t u e' : tId A t u];
-    redtm_decide_eval_eq {Γ A t u} :
-      [Γ |- A] ->
-      [Γ |- t ≅ t : A] ->
-      [Γ |- u ≅ u : A] ->
-      dnf t -> closed0 t -> dnf u -> closed0 u -> term_beq (erase t) (erase u) ->
-      [Γ |- tDecide A t u ⤳* tZero : tNat];
-    redtm_decide_eval_neq {Γ A t u} :
-      [Γ |- A] ->
-      [Γ |- t ≅ t : A] ->
-      [Γ |- u ≅ u : A] ->
-      dnf t -> closed0 t -> dnf u -> closed0 u -> negb (term_beq (erase t) (erase u)) ->
-      [Γ |- tDecide A t u ⤳* tSucc tZero : tNat];
-    redtm_decide {Γ A t t' u u'} :
-      [Γ |- A] ->
-      [Γ |- t ≅ t' : A] ->
-      [Γ |- u ≅ u' : A] ->
-      [ t ⇶* t' ] ->
-      [ u ⇶* u' ] ->
-      dnf t' -> dnf u' ->
-      [Γ |- tDecide A t u ⤳* tDecide A t' u' : tNat];
-    redtm_reflect_eval {Γ A X x t u} :
-      [Γ |- A] ->
-      [Γ |- t : A] ->
-      [Γ |- u : A] ->
-      [Γ |- X] ->
-      [Γ |- x : X] ->
-      [Γ |- X ≅ tNat] ->
-      [Γ |- x ≅ tDecide A t u : tNat] ->
-      [Γ |- x ≅ tZero : tNat] ->
-      [Γ |- tReflect A t u (tRefl X x) ⤳* tRefl A t : tId A t u];
-    redtm_reflect {Γ A t u e e'} :
-      [Γ |- A] ->
-      [Γ |- t : A] ->
-      [Γ |- u : A] ->
-      [Γ |- e ⤳* e' : tId tNat (tDecide A t u) tZero] ->
-      [Γ |- tReflect A t u e ⤳* tReflect A t u e' : tId A t u];
     redtm_evalquote {Γ A t} :
       [Γ |- A] ->
       [Γ |- t ≅ t : A] -> dnf t -> closed0 t ->

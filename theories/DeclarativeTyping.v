@@ -137,17 +137,6 @@ Section Definitions.
     [Γ |- u : A] ->
     [Γ |- e : tId tNat (tQuote A t) (tQuote A u) ] ->
     [Γ |- tInject A t u e : tId A t u]
-  | wfTermDecide {Γ} {A t u} :
-    [Γ |- A] ->
-    [Γ |- t ≅ t : A] ->
-    [Γ |- u ≅ u : A] ->
-    [Γ |- tDecide A t u : tNat]
-  | wfTermReflect {Γ A t u e} :
-    [Γ |- A] ->
-    [Γ |- t : A] ->
-    [Γ |- u : A] ->
-    [Γ |- e : tId tNat (tDecide A t u) tZero] ->
-    [Γ |- tReflect A t u e : tId A t u]
 (*   | wfTermStep {Γ} {t u} : *)
 (*     [Γ |- t ≅ t : arr tNat tNat] -> *)
 (*     [Γ |- u ≅ u : tNat] -> *)
@@ -226,38 +215,6 @@ Section Definitions.
     [Γ |- u ≅ u' : A] ->
     [Γ |- e ≅ e' : tId tNat (tQuote A t) (tQuote A u) ] ->
     [Γ |- tInject A t u e ≅ tInject A' t' u' e' : tId A t u]
-  | TermDecideEvalEq {Γ} {A t u} :
-    [Γ |- A] ->
-    [Γ |- t ≅ t : A] ->
-    [Γ |- u ≅ u : A] ->
-    dnf t -> dnf u -> closed0 t -> closed0 u -> eqnf t u ->
-    [Γ |- tDecide A t u ≅ tZero : tNat]
-  | TermDecideEvalNeq {Γ} {A t u} :
-    [Γ |- A] ->
-    [Γ |- t ≅ t : A] ->
-    [Γ |- u ≅ u : A] ->
-    dnf t -> dnf u -> closed0 t -> closed0 u -> negb (term_beq (erase t) (erase u)) = true ->
-    [Γ |- tDecide A t u ≅ tSucc tZero : tNat]
-  | TermDecideCong {Γ} {A A' t t' u u'} :
-    [Γ |- A ≅ A'] ->
-    [Γ |- t ≅ t' : A] ->
-    [Γ |- u ≅ u' : A] ->
-    [Γ |- tDecide A t u ≅ tDecide A' t' u' : tNat]
-  | TermReflectEval {Γ A X x t u} :
-    [Γ |- A] ->
-    [Γ |- t : A] ->
-    [Γ |- u : A] ->
-    [Γ |- X ≅ tNat] ->
-    [Γ |- x ≅ tDecide A t u : tNat] ->
-    [Γ |- x ≅ tZero : tNat] ->
-    [Γ |- tReflect A t u (tRefl X x) ≅ tRefl A t : tId A t u]
-  | TermReflectCong {Γ A A' t t' u u' e e'} :
-    [Γ |- A] ->
-    [Γ |- A ≅ A'] ->
-    [Γ |- t ≅ t' : A] ->
-    [Γ |- u ≅ u' : A] ->
-    [Γ |- e ≅ e' : tId tNat (tDecide A t u) tZero] ->
-    [Γ |- tReflect A t u e ≅ tReflect A' t' u' e' : tId A t u]
 (*   | TermStepRed {Γ} {t u k v} : *)
 (*     [Γ |- t ≅ t : arr tNat tNat] -> *)
 (*     [Γ |- run : arr tNat (arr tNat tPNat)] -> *)

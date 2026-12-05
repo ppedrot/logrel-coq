@@ -559,26 +559,6 @@ enough (same_head t₀ u₀).
 + apply eqnf_without_eta_same_head; tea.
 Qed.
 
-Lemma redalg_decide_zero_inv : forall A t t₀ u u₀,
-  [tDecide A t u ⤳* tZero] ->
-  isNf t t₀ -> isNf u u₀ -> eqnf t₀ u₀.
-Proof.
-intros A t t₀ u u₀ Hdec.
-remember (tDecide A t u) as lhs eqn:Hl; remember tZero as rhs eqn:Hr.
-revert A t t₀ u u₀ Hl Hr; induction Hdec as [|lhs mid rhs Hred].
-+ intros; subst; inversion Hr.
-+ intros; subst.
-  assert (forall v, [v ⇶* v]) by reflexivity.
-  inversion Hred; subst; try congruence.
-  - assert (t = t₀) by (now apply isNf_dnf_det); subst.
-    assert (u = u₀) by (now apply isNf_dnf_det); subst.
-    now apply term_beq_eq.
-  - enough (tSucc tZero = tZero) by congruence.
-    apply red_whnf; eauto using whnf.
-  - edestruct IHHdec; try reflexivity; eauto using dredalg_one_step, isNf_dred_exp.
-  - edestruct IHHdec; try reflexivity; eauto using dredalg_one_step, isNf_dred_exp.
-Qed.
-
 Definition eqnf_complete {Γ l A A'} (rA : [Γ ||-<l> A ≅ A']) :=
   forall t t₀ u u₀
   (rt : [rA | Γ ||- t ≅ t : A ≅ _])

@@ -188,25 +188,6 @@ intros * ? [] [] [] [].
 split; eauto using dredalg_inject, dnf, dne, dne_dnf_whne, dredalg_whne.
 Qed.
 
-Lemma isNf_tDecide : forall A A₀ t t₀ u u₀,
-  dnf t -> dnf u -> (~ closed0 t) + (~ closed0 u) ->
-  isNf A A₀ -> isNf t t₀ -> isNf u u₀ ->
-  isNf (tDecide A t u) (tDecide A₀ t₀ u₀).
-Proof.
-intros * ??? [] [] [].
-assert (t = t₀) by (eapply dredalg_det; eauto; reflexivity); subst t₀.
-assert (u = u₀) by (eapply dredalg_det; eauto; reflexivity); subst u₀.
-split; eauto using dredalg_decide, dnf, dne, dne_dnf_whne, dredalg_whne.
-Qed.
-
-Lemma isNf_tReflect : forall A A₀ t t₀ u u₀ e e₀,
-  whne e ->
-  isNf A A₀ -> isNf t t₀ -> isNf u u₀ -> isNf e e₀ ->
-  isNf (tReflect A t u e) (tReflect A₀ t₀ u₀ e₀).
-Proof.
-intros * ? [] [] [] []; split; eauto using dredalg_reflect, dnf, dne, dne_dnf_whne, dredalg_whne.
-Qed.
-
 Lemma isNf_eta_tLambda : forall t t₀,
   isNf (eta_expand t) t₀ -> ∑ r₀, isNf t r₀ × ((∑ A, r₀ = tLambda A t₀) + (eta_expand r₀ = t₀)).
 Proof.
@@ -408,21 +389,4 @@ Lemma eqNf_tInject : forall A A' t t' u u' e e',
 Proof.
 intros * ?? [A₀ A₁] [t₀ t₁] [u₀ u₁] [e₀ e₁]; exists (tInject A₀ t₀ u₀ e₀) (tInject A₁ t₁ u₁ e₁);
 eauto using isNf_tInject, eqnf_tInject.
-Qed.
-
-Lemma eqNf_tDecide : forall A A' t t' u u',
-  dnf t -> dnf t' -> dnf u -> dnf u' -> (~ closed0 t) + (~ closed0 u) -> (~ closed0 t') + (~ closed0 u') ->
-  eqNf A A' -> eqNf t t' -> eqNf u u' ->
-  eqNf (tDecide A t u) (tDecide A' t' u').
-Proof.
-intros * ?????? [A₀ A₁] [t₀ t₁] [u₀ u₁]; exists (tDecide A₀ t₀ u₀) (tDecide A₁ t₁ u₁);
-eauto using isNf_tDecide, eqnf_tDecide.
-Qed.
-
-Lemma eqNf_tReflect : forall A A' t t' u u' e e',
-  whne e -> whne e' ->
-  eqNf A A' -> eqNf t t' -> eqNf u u' -> eqNf e e' -> eqNf (tReflect A t u e) (tReflect A' t' u' e').
-Proof.
-intros * ?? [A₀ A₁] [t₀ t₁] [u₀ u₁] [e₀ e₁]; exists (tReflect A₀ t₀ u₀ e₀) (tReflect A₁ t₁ u₁ e₁);
-eauto using isNf_tReflect, eqnf_tReflect.
 Qed.

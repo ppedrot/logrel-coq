@@ -41,22 +41,6 @@ Inductive pred : term -> term -> Set :=
 | pred_inject {A A' t t' u u' e e'} : [A ⇉ A'] -> [t ⇉ t'] -> [u ⇉ u'] -> [e ⇉ e'] -> [tInject A t u e ⇉ tInject A' t' u' e']
 | pred_injecteval {A A' X t t' u x} : [A ⇉ A'] -> [t ⇉ t'] -> [tInject A t u (tRefl X x) ⇉ tRefl A' t']
 
-| pred_decide {A A' t t' u u'} : [A ⇉ A'] -> [t ⇉ t'] -> [u ⇉ u'] -> [tDecide A t u ⇉ tDecide A' t' u']
-| pred_decideeval_eq {A t u} :
-  dnf (unannot t) -> closed0 t -> dnf (unannot u) -> closed0 u -> term_beq (erase t) (erase u) ->
-  [tDecide A t u ⇉ tZero]
-| pred_decideeval_neq {A t u} :
-  dnf (unannot t) -> closed0 t -> dnf (unannot u) -> closed0 u -> negb (term_beq (erase t) (erase u)) ->
-  [tDecide A t u ⇉ tSucc tZero]
-| pred_reflect {A A' t t' u u' e e'} :
-  [A ⇉ A'] -> [t ⇉ t'] -> [u ⇉ u'] -> [e ⇉ e'] -> [tReflect A t u e ⇉ tReflect A' t' u' e']
-| pred_reflecteval {A A' X x t t' u} :
-  [A ⇉ A'] -> [t ⇉ t'] ->
-  [tReflect A t u (tRefl X x) ⇉ tRefl A' t' ]
-| pred_reify {A A' t t' u u' e e'} :
-  [A ⇉ A'] -> [t ⇉ t'] -> [u ⇉ u'] -> [e ⇉ e'] -> [tReify A t u e ⇉ tReify A' t' u' e']
-| pred_reifyeval {A X x t u} :
-  [tReify A t u (tRefl X x) ⇉ tRefl tNat tZero ]
 (*
 | pred_step {t t' u u'} : [t ⇉ t'] -> [u ⇉ u'] -> [tStep t u ⇉ tStep t' u']
 | pred_stepeval {t u n k k'} :
@@ -98,8 +82,6 @@ all: try match goal with H : forall u, [?t ⇉ u] -> _, H' : [?t ⇉ ?u] |- _ =>
 all: try now (f_equal; tea).
 + inversion d; subst; inversion H12.
 + inversion d; subst; inversion H10.
-+ inversion d; subst; inversion H10.
-+ inversion d; subst; inversion H8.
 Qed.
 
 Lemma dnf_pred_id : forall t u, dnf t -> [t ⇉ u] -> eqannot t u.
@@ -117,19 +99,6 @@ intros t t' ρ Hρ Ht; revert ρ Hρ; induction Ht; cbn; eauto 10 using pred, up
   rewrite quote_ren; tea.
   constructor; [|now apply closed0_ren].
   rewrite <- unannot_ren; eauto using dnf_ren.
-+ intros ρ Hρ.
-  assert (dnf (unannot t⟨ρ⟩)) by eauto using dnf_unannot_rev, dnf_unannot, dnf_ren.
-  assert (dnf (unannot u⟨ρ⟩)) by eauto using dnf_unannot_rev, dnf_unannot, dnf_ren.
-  econstructor; eauto using closed0_ren.
-  apply term_beq_eq in i; apply term_eq_beq.
-  rewrite <- !erase_ren; eauto; congruence.
-+ intros ρ Hρ.
-  assert (dnf (unannot t⟨ρ⟩)) by eauto using dnf_unannot_rev, dnf_unannot, dnf_ren.
-  assert (dnf (unannot u⟨ρ⟩)) by eauto using dnf_unannot_rev, dnf_unannot, dnf_ren.
-  econstructor; eauto using closed0_ren.
-  revert i; apply contraNN.
-  intros i%term_beq_eq; apply term_eq_beq.
-  rewrite !erase_is_closed0_ren_id in i; eauto.
 Qed.
 
 Lemma pred_subst : forall t t' σ σ', [t ⇉ t'] -> (forall n, [σ n ⇉ σ' n]) -> [t[σ] ⇉ t'[σ']].
@@ -144,20 +113,6 @@ intros t t' σ σ' Ht; revert σ σ'; induction Ht; intros σ σ' Hσ; cbn; eaut
   rewrite quote_subst; tea; constructor.
   - rewrite unannot_closed0_subst; tea.
   - now apply closed0_subst.
-+ constructor.
-  - rewrite unannot_closed0_subst; tea.
-  - now apply closed0_subst.
-  - rewrite unannot_subst; apply dnf_closed0_subst; eauto.
-    now unfold closed0; rewrite closedn_unannot.
-  - now apply closed0_subst.
-  - now rewrite !erase_is_closed0_subst_id.
-+ constructor.
-  - rewrite unannot_closed0_subst; tea.
-  - now apply closed0_subst.
-  - rewrite unannot_subst; apply dnf_closed0_subst; eauto.
-    now unfold closed0; rewrite closedn_unannot.
-  - now apply closed0_subst.
-  - now rewrite !erase_is_closed0_subst_id.
 Qed.
 
 Lemma pred_subst1 : forall t t' u u', [t ⇉ t'] -> [u ⇉ u'] -> [t[u..] ⇉ t'[u'..]].
@@ -196,14 +151,6 @@ all: try now do 2 match goal with H : dne _ |- _ => inversion H; subst end.
 + match goal with H : dne _ |- _ => inversion H; subst end.
   assert (closed0 (unannot t2)) by now apply closed0_unannot.
   contradiction.
-+ match goal with H : dne _ |- _ => inversion H; subst end.
-  assert (closed0 (unannot t2)) by now apply closed0_unannot.
-  assert (closed0 (unannot t3)) by now apply closed0_unannot.
-  destruct H9; contradiction.
-+ match goal with H : dne _ |- _ => inversion H; subst end.
-  assert (closed0 (unannot t2)) by now apply closed0_unannot.
-  assert (closed0 (unannot t3)) by now apply closed0_unannot.
-  destruct H9; contradiction.
 Qed.
 
 Lemma pred_tLambda_inv : forall A A' t t', [tLambda A t ⇉ tLambda A' t'] -> [t ⇉ t'].
@@ -366,72 +313,6 @@ all: try now saturate_diamond; eauto 10 using pred.
 + inversion H9; subst.
   clear IHt4; saturate_diamond.
   eexists; split; eauto using pred.
-+ eexists; split; [|eapply pred_refl].
-  assert (Heqt : unannot t2 = unannot t') by now apply pred_unannot_id.
-  assert (Hequ : unannot t3 = unannot u') by now apply pred_unannot_id.
-  assert (Hrwt : erase t2 = erase t').
-  { rewrite !erase_unannot_etared; now f_equal. }
-  assert (Hrwu : erase t3 = erase u').
-  { rewrite !erase_unannot_etared; now f_equal. }
-  constructor.
-  - now rewrite <- Heqt.
-  - unfold closed0; rewrite <- closedn_unannot, <- Heqt, closedn_unannot; tea.
-  - now rewrite <- Hequ.
-  - unfold closed0; rewrite <- closedn_unannot, <- Hequ, closedn_unannot; tea.
-  - now rewrite <- Hrwt, <- Hrwu.
-+ eexists; split; [|eapply pred_refl].
-  assert (Heqt : unannot t2 = unannot t') by now apply pred_unannot_id.
-  assert (Hequ : unannot t3 = unannot u') by now apply pred_unannot_id.
-  assert (Hrwt : erase t2 = erase t').
-  { rewrite !erase_unannot_etared; now f_equal. }
-  assert (Hrwu : erase t3 = erase u').
-  { rewrite !erase_unannot_etared; now f_equal. }
-  constructor.
-  - now rewrite <- Heqt.
-  - unfold closed0; rewrite <- closedn_unannot, <- Heqt, closedn_unannot; tea.
-  - now rewrite <- Hequ.
-  - unfold closed0; rewrite <- closedn_unannot, <- Hequ, closedn_unannot; tea.
-  - now rewrite <- Hrwt, <- Hrwu.
-+ eexists; split; [eapply pred_refl|].
-  assert (Heqt : unannot t2 = unannot t') by now apply pred_unannot_id.
-  assert (Hequ : unannot t3 = unannot u') by now apply pred_unannot_id.
-  assert (Hrwt : erase t2 = erase t').
-  { rewrite !erase_unannot_etared; now f_equal. }
-  assert (Hrwu : erase t3 = erase u').
-  { rewrite !erase_unannot_etared; now f_equal. }
-  constructor.
-  - now rewrite <- Heqt.
-  - unfold closed0; rewrite <- closedn_unannot, <- Heqt, closedn_unannot; tea.
-  - now rewrite <- Hequ.
-  - unfold closed0; rewrite <- closedn_unannot, <- Hequ, closedn_unannot; tea.
-  - now rewrite <- Hrwt, <- Hrwu.
-+ exfalso; destruct term_beq; try congruence; inversion H12.
-+ eexists; split; [eapply pred_refl|].
-  assert (Heqt : unannot t2 = unannot t') by now apply pred_unannot_id.
-  assert (Hequ : unannot t3 = unannot u') by now apply pred_unannot_id.
-  assert (Hrwt : erase t2 = erase t').
-  { rewrite !erase_unannot_etared; now f_equal. }
-  assert (Hrwu : erase t3 = erase u').
-  { rewrite !erase_unannot_etared; now f_equal. }
-  constructor.
-  - now rewrite <- Heqt.
-  - unfold closed0; rewrite <- closedn_unannot, <- Heqt, closedn_unannot; tea.
-  - now rewrite <- Hequ.
-  - unfold closed0; rewrite <- closedn_unannot, <- Hequ, closedn_unannot; tea.
-  - now rewrite <- Hrwt, <- Hrwu.
-+ exfalso; destruct term_beq; try congruence; inversion H7.
-+ inversion H7; subst.
-  clear IHt4; saturate_diamond.
-  eexists; split; eauto using pred.
-+ inversion H9; subst.
-  clear IHt4; saturate_diamond.
-  eexists; split; eauto using pred.
-+ inversion H7; subst.
-  clear IHt4; saturate_diamond.
-  eexists; split; eauto using pred.
-+ inversion H7; subst.
-  clear IHt4; saturate_diamond.
-  eexists; split; eauto using pred.
 Unshelve. all: exact U.
 Qed.
 
@@ -500,11 +381,6 @@ Proof.
 intros A A' t t' Hr; revert A A'; induction Hr; intros; eauto using pred, pred_clos, pred_refl.
 Unshelve. all: exact U.
 Qed.
-
-(* Lemma pred_clos_decide : forall A A' t t' u u', [A ⇉* A'] -> [t ⇉* t'] -> [u ⇉* u'] -> *)
-(*   [tDecide A t u ⇉* tDecide A' t' u']. *)
-(* Proof.
- *)
 
 (* Lemma pred_clos_quote : forall t t', [t ⇉* t'] -> [tQuote t ⇉* tQuote t']. *)
 (* Proof. *)

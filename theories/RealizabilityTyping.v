@@ -367,8 +367,6 @@ all: intros; case_rzbl; try constructor; cbn in *;
 + now apply eqNf_tIdElim.
 + now apply eqNf_tQuote.
 + now apply eqNf_tInject.
-+ now apply eqNf_tDecide.
-+ now apply eqNf_tReflect.
 Qed.
 
 #[export, refine] Instance RedTypeRzblProperties : RedTypeProperties (ta := rz) := {}.
@@ -405,8 +403,6 @@ all: intros; case_rzbl; try constructor; cbn in *;
 + now apply redalg_idElim.
 + now apply redalg_quote.
 + now apply redalg_inject.
-+ now apply redalg_decide.
-+ now apply redalg_reflect.
 + apply well_scoped_qNat.
 + reflexivity.
 + now case_rzbl.

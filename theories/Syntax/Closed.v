@@ -37,15 +37,6 @@ match t with
 | tInject A t u e =>
   andb (is_closedn n A)
     (andb (is_closedn n t) (andb (is_closedn n u) (is_closedn n e)))
-| tDecide A t u =>
-  andb (is_closedn n A)
-    (andb (is_closedn n t) (is_closedn n u))
-| tReflect A t u e =>
-  andb (is_closedn n A)
-    (andb (is_closedn n t) (andb (is_closedn n u) (is_closedn n e)))
-| tReify A t u e =>
-  andb (is_closedn n A)
-    (andb (is_closedn n t) (andb (is_closedn n u) (is_closedn n e)))
 end.
 
 Definition closedn n (t : term) := is_true (is_closedn n t).

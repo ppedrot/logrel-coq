@@ -27,10 +27,7 @@ Inductive term : Type :=
   | tRefl : term -> term -> term
   | tIdElim : term -> term -> term -> term -> term -> term -> term
   | tQuote : term -> term -> term
-  | tInject : term -> term -> term -> term -> term
-  | tDecide : term -> term -> term -> term
-  | tReflect : term -> term -> term -> term -> term
-  | tReify : term -> term -> term -> term -> term.
+  | tInject : term -> term -> term -> term -> term.
 
 Lemma congr_tSort {s0 : sort} {t0 : sort} (H0 : s0 = t0) :
   tSort s0 = tSort t0.
@@ -188,43 +185,6 @@ exact (eq_trans
          (ap (fun x => tInject t0 t1 t2 x) H3)).
 Qed.
 
-Lemma congr_tDecide {s0 : term} {s1 : term} {s2 : term} {t0 : term}
-  {t1 : term} {t2 : term} (H0 : s0 = t0) (H1 : s1 = t1) (H2 : s2 = t2) :
-  tDecide s0 s1 s2 = tDecide t0 t1 t2.
-Proof.
-exact (eq_trans
-         (eq_trans (eq_trans eq_refl (ap (fun x => tDecide x s1 s2) H0))
-            (ap (fun x => tDecide t0 x s2) H1))
-         (ap (fun x => tDecide t0 t1 x) H2)).
-Qed.
-
-Lemma congr_tReflect {s0 : term} {s1 : term} {s2 : term} {s3 : term}
-  {t0 : term} {t1 : term} {t2 : term} {t3 : term} (H0 : s0 = t0)
-  (H1 : s1 = t1) (H2 : s2 = t2) (H3 : s3 = t3) :
-  tReflect s0 s1 s2 s3 = tReflect t0 t1 t2 t3.
-Proof.
-exact (eq_trans
-         (eq_trans
-            (eq_trans
-               (eq_trans eq_refl (ap (fun x => tReflect x s1 s2 s3) H0))
-               (ap (fun x => tReflect t0 x s2 s3) H1))
-            (ap (fun x => tReflect t0 t1 x s3) H2))
-         (ap (fun x => tReflect t0 t1 t2 x) H3)).
-Qed.
-
-Lemma congr_tReify {s0 : term} {s1 : term} {s2 : term} {s3 : term}
-  {t0 : term} {t1 : term} {t2 : term} {t3 : term} (H0 : s0 = t0)
-  (H1 : s1 = t1) (H2 : s2 = t2) (H3 : s3 = t3) :
-  tReify s0 s1 s2 s3 = tReify t0 t1 t2 t3.
-Proof.
-exact (eq_trans
-         (eq_trans
-            (eq_trans (eq_trans eq_refl (ap (fun x => tReify x s1 s2 s3) H0))
-               (ap (fun x => tReify t0 x s2 s3) H1))
-            (ap (fun x => tReify t0 t1 x s3) H2))
-         (ap (fun x => tReify t0 t1 t2 x) H3)).
-Qed.
-
 Lemma upRen_term_term (xi : nat -> nat) : nat -> nat.
 Proof.
 exact (up_ren xi).
@@ -266,15 +226,6 @@ Fixpoint ren_term (xi_term : nat -> nat) (s : term) {struct s} : term :=
   | tQuote s0 s1 => tQuote (ren_term xi_term s0) (ren_term xi_term s1)
   | tInject s0 s1 s2 s3 =>
       tInject (ren_term xi_term s0) (ren_term xi_term s1)
-        (ren_term xi_term s2) (ren_term xi_term s3)
-  | tDecide s0 s1 s2 =>
-      tDecide (ren_term xi_term s0) (ren_term xi_term s1)
-        (ren_term xi_term s2)
-  | tReflect s0 s1 s2 s3 =>
-      tReflect (ren_term xi_term s0) (ren_term xi_term s1)
-        (ren_term xi_term s2) (ren_term xi_term s3)
-  | tReify s0 s1 s2 s3 =>
-      tReify (ren_term xi_term s0) (ren_term xi_term s1)
         (ren_term xi_term s2) (ren_term xi_term s3)
   end.
 
@@ -329,15 +280,6 @@ term :=
       tQuote (subst_term sigma_term s0) (subst_term sigma_term s1)
   | tInject s0 s1 s2 s3 =>
       tInject (subst_term sigma_term s0) (subst_term sigma_term s1)
-        (subst_term sigma_term s2) (subst_term sigma_term s3)
-  | tDecide s0 s1 s2 =>
-      tDecide (subst_term sigma_term s0) (subst_term sigma_term s1)
-        (subst_term sigma_term s2)
-  | tReflect s0 s1 s2 s3 =>
-      tReflect (subst_term sigma_term s0) (subst_term sigma_term s1)
-        (subst_term sigma_term s2) (subst_term sigma_term s3)
-  | tReify s0 s1 s2 s3 =>
-      tReify (subst_term sigma_term s0) (subst_term sigma_term s1)
         (subst_term sigma_term s2) (subst_term sigma_term s3)
   end.
 
@@ -410,20 +352,6 @@ subst_term sigma_term s = s :=
         (idSubst_term sigma_term Eq_term s1)
   | tInject s0 s1 s2 s3 =>
       congr_tInject (idSubst_term sigma_term Eq_term s0)
-        (idSubst_term sigma_term Eq_term s1)
-        (idSubst_term sigma_term Eq_term s2)
-        (idSubst_term sigma_term Eq_term s3)
-  | tDecide s0 s1 s2 =>
-      congr_tDecide (idSubst_term sigma_term Eq_term s0)
-        (idSubst_term sigma_term Eq_term s1)
-        (idSubst_term sigma_term Eq_term s2)
-  | tReflect s0 s1 s2 s3 =>
-      congr_tReflect (idSubst_term sigma_term Eq_term s0)
-        (idSubst_term sigma_term Eq_term s1)
-        (idSubst_term sigma_term Eq_term s2)
-        (idSubst_term sigma_term Eq_term s3)
-  | tReify s0 s1 s2 s3 =>
-      congr_tReify (idSubst_term sigma_term Eq_term s0)
         (idSubst_term sigma_term Eq_term s1)
         (idSubst_term sigma_term Eq_term s2)
         (idSubst_term sigma_term Eq_term s3)
@@ -508,20 +436,6 @@ ren_term xi_term s = ren_term zeta_term s :=
         (extRen_term xi_term zeta_term Eq_term s1)
         (extRen_term xi_term zeta_term Eq_term s2)
         (extRen_term xi_term zeta_term Eq_term s3)
-  | tDecide s0 s1 s2 =>
-      congr_tDecide (extRen_term xi_term zeta_term Eq_term s0)
-        (extRen_term xi_term zeta_term Eq_term s1)
-        (extRen_term xi_term zeta_term Eq_term s2)
-  | tReflect s0 s1 s2 s3 =>
-      congr_tReflect (extRen_term xi_term zeta_term Eq_term s0)
-        (extRen_term xi_term zeta_term Eq_term s1)
-        (extRen_term xi_term zeta_term Eq_term s2)
-        (extRen_term xi_term zeta_term Eq_term s3)
-  | tReify s0 s1 s2 s3 =>
-      congr_tReify (extRen_term xi_term zeta_term Eq_term s0)
-        (extRen_term xi_term zeta_term Eq_term s1)
-        (extRen_term xi_term zeta_term Eq_term s2)
-        (extRen_term xi_term zeta_term Eq_term s3)
   end.
 
 Lemma upExt_term_term (sigma : nat -> term) (tau : nat -> term)
@@ -601,20 +515,6 @@ subst_term sigma_term s = subst_term tau_term s :=
         (ext_term sigma_term tau_term Eq_term s1)
   | tInject s0 s1 s2 s3 =>
       congr_tInject (ext_term sigma_term tau_term Eq_term s0)
-        (ext_term sigma_term tau_term Eq_term s1)
-        (ext_term sigma_term tau_term Eq_term s2)
-        (ext_term sigma_term tau_term Eq_term s3)
-  | tDecide s0 s1 s2 =>
-      congr_tDecide (ext_term sigma_term tau_term Eq_term s0)
-        (ext_term sigma_term tau_term Eq_term s1)
-        (ext_term sigma_term tau_term Eq_term s2)
-  | tReflect s0 s1 s2 s3 =>
-      congr_tReflect (ext_term sigma_term tau_term Eq_term s0)
-        (ext_term sigma_term tau_term Eq_term s1)
-        (ext_term sigma_term tau_term Eq_term s2)
-        (ext_term sigma_term tau_term Eq_term s3)
-  | tReify s0 s1 s2 s3 =>
-      congr_tReify (ext_term sigma_term tau_term Eq_term s0)
         (ext_term sigma_term tau_term Eq_term s1)
         (ext_term sigma_term tau_term Eq_term s2)
         (ext_term sigma_term tau_term Eq_term s3)
@@ -706,20 +606,6 @@ Fixpoint compRenRen_term (xi_term : nat -> nat) (zeta_term : nat -> nat)
         (compRenRen_term xi_term zeta_term rho_term Eq_term s1)
   | tInject s0 s1 s2 s3 =>
       congr_tInject (compRenRen_term xi_term zeta_term rho_term Eq_term s0)
-        (compRenRen_term xi_term zeta_term rho_term Eq_term s1)
-        (compRenRen_term xi_term zeta_term rho_term Eq_term s2)
-        (compRenRen_term xi_term zeta_term rho_term Eq_term s3)
-  | tDecide s0 s1 s2 =>
-      congr_tDecide (compRenRen_term xi_term zeta_term rho_term Eq_term s0)
-        (compRenRen_term xi_term zeta_term rho_term Eq_term s1)
-        (compRenRen_term xi_term zeta_term rho_term Eq_term s2)
-  | tReflect s0 s1 s2 s3 =>
-      congr_tReflect (compRenRen_term xi_term zeta_term rho_term Eq_term s0)
-        (compRenRen_term xi_term zeta_term rho_term Eq_term s1)
-        (compRenRen_term xi_term zeta_term rho_term Eq_term s2)
-        (compRenRen_term xi_term zeta_term rho_term Eq_term s3)
-  | tReify s0 s1 s2 s3 =>
-      congr_tReify (compRenRen_term xi_term zeta_term rho_term Eq_term s0)
         (compRenRen_term xi_term zeta_term rho_term Eq_term s1)
         (compRenRen_term xi_term zeta_term rho_term Eq_term s2)
         (compRenRen_term xi_term zeta_term rho_term Eq_term s3)
@@ -820,22 +706,6 @@ subst_term tau_term (ren_term xi_term s) = subst_term theta_term s :=
   | tInject s0 s1 s2 s3 =>
       congr_tInject
         (compRenSubst_term xi_term tau_term theta_term Eq_term s0)
-        (compRenSubst_term xi_term tau_term theta_term Eq_term s1)
-        (compRenSubst_term xi_term tau_term theta_term Eq_term s2)
-        (compRenSubst_term xi_term tau_term theta_term Eq_term s3)
-  | tDecide s0 s1 s2 =>
-      congr_tDecide
-        (compRenSubst_term xi_term tau_term theta_term Eq_term s0)
-        (compRenSubst_term xi_term tau_term theta_term Eq_term s1)
-        (compRenSubst_term xi_term tau_term theta_term Eq_term s2)
-  | tReflect s0 s1 s2 s3 =>
-      congr_tReflect
-        (compRenSubst_term xi_term tau_term theta_term Eq_term s0)
-        (compRenSubst_term xi_term tau_term theta_term Eq_term s1)
-        (compRenSubst_term xi_term tau_term theta_term Eq_term s2)
-        (compRenSubst_term xi_term tau_term theta_term Eq_term s3)
-  | tReify s0 s1 s2 s3 =>
-      congr_tReify (compRenSubst_term xi_term tau_term theta_term Eq_term s0)
         (compRenSubst_term xi_term tau_term theta_term Eq_term s1)
         (compRenSubst_term xi_term tau_term theta_term Eq_term s2)
         (compRenSubst_term xi_term tau_term theta_term Eq_term s3)
@@ -959,23 +829,6 @@ ren_term zeta_term (subst_term sigma_term s) = subst_term theta_term s :=
         (compSubstRen_term sigma_term zeta_term theta_term Eq_term s1)
         (compSubstRen_term sigma_term zeta_term theta_term Eq_term s2)
         (compSubstRen_term sigma_term zeta_term theta_term Eq_term s3)
-  | tDecide s0 s1 s2 =>
-      congr_tDecide
-        (compSubstRen_term sigma_term zeta_term theta_term Eq_term s0)
-        (compSubstRen_term sigma_term zeta_term theta_term Eq_term s1)
-        (compSubstRen_term sigma_term zeta_term theta_term Eq_term s2)
-  | tReflect s0 s1 s2 s3 =>
-      congr_tReflect
-        (compSubstRen_term sigma_term zeta_term theta_term Eq_term s0)
-        (compSubstRen_term sigma_term zeta_term theta_term Eq_term s1)
-        (compSubstRen_term sigma_term zeta_term theta_term Eq_term s2)
-        (compSubstRen_term sigma_term zeta_term theta_term Eq_term s3)
-  | tReify s0 s1 s2 s3 =>
-      congr_tReify
-        (compSubstRen_term sigma_term zeta_term theta_term Eq_term s0)
-        (compSubstRen_term sigma_term zeta_term theta_term Eq_term s1)
-        (compSubstRen_term sigma_term zeta_term theta_term Eq_term s2)
-        (compSubstRen_term sigma_term zeta_term theta_term Eq_term s3)
   end.
 
 Lemma up_subst_subst_term_term (sigma : nat -> term) (tau_term : nat -> term)
@@ -1095,23 +948,6 @@ subst_term tau_term (subst_term sigma_term s) = subst_term theta_term s :=
         (compSubstSubst_term sigma_term tau_term theta_term Eq_term s1)
   | tInject s0 s1 s2 s3 =>
       congr_tInject
-        (compSubstSubst_term sigma_term tau_term theta_term Eq_term s0)
-        (compSubstSubst_term sigma_term tau_term theta_term Eq_term s1)
-        (compSubstSubst_term sigma_term tau_term theta_term Eq_term s2)
-        (compSubstSubst_term sigma_term tau_term theta_term Eq_term s3)
-  | tDecide s0 s1 s2 =>
-      congr_tDecide
-        (compSubstSubst_term sigma_term tau_term theta_term Eq_term s0)
-        (compSubstSubst_term sigma_term tau_term theta_term Eq_term s1)
-        (compSubstSubst_term sigma_term tau_term theta_term Eq_term s2)
-  | tReflect s0 s1 s2 s3 =>
-      congr_tReflect
-        (compSubstSubst_term sigma_term tau_term theta_term Eq_term s0)
-        (compSubstSubst_term sigma_term tau_term theta_term Eq_term s1)
-        (compSubstSubst_term sigma_term tau_term theta_term Eq_term s2)
-        (compSubstSubst_term sigma_term tau_term theta_term Eq_term s3)
-  | tReify s0 s1 s2 s3 =>
-      congr_tReify
         (compSubstSubst_term sigma_term tau_term theta_term Eq_term s0)
         (compSubstSubst_term sigma_term tau_term theta_term Eq_term s1)
         (compSubstSubst_term sigma_term tau_term theta_term Eq_term s2)
@@ -1263,20 +1099,6 @@ Fixpoint rinst_inst_term (xi_term : nat -> nat) (sigma_term : nat -> term)
         (rinst_inst_term xi_term sigma_term Eq_term s1)
   | tInject s0 s1 s2 s3 =>
       congr_tInject (rinst_inst_term xi_term sigma_term Eq_term s0)
-        (rinst_inst_term xi_term sigma_term Eq_term s1)
-        (rinst_inst_term xi_term sigma_term Eq_term s2)
-        (rinst_inst_term xi_term sigma_term Eq_term s3)
-  | tDecide s0 s1 s2 =>
-      congr_tDecide (rinst_inst_term xi_term sigma_term Eq_term s0)
-        (rinst_inst_term xi_term sigma_term Eq_term s1)
-        (rinst_inst_term xi_term sigma_term Eq_term s2)
-  | tReflect s0 s1 s2 s3 =>
-      congr_tReflect (rinst_inst_term xi_term sigma_term Eq_term s0)
-        (rinst_inst_term xi_term sigma_term Eq_term s1)
-        (rinst_inst_term xi_term sigma_term Eq_term s2)
-        (rinst_inst_term xi_term sigma_term Eq_term s3)
-  | tReify s0 s1 s2 s3 =>
-      congr_tReify (rinst_inst_term xi_term sigma_term Eq_term s0)
         (rinst_inst_term xi_term sigma_term Eq_term s1)
         (rinst_inst_term xi_term sigma_term Eq_term s2)
         (rinst_inst_term xi_term sigma_term Eq_term s3)
@@ -1521,17 +1343,6 @@ Fixpoint allfv_term (p_term : nat -> Prop) (s : term) {struct s} : Prop :=
       and (allfv_term p_term s0)
         (and (allfv_term p_term s1)
            (and (allfv_term p_term s2) (and (allfv_term p_term s3) True)))
-  | tDecide s0 s1 s2 =>
-      and (allfv_term p_term s0)
-        (and (allfv_term p_term s1) (and (allfv_term p_term s2) True))
-  | tReflect s0 s1 s2 s3 =>
-      and (allfv_term p_term s0)
-        (and (allfv_term p_term s1)
-           (and (allfv_term p_term s2) (and (allfv_term p_term s3) True)))
-  | tReify s0 s1 s2 s3 =>
-      and (allfv_term p_term s0)
-        (and (allfv_term p_term s1)
-           (and (allfv_term p_term s2) (and (allfv_term p_term s3) True)))
   end.
 
 Lemma upAllfvTriv_term_term {p : nat -> Prop} (H : forall x, p x) :
@@ -1614,20 +1425,6 @@ Fixpoint allfvTriv_term (p_term : nat -> Prop) (H_term : forall x, p_term x)
       conj (allfvTriv_term p_term H_term s0)
         (conj (allfvTriv_term p_term H_term s1) I)
   | tInject s0 s1 s2 s3 =>
-      conj (allfvTriv_term p_term H_term s0)
-        (conj (allfvTriv_term p_term H_term s1)
-           (conj (allfvTriv_term p_term H_term s2)
-              (conj (allfvTriv_term p_term H_term s3) I)))
-  | tDecide s0 s1 s2 =>
-      conj (allfvTriv_term p_term H_term s0)
-        (conj (allfvTriv_term p_term H_term s1)
-           (conj (allfvTriv_term p_term H_term s2) I))
-  | tReflect s0 s1 s2 s3 =>
-      conj (allfvTriv_term p_term H_term s0)
-        (conj (allfvTriv_term p_term H_term s1)
-           (conj (allfvTriv_term p_term H_term s2)
-              (conj (allfvTriv_term p_term H_term s3) I)))
-  | tReify s0 s1 s2 s3 =>
       conj (allfvTriv_term p_term H_term s0)
         (conj (allfvTriv_term p_term H_term s1)
            (conj (allfvTriv_term p_term H_term s2)
@@ -1970,109 +1767,6 @@ allfv_term p_term s -> allfv_term q_term s :=
               end)
            I)
   | tInject s0 s1 s2 s3 =>
-      fun HP =>
-      conj
-        (allfvImpl_term p_term q_term H_term s0
-           match HP with
-           | conj HP _ => HP
-           end)
-        (conj
-           (allfvImpl_term p_term q_term H_term s1
-              match HP with
-              | conj _ HP => match HP with
-                             | conj HP _ => HP
-                             end
-              end)
-           (conj
-              (allfvImpl_term p_term q_term H_term s2
-                 match HP with
-                 | conj _ HP =>
-                     match HP with
-                     | conj _ HP => match HP with
-                                    | conj HP _ => HP
-                                    end
-                     end
-                 end)
-              (conj
-                 (allfvImpl_term p_term q_term H_term s3
-                    match HP with
-                    | conj _ HP =>
-                        match HP with
-                        | conj _ HP =>
-                            match HP with
-                            | conj _ HP =>
-                                match HP with
-                                | conj HP _ => HP
-                                end
-                            end
-                        end
-                    end)
-                 I)))
-  | tDecide s0 s1 s2 =>
-      fun HP =>
-      conj
-        (allfvImpl_term p_term q_term H_term s0
-           match HP with
-           | conj HP _ => HP
-           end)
-        (conj
-           (allfvImpl_term p_term q_term H_term s1
-              match HP with
-              | conj _ HP => match HP with
-                             | conj HP _ => HP
-                             end
-              end)
-           (conj
-              (allfvImpl_term p_term q_term H_term s2
-                 match HP with
-                 | conj _ HP =>
-                     match HP with
-                     | conj _ HP => match HP with
-                                    | conj HP _ => HP
-                                    end
-                     end
-                 end)
-              I))
-  | tReflect s0 s1 s2 s3 =>
-      fun HP =>
-      conj
-        (allfvImpl_term p_term q_term H_term s0
-           match HP with
-           | conj HP _ => HP
-           end)
-        (conj
-           (allfvImpl_term p_term q_term H_term s1
-              match HP with
-              | conj _ HP => match HP with
-                             | conj HP _ => HP
-                             end
-              end)
-           (conj
-              (allfvImpl_term p_term q_term H_term s2
-                 match HP with
-                 | conj _ HP =>
-                     match HP with
-                     | conj _ HP => match HP with
-                                    | conj HP _ => HP
-                                    end
-                     end
-                 end)
-              (conj
-                 (allfvImpl_term p_term q_term H_term s3
-                    match HP with
-                    | conj _ HP =>
-                        match HP with
-                        | conj _ HP =>
-                            match HP with
-                            | conj _ HP =>
-                                match HP with
-                                | conj HP _ => HP
-                                end
-                            end
-                        end
-                    end)
-                 I)))
-  | tReify s0 s1 s2 s3 =>
       fun HP =>
       conj
         (allfvImpl_term p_term q_term H_term s0
@@ -2489,104 +2183,6 @@ allfv_term (funcomp p_term xi_term) s :=
                         end
                     end)
                  I)))
-  | tDecide s0 s1 s2 =>
-      fun H =>
-      conj
-        (allfvRenL_term p_term xi_term s0 match H with
-                                          | conj H _ => H
-                                          end)
-        (conj
-           (allfvRenL_term p_term xi_term s1
-              match H with
-              | conj _ H => match H with
-                            | conj H _ => H
-                            end
-              end)
-           (conj
-              (allfvRenL_term p_term xi_term s2
-                 match H with
-                 | conj _ H =>
-                     match H with
-                     | conj _ H => match H with
-                                   | conj H _ => H
-                                   end
-                     end
-                 end)
-              I))
-  | tReflect s0 s1 s2 s3 =>
-      fun H =>
-      conj
-        (allfvRenL_term p_term xi_term s0 match H with
-                                          | conj H _ => H
-                                          end)
-        (conj
-           (allfvRenL_term p_term xi_term s1
-              match H with
-              | conj _ H => match H with
-                            | conj H _ => H
-                            end
-              end)
-           (conj
-              (allfvRenL_term p_term xi_term s2
-                 match H with
-                 | conj _ H =>
-                     match H with
-                     | conj _ H => match H with
-                                   | conj H _ => H
-                                   end
-                     end
-                 end)
-              (conj
-                 (allfvRenL_term p_term xi_term s3
-                    match H with
-                    | conj _ H =>
-                        match H with
-                        | conj _ H =>
-                            match H with
-                            | conj _ H => match H with
-                                          | conj H _ => H
-                                          end
-                            end
-                        end
-                    end)
-                 I)))
-  | tReify s0 s1 s2 s3 =>
-      fun H =>
-      conj
-        (allfvRenL_term p_term xi_term s0 match H with
-                                          | conj H _ => H
-                                          end)
-        (conj
-           (allfvRenL_term p_term xi_term s1
-              match H with
-              | conj _ H => match H with
-                            | conj H _ => H
-                            end
-              end)
-           (conj
-              (allfvRenL_term p_term xi_term s2
-                 match H with
-                 | conj _ H =>
-                     match H with
-                     | conj _ H => match H with
-                                   | conj H _ => H
-                                   end
-                     end
-                 end)
-              (conj
-                 (allfvRenL_term p_term xi_term s3
-                    match H with
-                    | conj _ H =>
-                        match H with
-                        | conj _ H =>
-                            match H with
-                            | conj _ H => match H with
-                                          | conj H _ => H
-                                          end
-                            end
-                        end
-                    end)
-                 I)))
   end.
 
 Lemma upAllfvRenR_term_term (p : nat -> Prop) (xi : nat -> nat) :
@@ -2935,104 +2531,6 @@ allfv_term p_term (ren_term xi_term s)
               end)
            I)
   | tInject s0 s1 s2 s3 =>
-      fun H =>
-      conj
-        (allfvRenR_term p_term xi_term s0 match H with
-                                          | conj H _ => H
-                                          end)
-        (conj
-           (allfvRenR_term p_term xi_term s1
-              match H with
-              | conj _ H => match H with
-                            | conj H _ => H
-                            end
-              end)
-           (conj
-              (allfvRenR_term p_term xi_term s2
-                 match H with
-                 | conj _ H =>
-                     match H with
-                     | conj _ H => match H with
-                                   | conj H _ => H
-                                   end
-                     end
-                 end)
-              (conj
-                 (allfvRenR_term p_term xi_term s3
-                    match H with
-                    | conj _ H =>
-                        match H with
-                        | conj _ H =>
-                            match H with
-                            | conj _ H => match H with
-                                          | conj H _ => H
-                                          end
-                            end
-                        end
-                    end)
-                 I)))
-  | tDecide s0 s1 s2 =>
-      fun H =>
-      conj
-        (allfvRenR_term p_term xi_term s0 match H with
-                                          | conj H _ => H
-                                          end)
-        (conj
-           (allfvRenR_term p_term xi_term s1
-              match H with
-              | conj _ H => match H with
-                            | conj H _ => H
-                            end
-              end)
-           (conj
-              (allfvRenR_term p_term xi_term s2
-                 match H with
-                 | conj _ H =>
-                     match H with
-                     | conj _ H => match H with
-                                   | conj H _ => H
-                                   end
-                     end
-                 end)
-              I))
-  | tReflect s0 s1 s2 s3 =>
-      fun H =>
-      conj
-        (allfvRenR_term p_term xi_term s0 match H with
-                                          | conj H _ => H
-                                          end)
-        (conj
-           (allfvRenR_term p_term xi_term s1
-              match H with
-              | conj _ H => match H with
-                            | conj H _ => H
-                            end
-              end)
-           (conj
-              (allfvRenR_term p_term xi_term s2
-                 match H with
-                 | conj _ H =>
-                     match H with
-                     | conj _ H => match H with
-                                   | conj H _ => H
-                                   end
-                     end
-                 end)
-              (conj
-                 (allfvRenR_term p_term xi_term s3
-                    match H with
-                    | conj _ H =>
-                        match H with
-                        | conj _ H =>
-                            match H with
-                            | conj _ H => match H with
-                                          | conj H _ => H
-                                          end
-                            end
-                        end
-                    end)
-                 I)))
-  | tReify s0 s1 s2 s3 =>
       fun H =>
       conj
         (allfvRenR_term p_term xi_term s0 match H with

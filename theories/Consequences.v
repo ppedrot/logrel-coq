@@ -171,7 +171,6 @@ Proof.
   eauto; tea.
   - destruct v; tea.
   - elim n; now eapply (allfv_closed nil).
-  - destruct s as [n|n]; elim n; now eapply (allfv_closed nil).
 Qed.
 
 (** *** Consistency: there are no closed proofs of false, i.e. no closed inhabitants of the empty type. *)

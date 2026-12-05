@@ -122,7 +122,6 @@ Section TypingWk.
     - intros; cbn; now constructor.
     - intros; cbn; constructor; eauto.
       now apply H6.
-    - intros; cbn; now constructor.
 (*
     - intros * _ IH **; cbn.
       econstructor.
@@ -135,8 +134,6 @@ Section TypingWk.
       cbn in *; constructor; eauto.
       rewrite <- run_ren with (ρ := ρ); eauto.
 *)
-    - intros; cbn in *.
-      constructor; eauto.
     - intros * _ IHt _ IHAB ? ρ ?.
       econstructor.
       1: now eapply IHt.
@@ -184,17 +181,6 @@ Section TypingWk.
     - intros; cbn; now constructor.
     - intros; cbn; constructor; eauto.
       now apply H8.
-    - intros; cbn; constructor; eauto using dnf_ren, closed0_ren.
-      unfold eqnf.
-      etransitivity; [now apply erase_is_closed0_ren_id|].
-      etransitivity; [tea|].
-      symmetry; now apply erase_is_closed0_ren_id.
-    - intros; cbn; constructor; eauto using dnf_ren, closed0_ren.
-      revert H9; apply ssrbool.contraNN; intro Heq.
-      apply term_beq_eq in Heq; apply term_eq_beq.
-      etransitivity; [|etransitivity]; [|apply Heq|now apply erase_is_closed0_ren_id].
-      symmetry; now apply erase_is_closed0_ren_id.
-    - intros; cbn; constructor; eauto.
 (*
     - intros * H IH **; cbn.
       unfold ren1, Ren1_well_wk.
@@ -247,10 +233,6 @@ Section TypingWk.
       rewrite tTotal_ren; cbn in *; constructor; eauto using dnf_ren, closed0_ren.
       rewrite <- run_ren with (ρ := ρ); eauto.
 *)
-    - intros; cbn in *.
-      constructor; eauto.
-    - intros; cbn in *.
-      constructor; eauto.
     - intros Γ A A' B B' _ IHA _ IHAA' _ IHBB' ? ρ ?.
       cbn.
       econstructor.
@@ -822,12 +804,6 @@ Module WeakDeclarativeTypingProperties.
     constructor; tea.
   - intros * ???? []; split; eauto using whne.
     constructor; tea.
-  - intros; econstructor; eauto using whne.
-    eapply TermConv; [now constructor|].
-    assert [|- Γ] by gen_typing.
-    now eapply convUniv, convtm_nat.
-  - intros * ???? []; econstructor; eauto using whne.
-    constructor; tea.
 (*
   - intros; econstructor; now econstructor.
   - intros; econstructor; eauto using whne.
@@ -960,33 +936,6 @@ Module WeakDeclarativeTypingProperties.
     + constructor; tea.
     + now apply redalg_inject.
     + constructor; tea; now constructor.
-  - intros; split.
-    + now constructor.
-    + apply redalg_one_step; now constructor.
-    + constructor; tea.
-      apply term_beq_eq in H6; tea.
-  - intros; split.
-    + now constructor.
-    + apply redalg_one_step; now constructor.
-    + constructor; tea.
-  - intros; split.
-    + constructor; tea; now eapply lrefl.
-    + now apply redalg_decide.
-    + constructor; tea.
-      now constructor.
-  - intros; split.
-    + constructor; tea.
-      eapply wfTermConv; [eapply wfTermRefl|]; tea.
-      constructor; tea.
-      * eapply TermConv; tea; now apply TypeSym.
-      * eapply TermConv; tea; now apply TypeSym.
-    + apply redalg_one_step; constructor.
-    + constructor; tea.
-  - intros; split.
-    + constructor; tea; boundary.
-    + now eapply redalg_reflect, redtmdecl_red.
-    + constructor; tea; try now (eapply TypeRefl + eapply TermRefl); tea.
-      now apply RedConvTeC.
   - intros; split.
     + constructor; tea.
     + apply redalg_one_step; now constructor.
