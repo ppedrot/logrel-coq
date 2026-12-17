@@ -52,15 +52,23 @@ Definition eval_body (eval : bool -> term -> option term) (murec : term -> optio
         Some (tNatElim P hz hs t)
       else Some (tNatElim P hz hs t)
     else None
-  | tEmptyElim s P t =>
+  | tEmptyElim set P t =>
     let* t := eval false t in
     if is_whne t then
       if deep then
         let* t := eval true t in
         let* P := eval true P in
-        Some (tEmptyElim s P t)
-      else Some (tEmptyElim s P t)
+        Some (tEmptyElim set P t)
+      else Some (tEmptyElim set P t)
     else None
+  | tEmptyElim prop P t =>
+    if deep then
+      let* t := eval true t in
+      if is_dne t then
+        let* P := eval true P in
+        Some (tEmptyElim prop P t)
+      else None
+    else Some (tEmptyElim prop P t)
   | tIdElim A x P hr y t =>
     let* t := eval false t in
     if isIdConstructor t then match t with
@@ -211,7 +219,8 @@ Inductive bigstep : bool -> term -> term -> Set :=
   [t ↓ tSucc t₀] -> [tApp (tApp hs t₀) (tNatElim P hz hs t₀) ↓ r] -> [tNatElim P hz hs t ↓ r]
 | bs_natElim_ne : forall P hz hs t t₀, [t ↓ t₀] -> whne t₀ -> [tNatElim P hz hs t ↓ tNatElim P hz hs t₀]
 | bs_empty : forall s, [tEmpty s ↓ tEmpty s]
-| bs_emptyElim_ne : forall s P t t₀, [t ↓ t₀] -> whne t₀ -> [tEmptyElim s P t ↓ tEmptyElim s P t₀]
+| bs_emptyElim_ne : forall P t t₀, [t ↓ t₀] -> whne t₀ -> [tEmptyElim set P t ↓ tEmptyElim set P t₀]
+| bs_emptyPropElim : forall P t, [tEmptyElim prop P t ↓ tEmptyElim prop P t]
 | bs_sig : forall A B, [tSig A B ↓ tSig A B]
 | bs_pair : forall A B a b, [tPair A B a b ↓ tPair A B a b]
 | bs_fst_pair : forall t A B a b r, [t ↓ tPair A B a b] -> [a ↓ r] -> [tFst t ↓ r]
@@ -262,7 +271,8 @@ Inductive bigstep : bool -> term -> term -> Set :=
   [t ↓ n] -> whne n -> [P ⇊ P₀] -> [hz ⇊ hz₀] -> [hs ⇊ hs₀] -> [n ⇊ t₀] ->
   [tNatElim P hz hs t ⇊ tNatElim P₀ hz₀ hs₀ t₀]
 | dbs_empty : forall s, [tEmpty s ⇊ tEmpty s]
-| dbs_emptyElim_ne : forall s P P₀ t n t₀, [t ↓ n] -> whne n -> [P ⇊ P₀] -> [n ⇊ t₀] -> [tEmptyElim s P t ⇊ tEmptyElim s P₀ t₀]
+| dbs_emptyElim_ne : forall P P₀ t n t₀, [t ↓ n] -> whne n -> [P ⇊ P₀] -> [n ⇊ t₀] -> [tEmptyElim set P t ⇊ tEmptyElim set P₀ t₀]
+| dbs_emptyPropElim : forall P P₀ t t₀, [t ⇊ t₀] -> dne t₀ -> [P ⇊ P₀] -> [tEmptyElim prop P t ⇊ tEmptyElim prop P₀ t₀]
 | dbs_sig : forall A A₀ B B₀, [A ⇊ A₀] -> [B ⇊ B₀] -> [tSig A B ⇊ tSig A₀ B₀]
 | dbs_pair : forall A B a a₀ b b₀, [a ⇊ a₀] -> [b ⇊ b₀] -> [tPair A B a b ⇊ tPair A B a₀ b₀]
 | dbs_fst_pair : forall t A B a b r, [t ↓ tPair A B a b] -> [a ⇊ r] -> [tFst t ⇊ r]
@@ -367,6 +377,10 @@ match goal with
   let b := fresh "b" in
   let Hb := fresh "Hb" in
   remember (is_whne t) as b eqn:Hb; symmetry in Hb; destruct b; [apply is_whne_whne in Hb|]
+| H : (if is_dne ?t then _ else _) = _ |- _ =>
+  let b := fresh "b" in
+  let Hb := fresh "Hb" in
+  remember (is_dne t) as b eqn:Hb; symmetry in Hb; destruct b; [apply is_dne_dne in Hb|]
 | H : (if is_dnf ?t then _ else _) = _ |- _ =>
   let b := fresh "b" in
   let Hb := fresh "Hb" in
@@ -387,6 +401,7 @@ intros k; induction (Wf_nat.lt_wf k) as [k Hk IHk].
 intros t r deep Heq.
 rewrite eval_unfold in Heq.
 destruct t; cbn; eauto.
+all: try match goal with s : sort |- _ => destruct s end.
 all: try match goal with |- (if ?t then _ else _) = Some _ => destruct t; [|now eauto] end.
 all: destruct k; [discriminate|].
 all: try now (
@@ -414,6 +429,11 @@ all: try now (
   erewrite IHk; [|Lia.lia|tea]; cbn [bindopt].
   casenf; [|discriminate].
   destruct deep; [|congruence].
+  repeat expandopt.
+  repeat (erewrite IHk; [|Lia.lia|tea]); cbn; congruence.
++ repeat expandopt.
+  erewrite IHk; [|Lia.lia|tea]; cbn [bindopt].
+  destruct is_dne; [|discriminate].
   repeat expandopt.
   repeat (erewrite IHk; [|Lia.lia|tea]); cbn; congruence.
 + repeat expandopt.
@@ -484,6 +504,7 @@ try dest 0; rewrite eval_unfold; try reflexivity.
 all: repeat (erewrite eval_mon; [..|tea]; [|Lia.lia]; cbn); try reflexivity.
 all: try (caseval; inv_whne).
 all: try (rewrite whne_is_whne; [|assumption]).
+all: try (rewrite dne_is_dne; [|assumption]; cbn).
 all: repeat (erewrite eval_mon; [..|tea]; [|Lia.lia]; cbn).
 all: repeat match goal with H : closed0 _ |- _ => rewrite H; cbn end.
 all: repeat (rewrite Hnc; [|assumption]).
@@ -501,6 +522,7 @@ clear IHk.
 assert (Hc : forall b, b = false -> ~~ b).
 { intros []; constructor || congruence. }
 intros * Heq; rewrite eval_unfold in Heq; destruct t, deep.
+all: try match goal with s : sort |- _ => destruct s end.
 all: try (destruct k; [discriminate Heq|]).
 all: repeat expandopt; try caseval; try casenf.
 all: repeat expandopt.
@@ -532,6 +554,7 @@ Qed.
 Lemma dnf_dne_bigstep : (forall t, dnf t -> forall deep, bigstep deep t t) × (forall t, dne t -> forall deep, bigstep deep t t).
 Proof.
 apply dnf_dne_rect; cbn; intros.
+all: try match goal with s : sort |- _ => destruct s end.
 all: destruct deep; eauto 10 using bigstep, dne_whne.
 Qed.
 
@@ -686,9 +709,9 @@ Inductive OneRedAlg {deep : bool} : term -> term -> Type :=
     [ tNatElim P hz hs tZero ⤳ hz ]
 | natElimSucc {P hz hs n} :
     [ tNatElim P hz hs (tSucc n) ⤳ tApp (tApp hs n) (tNatElim P hz hs n) ]
-| emptyElimSubst {s P e e'} :
+| emptyElimSubst {P e e'} :
     OneRedAlg (deep := false) e e' ->
-    [tEmptyElim s P e ⤳ tEmptyElim s P e']        
+    [tEmptyElim set P e ⤳ tEmptyElim set P e']
 | fstSubst {p p'} :
     OneRedAlg (deep := false) p p' ->
     [ tFst p ⤳ tFst p']
@@ -748,8 +771,10 @@ Inductive OneRedAlg {deep : bool} : term -> term -> Type :=
   dne n -> dnf P -> [ hz ⤳ hz' ] -> [ tNatElim P hz hs n ⤳ tNatElim P hz' hs n ]
 | natElimBranchSucc {P hz hs hs' n} : deep ->
   dne n -> dnf P -> dnf hz -> [ hs ⤳ hs' ] -> [ tNatElim P hz hs n ⤳ tNatElim P hz hs' n ]
-| emptyElimHead {s P n n'} : deep ->
-  whne n -> [ n ⤳ n' ] -> [ tEmptyElim s P n ⤳ tEmptyElim s P n' ]
+| emptyElimHead {P n n'} : deep ->
+  whne n -> [ n ⤳ n' ] -> [ tEmptyElim set P n ⤳ tEmptyElim set P n' ]
+| emptyElimPropHead {P n n'} : deep ->
+  [ n ⤳ n' ] -> [ tEmptyElim prop P n ⤳ tEmptyElim prop P n' ]
 | emptyElimPred {s P P' n} : deep ->
   dne n -> [ P ⤳ P' ] -> [ tEmptyElim s P n ⤳ tEmptyElim s P' n ]
 | sigDom {A A' B} : deep ->
@@ -1372,7 +1397,7 @@ induction 1.
   now econstructor.
 Qed.
 
-Lemma redalg_natEmpty {s P t t'} : [t ⤳* t'] -> [tEmptyElim s P t ⤳* tEmptyElim s P t'].
+Lemma redalg_natEmpty {P t t'} : [t ⤳* t'] -> [tEmptyElim set P t ⤳* tEmptyElim set P t'].
 Proof.
 induction 1.
 + reflexivity.
@@ -1559,8 +1584,9 @@ transitivity (tNatElim P hz hs t₀);
     constructor; eauto.
 Qed.
 
-Lemma dredalg_emptyElim : forall s P P₀ t t₀,
-  whne t -> [t ⇶* t₀] -> dne t₀ ->
+(** In [prop] the scrutinee need not be a weak-head neutral *)
+Lemma dredalg_emptyElim_gen : forall s P P₀ t t₀,
+  match s with set => whne t | prop => True end -> [t ⇶* t₀] -> dne t₀ ->
   [P ⇶* P₀] -> dnf P₀ ->
   [tEmptyElim s P t ⇶* tEmptyElim s P₀ t₀].
 Proof.
@@ -1568,13 +1594,32 @@ intros s P P₀ t t₀ Ht HRt Hne HRP HP.
 transitivity (tEmptyElim s P t₀).
 - clear - HRt Ht Hne; induction HRt.
   + constructor.
-  + assert (whne t') by now eapply dred_whne.
-    econstructor; [|now eauto].
-    now constructor.
+  + destruct s.
+    * assert (whne t') by now eapply dred_whne.
+      econstructor; [|now eauto].
+      now constructor.
+    * econstructor; [|now eauto].
+      now constructor.
 - clear - HRP HP Hne; induction HRP.
   + constructor.
   + econstructor; [|now eauto].
     constructor; eauto.
+Qed.
+
+Lemma dredalg_emptyElim : forall s P P₀ t t₀,
+  whne t -> [t ⇶* t₀] -> dne t₀ ->
+  [P ⇶* P₀] -> dnf P₀ ->
+  [tEmptyElim s P t ⇶* tEmptyElim s P₀ t₀].
+Proof.
+intros []; intros; now apply dredalg_emptyElim_gen.
+Qed.
+
+Lemma dredalg_emptyPropElim : forall P P₀ t t₀,
+  [t ⇶* t₀] -> dne t₀ ->
+  [P ⇶* P₀] -> dnf P₀ ->
+  [tEmptyElim prop P t ⇶* tEmptyElim prop P₀ t₀].
+Proof.
+intros; now apply dredalg_emptyElim_gen.
 Qed.
 
 Lemma dredalg_id : forall A A₀ t t₀ u u₀,
@@ -1825,6 +1870,7 @@ induction 1; eauto using @RedClosureAlg, @OneRedAlg, gred_trans, gred_red,
   eauto using gred_red, bigstep_dnf, bigstep_whne_dne, redalg_natElim.
 + etransitivity; [|apply dredalg_emptyElim; eauto using bigstep_dnf, bigstep_whne_dne].
   eauto using gred_red, bigstep_dnf, bigstep_whne_dne, redalg_natEmpty.
++ eauto using dredalg_emptyPropElim, bigstep_dnf.
 + etransitivity; [|apply dredalg_idElim; eauto using bigstep_dnf, bigstep_whne_dne].
   eauto using gred_red, bigstep_dnf, bigstep_whne_dne, redalg_idElim.
 + eauto 7 using gred_red, gred_trans, @OneRedAlg, redalg_quote, bigstep_dnf, redalg_one_step.

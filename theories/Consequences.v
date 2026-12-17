@@ -161,16 +161,16 @@ induction Γ; cbn; intros n Hn.
   now apply IHΓ, PeanoNat.lt_S_n.
 Qed.
 
-Lemma no_neutral_empty_ctx {A t} : whne t -> [ε |-[rz] t : A] -> False.
+(* Being a closed weak-head neutral is not contradictory by itself, since [tEmptyElim prop P t]
+  is always neutral. We need the fact that it is convertible to itself, hence normalizing. *)
+Lemma no_neutral_empty_ctx {A t u} : [ε |-[rz] t ~ u : A] -> False.
 Proof.
-  intros Hne Ht.
-  destruct Ht as [? ? Ht].
-  apply well_scoped_allfv in Ht.
-  induction Hne; cbn in Ht;
-  repeat match goal with H : _ /\ _ |- _ => destruct H end;
-  eauto; tea.
-  - destruct v; tea.
-  - elim n; now eapply (allfv_closed nil).
+  intros [? ? Hne Ht ? ? [t₀ ? [Hr Hnf]]].
+  eapply (closed0_dne t₀).
+  - eapply dredalg_closed0; [tea|].
+    now eapply (allfv_closed nil), well_scoped_allfv.
+  - eapply dne_dnf_whne; [tea|].
+    now eapply dredalg_whne.
 Qed.
 
 (** *** Consistency: there are no closed proofs of false, i.e. no closed inhabitants of the empty type. *)
@@ -191,8 +191,7 @@ Proof.
     eapply Properties.redValidTm', Vt.
   }
   destruct Ht, eq.
-  eapply (no_neutral_empty_ctx (t := nfL)); tea.
-  eapply convneu_whne, conv.
+  now eapply no_neutral_empty_ctx.
 Qed.
 
 (** Strong normalization *)
@@ -238,8 +237,7 @@ Section NatCanonicityInduction.
       now eapply convtm_succ.
     - intros ? ? [? ?].
       exfalso.
-      eapply (no_neutral_empty_ctx (t := ne)); tea.
-      now eapply convneu_whne.
+      now eapply no_neutral_empty_ctx.
   Qed.
 
   Lemma _nat_canonicity {t} : [ε |-[de] t : tNat] ->

@@ -53,9 +53,9 @@ Inductive sred : red_tag -> term -> term -> Set :=
   [tNatElim P hz hs tZero →w hz]
 | wred_natElimSucc {P hz hs n} :
   [tNatElim P hz hs (tSucc n) →w tApp (tApp hs n) (tNatElim P hz hs n)]
-| wred_emptyElimSubst {s P e e'} :
+| wred_emptyElimSubst {P e e'} :
   [e →w e'] ->
-  [tEmptyElim s P e →w tEmptyElim s P e']
+  [tEmptyElim set P e →w tEmptyElim set P e']
 | wred_fstSubst {p p'} :
   [p →w p'] ->
   [tFst p →w tFst p']
@@ -196,7 +196,7 @@ induction Hr; try discriminate Htag.
   now constructor.
 Qed.
 
-Lemma wsred_emptyElim : forall s P t t', [t →w* t'] -> [tEmptyElim s P t →w* tEmptyElim s P t'].
+Lemma wsred_emptyElim : forall P t t', [t →w* t'] -> [tEmptyElim set P t →w* tEmptyElim set P t'].
 Proof.
 intros * Hr.
 remember RedWhStar as tag eqn:Htag in *.
@@ -430,6 +430,10 @@ match goal with
   let b := fresh "b" in
   let Hb := fresh "Hb" in
   remember (is_whne t) as b eqn:Hb; symmetry in Hb; destruct b; [apply is_whne_whne in Hb|]
+| H : context [is_dne ?t] |- _ =>
+  let b := fresh "b" in
+  let Hb := fresh "Hb" in
+  remember (is_dne t) as b eqn:Hb; symmetry in Hb; destruct b; [apply is_dne_dne in Hb|]
 | H : context [is_dnf ?t] |- _ =>
   let b := fresh "b" in
   let Hb := fresh "Hb" in
@@ -451,6 +455,7 @@ apply dredalg_eval in Hr; [|eauto using dne, dnf].
 destruct Hr as [k Hr].
 revert t n Hr Hn; induction (Wf_nat.lt_wf k) as [k _ IHk]; intros t n Hr Hn.
 destruct t; rewrite UntypedReduction.eval_unfold in Hr.
+all: try match goal with s : sort |- _ => destruct s end.
 all: try injection Hr; intros; subst.
 all: try now inversion Hn.
 all: try (destruct k; [discriminate Hr|]; []).
@@ -485,6 +490,9 @@ all: try (injection Hr; intros; subst; try now inversion Hn).
   eexists; split; [|split]; [|now eapply whne_tEmptyElim|].
   - now eapply redalg_natEmpty, eval_dredalg.
   - apply dredalg_emptyElim; eauto; now eapply eval_dredalg.
++ inversion Hn; subst.
+  eexists; split; [|split]; [reflexivity|now eapply whne_tEmptyPropElim|].
+  apply dredalg_emptyPropElim; eauto using eval_dredalg, eval_dnf.
 + apply IHk in Hr; try Lia.lia; eauto.
   destruct Hr as (r₀&?&?&?); exists r₀; split; [|split]; tea.
   etransitivity; [|tea].
@@ -641,9 +649,14 @@ all: try now (eapply qred_dqred, IHsred; eauto using whnf, whne; eapply qred_ref
   eexists; split; [now apply eqannot_tNatElim|].
   apply dredalg_natElim; eauto using dne_eqannot, dnf_eqannot.
 + destruct IHsred3 as (t₀&?&Ht); eauto using dne, dnf.
+  destruct s; cycle 1.
+  { eapply qred_trans; [eapply qred_dqred, IHsred1; [|apply qred_refl]|]; eauto using whnf, whne.
+    destruct IHsred2 as (P₀&?&?); tea.
+    eexists; split; [now apply eqannot_tEmptyElim|].
+    apply dredalg_emptyPropElim; eauto using dne_eqannot, dnf_eqannot. }
   apply dredalg_whne_inv in Ht; [|eapply dne_eqannot; tea].
   destruct Ht as (tn&?&?&?).
-  assert (qred false (tEmptyElim s P t) (tEmptyElim s P tn)).
+  assert (qred false (tEmptyElim set P t) (tEmptyElim set P tn)).
   { eexists; split; [reflexivity|]; now apply redalg_natEmpty. }
   eapply qred_trans; [eapply qred_dqred, IHsred1; tea|]; eauto using whnf, whne.
   destruct IHsred2 as (P₀&?&?); tea.
@@ -792,7 +805,7 @@ all: try now (eapply qred_dqred, IHsred; eauto using whnf, whne; eapply qred_ref
   - injection Hr; intros; subst; clear Hr.
     apply eval_dredalg in Hrw.
     edestruct IHsred as (e₀&He₀&?); [|now apply red_qred|]; eauto using whnf, whne.
-    assert (Hred : [tEmptyElim s P e ⤳* tEmptyElim s P e₀]) by now eapply redalg_natEmpty.
+    assert (Hred : [tEmptyElim set P e ⤳* tEmptyElim set P e₀]) by now eapply redalg_natEmpty.
     eexists; split; [|tea].
     etransitivity; [tea|]; apply eqannot_tEmptyElim; tea; reflexivity.
   - discriminate.
@@ -1064,7 +1077,8 @@ Fixpoint is_shallow t := match t with
 | tApp t _ => is_shallow t
 | tNatElim _ _ _ t => is_shallow t
 | tIdElim _ _ _ _ _ t => is_shallow t
-| tEmptyElim _ _ t => is_shallow t
+| tEmptyElim set _ t => is_shallow t
+| tEmptyElim prop _ _ => true
 | tFst t | tSnd t => is_shallow t
 | tInject _ _ _ e => is_shallow e
 | _ => true

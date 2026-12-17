@@ -85,7 +85,8 @@ with whne : term -> Type :=
   | whne_tRel {v} : whne (tRel v)
   | whne_tApp {n t} : whne n -> whne (tApp n t)
   | whne_tNatElim {P hz hs n} : whne n -> whne (tNatElim P hz hs n)
-  | whne_tEmptyElim {s P e} : whne e -> whne (tEmptyElim s P e)
+  | whne_tEmptyElim {P e} : whne e -> whne (tEmptyElim set P e)
+  | whne_tEmptyPropElim {P e} : whne (tEmptyElim prop P e)
   | whne_tFst {p} : whne p -> whne (tFst p)
   | whne_tSnd {p} : whne p -> whne (tSnd p)
   | whne_tIdElim {A x P hr y e} : whne e -> whne (tIdElim A x P hr y e)
@@ -103,9 +104,16 @@ Ltac inv_whne :=
     try solve [inversion H] ; block H
   end; unblock.
 
+Lemma whne_emptyElim {s P e} : whne e -> whne (tEmptyElim s P e).
+Proof.
+destruct s; now constructor.
+Qed.
+
+#[global] Hint Resolve whne_emptyElim : gen_typing.
+
 Lemma dnf_dne_whnf_whne : (forall v, dnf v -> whnf v) × (forall n, dne n -> whne n).
 Proof.
-apply dnf_dne_rect; intros; now constructor.
+apply dnf_dne_rect; intros; solve [now constructor|now apply whne_emptyElim].
 Qed.
 
 Lemma dnf_whnf : forall v, dnf v -> whnf v.
@@ -140,9 +148,10 @@ Qed.
 
 #[global] Hint Resolve neSort nePi neLambda : gen_typing.
 
-Lemma closed0_whne : forall t, closed0 t -> whne t -> False.
+(** Weak-head neutrals can be closed due to [whne_tEmptyPropElim], but deep neutrals cannot. *)
+Lemma closed0_dne : forall t, closed0 t -> dne t -> False.
 Proof.
-unfold closed0; intros t Hc Ht; induction Ht; cbn in *; eauto.
+unfold closed0; induction t; intros Hc Ht; inversion Ht; subst; cbn in *; eauto.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end; eauto.
 Qed.
 
@@ -172,6 +181,7 @@ all: try now (
   match goal with H : dnf ?t |- _ => inversion H; subst; clear H end;
   match goal with H : dne ?t |- _ => inversion H; subst; clear H end;
   do 2 constructor; eauto; apply dne_dnf_whne; eauto using dnf_dne, dne_whne).
++ inversion H; subst; constructor; eauto.
 + inversion H; subst; inversion H4; subst.
   do 2 constructor; [eauto|now eintros ?%closed0_ren|eauto].
 + inversion H; subst.
@@ -593,7 +603,8 @@ Fixpoint is_wnf ne t {struct t} := match t with
 | tRel _ => true
 | tApp t u => is_wnf true t
 | tNatElim P hz hs n => is_wnf true n
-| tEmptyElim _ P e => is_wnf true e
+| tEmptyElim set P e => is_wnf true e
+| tEmptyElim prop P e => true
 | tFst t => is_wnf true t
 | tSnd t => is_wnf true t
 | tIdElim A x P hr y e => is_wnf true e
@@ -667,6 +678,7 @@ Proof.
 induction t; cbn; intros; try discriminate.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: eauto using whne, whnf.
++ destruct s; eauto using whne.
 + constructor.
   - unfold closed0; destruct is_closedn; cbn in *; congruence.
   - now apply is_nf_dnf_dne.
