@@ -14,18 +14,18 @@ Module EmptyRedTy.
     {Γ : context} {A B : term}
   : Set :=
   {
-    redL : [Γ |- A :⤳*: tEmpty] ;
-    redR : [Γ |- B :⤳*: tEmpty]
+    redL : [Γ |- A :⤳*: tEmpty @ set] ;
+    redR : [Γ |- B :⤳*: tEmpty @ set]
   }.
 
   Arguments EmptyRedTy {_ _ _}.
   Section EmptyRedTy.
   Context `{ta : tag} `{WfType ta} `{RedType ta}.
 
-  Definition whredL {Γ A B} : EmptyRedTy Γ A B -> [Γ |- A ↘].
+  Definition whredL {Γ A B} : EmptyRedTy Γ A B -> [Γ |- A ↘ @ set].
   Proof. intros []; econstructor; tea; constructor. Defined.
 
-  Definition whredR {Γ A B} : EmptyRedTy Γ A B -> [Γ |- B ↘].
+  Definition whredR {Γ A B} : EmptyRedTy Γ A B -> [Γ |- B ↘ @ set].
   Proof. intros []; econstructor; tea; constructor. Defined.
 
   End EmptyRedTy.
@@ -35,7 +35,7 @@ Export EmptyRedTy(EmptyRedTy, Build_EmptyRedTy).
 Notation "[ Γ ||-Empty A ≅ B ]" := (EmptyRedTy Γ A B) (at level 0, Γ, A at level 50).
 
 #[program]
-Instance WhRedTyEmptyRedTy `{GenericTypingProperties} {Γ} : WhRedTyRel Γ (EmptyRedTy Γ) :=
+Instance WhRedTyEmptyRedTy `{GenericTypingProperties} {Γ} : WhRedTyRel Γ set (EmptyRedTy Γ) :=
   {|
     whredtyL := fun A B RAB => EmptyRedTy.whredL RAB ;
     whredtyR := fun A B RAB => EmptyRedTy.whredR RAB ;

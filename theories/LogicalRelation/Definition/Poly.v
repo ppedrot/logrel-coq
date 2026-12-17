@@ -52,19 +52,19 @@ Module ParamRedTyPack.
 
   Record ParamTy {T : term -> term -> term}
     `{ta : tag} `{WfContext ta} `{WfType ta} `{ConvType ta} `{RedType ta}
-    {Γ : context} {A dom cod : term} := {
-      red : [Γ |- A :⤳*: T dom cod];
-      domTy : [Γ |- dom] ;
-      codTy : [Γ,, dom |- cod] ;
+    {Γ : context} {A dom cod : term} {sdom scod : sort} := {
+      red : [Γ |- A :⤳*: T dom cod @ scod];
+      domTy : [Γ |- dom @ sdom] ;
+      codTy : [Γ,, dom |- cod @ scod] ;
   }.
 
   Arguments ParamTy {_ _ _ _ _ _}.
 
   Definition whred {T : term -> term -> term}
     `{ta : tag} `{WfContext ta} `{WfType ta} `{ConvType ta} `{RedType ta}
-    {Γ : context} {A dom cod : term} :
+    {Γ : context} {A dom cod : term} {sdom scod} :
     (forall a b, isType (T a b)) ->
-    ParamTy (T:=T) Γ A dom cod -> [Γ |- A ↘ ].
+    ParamTy (T:=T) Γ A dom cod sdom scod -> [Γ |- A ↘ @ scod ].
   Proof. intros h []; econstructor; tea; apply h. Defined.
 
   Record ParamRedTyPack {T : term -> term -> term}
@@ -76,10 +76,10 @@ Module ParamRedTyPack.
     domR : term ;
     codL : term ;
     codR : term ;
-    redL : ParamTy (T:=T) Γ A domL codL ;
-    redR : ParamTy (T:=T) Γ B domR codR ;
-    eqdom : [Γ |- domL ≅ domR];
-    eq : [Γ |- T domL codL ≅ T domR codR];
+    redL : ParamTy (T:=T) Γ A domL codL sdom scod ;
+    redR : ParamTy (T:=T) Γ B domR codR sdom scod ;
+    eqdom : [Γ |- domL ≅ domR @ sdom];
+    eq : [Γ |- T domL codL ≅ T domR codR @ scod];
 
     polyRed : PolyRedPack Γ domL domR codL codR sdom scod;
   }.
@@ -99,14 +99,14 @@ Module ParamRedTyPack.
     `{ta : tag} `{WfContext ta} `{WfType ta} `{ConvType ta} `{RedType ta}
     {Γ : context} {A B : term} {sdom scod} :
     (forall a b, isType (T a b)) ->
-    ParamRedTyPack (T:=T) Γ A B sdom scod -> [Γ |- A ↘ ].
+    ParamRedTyPack (T:=T) Γ A B sdom scod -> [Γ |- A ↘ @ scod ].
   Proof. intros h []; now eapply whred. Defined.
 
   Definition whredR0 {T : term -> term -> term}
     `{ta : tag} `{WfContext ta} `{WfType ta} `{ConvType ta} `{RedType ta}
     {Γ : context} {A B : term} {sdom scod} :
     (forall a b, isType (T a b)) ->
-    ParamRedTyPack (T:=T) Γ A B sdom scod -> [Γ |- B ↘ ].
+    ParamRedTyPack (T:=T) Γ A B sdom scod -> [Γ |- B ↘ @ scod ].
   Proof. intros h []; now eapply whred. Defined.
 
 End ParamRedTyPack.

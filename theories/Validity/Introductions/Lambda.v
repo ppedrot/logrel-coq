@@ -14,7 +14,7 @@ Proof.
   destruct Rt as [?? wtA convtyA eqt|]; cbn in *.
   2: now constructor.
   epose proof (instKripkeFamTm wfΓ eqt).
-  escape; constructor; tea.
+  escape; econstructor; tea.
 
   replace t with t[tRel 0 .: @wk1 Γ A' >> tRel] by now bsimpl.
   replace G with G[tRel 0 .: @wk1 Γ A' >> tRel] by now bsimpl.
@@ -34,9 +34,9 @@ Context `{GenericTypingProperties}.
     intros RA Rt; exists Rt.(PiRedTmEq.nf); destruct Rt;
     pose proof (invLREqL_whred (LRPi' ΠA1) RA) as (R&[? e1 e2]); subst; cbn in e1,e2;
     pose proof (whredty_det (whredtyR R) (whredtyL ΠA2)) as [= e3 e4].
-    all: assert [Γ |- PiRedTy.outTy ΠA1 ≅ PiRedTy.outTy ΠA2 ]
+    all: assert [Γ |- PiRedTy.outTy ΠA1 ≅ PiRedTy.outTy ΠA2 @ set ]
     by (cbn; rewrite <-e1,<-e2,<-e3,<-e4; apply R.(ParamRedTy.eq)).
-    all: assert [Γ |- PiRedTy.domL ΠA1 ≅ PiRedTy.domL ΠA2 ]
+    all: assert [Γ |- PiRedTy.domL ΠA1 ≅ PiRedTy.domL ΠA2 @ set ]
     by (cbn; rewrite <-e1,<-e3; apply R.(ParamRedTy.eqdom)).
     1: now eapply redtmwf_conv.
     destruct isfun as [???? app|]; constructor; tea.

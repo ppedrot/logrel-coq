@@ -22,9 +22,9 @@ Module IdRedTyPack.
     lhsR : term ;
     rhsL : term ;
     rhsR : term ;
-    redL : [Γ |- A :⤳*: tId tyL lhsL rhsL] ;
-    redR : [Γ |- B :⤳*: tId tyR lhsR rhsR] ;
-    eq : [Γ |- tId tyL lhsL rhsL ≅ tId tyR lhsR rhsR] ;
+    redL : [Γ |- A :⤳*: tId tyL lhsL rhsL @ set] ;
+    redR : [Γ |- B :⤳*: tId tyR lhsR rhsR @ set] ;
+    eq : [Γ |- tId tyL lhsL rhsL ≅ tId tyR lhsR rhsR @ set] ;
     tyRed : LRPack@{i} Γ tyL tyR set ;
     lhsRed : [ tyRed | Γ ||- lhsL ≅ lhsR : _ @ _ ] ;
     rhsRed : [ tyRed | Γ ||- rhsL ≅ rhsR : _ @ _ ] ;
@@ -60,12 +60,12 @@ Section IdRedTmEq.
 
   Inductive IdPropEq : term -> term -> Type :=
   | reflReq {A A' x x'} :
-    [Γ |- A] ->
-    [Γ |- A'] ->
+    [Γ |- A @ set] ->
+    [Γ |- A' @ set] ->
     [Γ |- x : A] ->
     [Γ |- x' : A'] ->
-    [Γ |- IA.(IdRedTyPack.tyL) ≅ A] ->
-    [Γ |- IA.(IdRedTyPack.tyL) ≅ A'] ->
+    [Γ |- IA.(IdRedTyPack.tyL) ≅ A @ set] ->
+    [Γ |- IA.(IdRedTyPack.tyL) ≅ A' @ set] ->
     [IA.(IdRedTyPack.tyRed) | _ ||- IA.(IdRedTyPack.lhsL) ≅ x : _ @ _ ] ->
     [IA.(IdRedTyPack.tyRed) | _ ||- IA.(IdRedTyPack.lhsL) ≅ x' : _ @ _ ] ->
     [IA.(IdRedTyPack.tyRed) | _ ||- IA.(IdRedTyPack.rhsL) ≅ x : _ @ _ ] ->

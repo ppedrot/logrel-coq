@@ -7,7 +7,7 @@ Set Printing Primitive Projection Parameters.
 
 Ltac redSubst t :=
   repeat lazymatch goal with
-  | [H : [_ |- ?X :⤳*: ?Y] |- _] =>
+  | [H : [_ |- ?X :⤳*: ?Y @ _] |- _] =>
     try (unify t X;
       assert (eeqsubst : X = Y) by (eapply redtywf_whnf ; gen_typing);
       try (injection eeqsubst; intros); subst); block H

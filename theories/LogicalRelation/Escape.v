@@ -9,7 +9,7 @@ Section Escapes.
   Context `{GenericTypingProperties}.
 
   Lemma escapeTy {l s Γ A B} (lr : [Γ ||-< l > A ≅ B @ s]) :
-      [Γ |- A] × [Γ |- B] × [Γ |- A ≅ B].
+      [Γ |- A @ s] × [Γ |- B @ s] × [Γ |- A ≅ B @ s].
   Proof.
     indLR lr.
     - intros []; prod_splitter; [ | | eapply convty_exp]; gen_typing.
@@ -23,13 +23,13 @@ Section Escapes.
 
   Lemma escape {l s Γ A B} :
       [Γ ||-< l > A ≅ B @ s] ->
-      [Γ |- A].
+      [Γ |- A @ s].
   Proof.
     apply escapeTy.
   Qed.
 
   Lemma escapeEq {l s Γ A B} (lr : [Γ ||-< l > A ≅ B @ s]) :
-      [Γ |- A ≅ B].
+      [Γ |- A ≅ B @ s].
   Proof.
     now eapply escapeTy.
   Qed.
@@ -95,7 +95,7 @@ Section Escapes.
 
   Lemma escapeConv {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) :
     [Γ ||-<l> A ≅ B @ s] ->
-    [Γ |- B].
+    [Γ |- B @ s].
   Proof. apply escapeTy. Qed.
 
 End Escapes.

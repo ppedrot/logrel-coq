@@ -15,8 +15,8 @@ Module NatRedTy.
     {Γ : context} {A B : term}
   : Set :=
   {
-    redL : [Γ |- A :⤳*: tNat] ;
-    redR : [Γ |- B :⤳*: tNat]
+    redL : [Γ |- A :⤳*: tNat @ set] ;
+    redR : [Γ |- B :⤳*: tNat @ set]
   }.
 
   Arguments NatRedTy {_ _ _}.
@@ -24,10 +24,10 @@ Module NatRedTy.
   Section NatRedTy.
   Context `{ta : tag} `{WfType ta} `{RedType ta}.
 
-  Definition whredL {Γ A B} : NatRedTy Γ A B -> [Γ |- A ↘].
+  Definition whredL {Γ A B} : NatRedTy Γ A B -> [Γ |- A ↘ @ set].
   Proof. intros []; econstructor; tea; constructor. Defined.
 
-  Definition whredR {Γ A B} : NatRedTy Γ A B -> [Γ |- B ↘].
+  Definition whredR {Γ A B} : NatRedTy Γ A B -> [Γ |- B ↘ @ set].
   Proof. intros []; econstructor; tea; constructor. Defined.
 
   End NatRedTy.
@@ -38,7 +38,7 @@ Export NatRedTy(NatRedTy, Build_NatRedTy).
 Notation "[ Γ ||-Nat A ≅ B ]" := (NatRedTy Γ A B) (at level 0, Γ, A at level 50).
 
 #[program]
-Instance WhRedTyNatRedTy `{GenericTypingProperties} {Γ} : WhRedTyRel Γ (NatRedTy Γ) :=
+Instance WhRedTyNatRedTy `{GenericTypingProperties} {Γ} : WhRedTyRel Γ set (NatRedTy Γ) :=
   {|
     whredtyL := fun A B RAB => NatRedTy.whredL RAB ;
     whredtyR := fun A B RAB => NatRedTy.whredR RAB ;

@@ -140,7 +140,7 @@ Qed.
 
 Hint Constructors WfContextRzbl : rzbltyping.
 
-Record WfTypeRzbl (Γ : context) (A : term) := {
+Record WfTypeRzbl (Γ : context) (A : term) (s : sort) := {
   wfty_ctx_scoped : WfContextRzbl Γ;
   wfty_ty_scoped : well_scoped Γ A;
 }.
@@ -185,7 +185,7 @@ Record TypingRzbl (Γ : context) (A t : term) := {
 
 Hint Resolve typ_ctx_scoped typ_ty_scoped typ_tm_scoped : rzbltyping.
 
-Record ConvTypeRzbl (Γ : context) (A B : term) := {
+Record ConvTypeRzbl (Γ : context) (s : sort) (A B : term) := {
   cvty_ctx_scoped : WfContextRzbl Γ;
   cvty_lhs_scoped : well_scoped Γ A;
   cvty_rhs_scoped : well_scoped Γ B;
@@ -204,7 +204,7 @@ Record ConvTermRzbl (Γ : context) (A t u : term) := {
 
 Hint Resolve cvtm_ctx_scoped cvtm_typ_scoped cvtm_lhs_scoped cvtm_rhs_scoped : rzbltyping.
 
-Record TypeRedClosure (Γ : context) (A B : term) := {
+Record TypeRedClosure (Γ : context) (s : sort) (A B : term) := {
   tyred_ctx_scoped : WfContextRzbl Γ;
   tyred_lhs_scoped : well_scoped Γ A;
   tyred_rhs_scoped : well_scoped Γ B;
@@ -274,11 +274,11 @@ Module RealizabilityTypingProperties.
 Import RealizabilityTypingData.
 
 Local Ltac case_rzbl := repeat match goal with
-| [ H : wf_type (ta := rz) _ _ |- _ ] => destruct H
+| [ H : wf_type (ta := rz) _ _ _ |- _ ] => destruct H
 | [ H : typing (ta := rz) _ _ _ |- _ ] => destruct H
-| [ H : conv_type (ta := rz) _ _ _ |- _ ] => destruct H
+| [ H : conv_type (ta := rz) _ _ _ _ |- _ ] => destruct H
 | [ H : conv_term (ta := rz) _ _ _ _ |- _ ] => destruct H
-| [ H : red_ty (ta := rz) _ _ _ |- _ ] => destruct H
+| [ H : red_ty (ta := rz) _ _ _ _ |- _ ] => destruct H
 | [ H : red_tm (ta := rz) _ _ _ _ |- _ ] => destruct H
 | [ H : conv_neu_ty (ta := rz) _ _ _ _ |- _ ] => destruct H
 end.

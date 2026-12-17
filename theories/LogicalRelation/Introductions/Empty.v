@@ -34,9 +34,9 @@ Section EmptyElimRedEq.
     (wfΓ : [|- Γ])
     (NN : [Γ ||-Empty tEmpty ≅ tEmpty])
     (RN := LREmpty_ _ NN)
-    (WtP : [Γ,, tEmpty |- P])
-    (WtQ : [Γ,, tEmpty |- Q])
-    (eqPQ : [Γ,, tEmpty |- P ≅ Q])
+    (WtP : [Γ,, tEmpty |- P @ s])
+    (WtQ : [Γ,, tEmpty |- Q @ s])
+    (eqPQ : [Γ,, tEmpty |- P ≅ Q @ s])
     (RPQext : forall n n', [Γ ||-<l> n ≅ n' : _ | RN] -> [Γ ||-<l> P[n..] ≅ Q[n'..] @ s]).
 
   #[local]

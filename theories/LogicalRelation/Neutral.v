@@ -8,7 +8,7 @@ Set Printing Primitive Projection Parameters.
 Section Neutral.
 Context `{GenericTypingProperties}.
 
-Definition neu {l Γ A B} : [Γ |- A] -> [Γ |- B] -> [ Γ |- A ~ B : U] -> [Γ ||-<l> A ≅ B @ set].
+Definition neu {l Γ A B} : [Γ |- A @ set] -> [Γ |- B @ set] -> [ Γ |- A ~ B : U] -> [Γ ||-<l> A ≅ B @ set].
 Proof.
   intros; apply LRne_.
   exists A B ; tea; gtyping.
@@ -18,7 +18,7 @@ Lemma neU {l l' Γ A B n n'} (h : [Γ ||-U<l> A ≅ B]) :
   [Γ |- n : A] ->
   [Γ |- n ~ n' : A] ->  URedTm l' Γ n.
 Proof.
-  assert [Γ |- A ≅ U] by (destruct h; gen_typing).
+  assert [Γ |- A ≅ U @ set] by (destruct h; gen_typing).
   intros; exists n.
   * eapply redtmwf_conv; tea; now eapply redtmwf_refl.
   * now eapply NeType, convneu_whne.
@@ -41,8 +41,8 @@ Qed.
 
 Lemma reflect_var0 {l s Γ A A' B'} (RA : [Γ ,, A ||-<l> A' ≅ B' @ s]) :
   reflect RA ->
-  [Γ ,, A |- A⟨↑⟩ ≅ A'] ->
-  [Γ |- A] ->
+  [Γ ,, A |- A⟨↑⟩ ≅ A' @ s] ->
+  [Γ |- A @ s] ->
   [Γ ,, A ||-<l> tRel 0 : A' | RA].
 Proof.
   intros cRA conv HA.
@@ -59,7 +59,7 @@ Qed.
 
 Lemma reflect_U {l Γ A B} (h : [Γ ||-U<l> A ≅ B]) : reflect (LRU_ h).
 Proof.
-  assert [Γ |- A ≅ U] by (destruct h; gen_typing).
+  assert [Γ |- A ≅ U @ set] by (destruct h; gen_typing).
   intros n n' tyn tyn' conv.
   exists (neU h tyn conv) (neU h tyn' (symmetry conv)).
   * cbn; eapply convtm_convneu; [constructor|]; now eapply convneu_conv.
@@ -81,7 +81,7 @@ Qed.
 Section ReflectPi.
 Context {l Γ A B} (RA : [Γ ||-Π< l > A ≅ B]).
 
-Let convΠ : [Γ |- A ≅ outTyL RA] := whredL_conv (LRPi' RA).
+Let convΠ : [Γ |- A ≅ outTyL RA @ set] := whredL_conv (LRPi' RA).
 
 #[local]
 Definition funred {n} : [Γ |- n : A] -> [Γ |- n ~ n : A] -> PiRedTm RA n.
@@ -134,7 +134,7 @@ End ReflectPi.
 Section ReflectSig.
 Context {l Γ A B} (RA : [Γ ||-Σ< l > A ≅ B]).
 
-Let convΣ : [Γ |- A ≅ outTyL RA] := whredL_conv (LRSig' RA).
+Let convΣ : [Γ |- A ≅ outTyL RA @ set] := whredL_conv (LRSig' RA).
 
 #[local]
 Definition sigred {n} : [Γ |- n : A] -> [Γ |- n ~ n : A] -> SigRedTm RA n.
@@ -261,8 +261,8 @@ Proof. intros []; now eapply reflectLR. Qed.
 
 
 Lemma var0conv {l s Γ A A' B'} (RA : [Γ ,, A ||-<l> A' ≅ B' @ s]) :
-  [Γ,, A |- A⟨↑⟩ ≅ A'] ->
-  [Γ |- A] ->
+  [Γ,, A |- A⟨↑⟩ ≅ A' @ s] ->
+  [Γ |- A @ s] ->
   [Γ ,, A ||-<l> tRel 0 : A' | RA].
 Proof.
   apply reflect_var0 ; now eapply reflectLR.
@@ -270,7 +270,7 @@ Qed.
 
 Lemma var0 {l s Γ A A' B'} (RA : [Γ ,, A ||-<l> A' ≅ B' @ s]) :
   A⟨↑⟩ = A' ->
-  [Γ |- A] ->
+  [Γ |- A @ s] ->
   [Γ ,, A ||-<l> tRel 0 : A' | RA].
 Proof.
   intros; subst; apply var0conv; tea.

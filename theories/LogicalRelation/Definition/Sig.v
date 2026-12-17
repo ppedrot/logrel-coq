@@ -24,13 +24,13 @@ Inductive isLRPair `{ta : tag} `{WfContext ta}
   `{WfType ta} `{ConvType ta} `{RedType ta} `{Typing ta} `{ConvTerm ta} `{ConvNeuConv ta}
   {Γ : context} {A B : term} (ΣA : SigRedTyPack Γ A B) : term -> Type :=
 | PairLRPair : forall (A' B' a b : term)
-      (wtydom : [Γ |- A'])
-      (convtydom : [Γ |- SigRedTyPack.domL ΣA ≅ A'])
-      (wtycod : [Γ |- B'[a..]])
-      (convtycod : [Γ |- (SigRedTyPack.codL ΣA)[a..] ≅ B'[a..]])
+      (wtydom : [Γ |- A' @ set])
+      (convtydom : [Γ |- SigRedTyPack.domL ΣA ≅ A' @ set])
+      (wtycod : [Γ |- B'[a..] @ set])
+      (convtycod : [Γ |- (SigRedTyPack.codL ΣA)[a..] ≅ B'[a..] @ set])
   (rtycod : (forall {Δ a} (ρ : Δ ≤ Γ) (h : [ |- Δ ])
       (ha : [ ΣA.(PolyRedPack.shpRed) ρ h | Δ ||- a ≅ a : ΣA.(SigRedTyPack.domL)⟨ρ⟩ @ _ ]),
-        [Δ |- (SigRedTyPack.codL ΣA)[a .: (ρ >> tRel)] ≅ B'[a .: (ρ >> tRel)]]))
+        [Δ |- (SigRedTyPack.codL ΣA)[a .: (ρ >> tRel)] ≅ B'[a .: (ρ >> tRel)] @ set]))
   (rfst : forall {Δ} (ρ : Δ ≤ Γ) (h : [ |- Δ ]),
       [ΣA.(PolyRedPack.shpRed) ρ h | Δ ||- a⟨ρ⟩ ≅ a⟨ρ⟩ : (SigRedTyPack.domL ΣA)⟨ρ⟩ @ _])
   (rsnd : forall {Δ} (ρ : Δ ≤ Γ) (h : [ |- Δ ]),

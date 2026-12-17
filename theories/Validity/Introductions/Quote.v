@@ -51,9 +51,9 @@ Proof.
 intros * rtt'.
 assert (rΓ : [|- Γ]) by now eapply wfc_wft, escape.
 unshelve (eapply irrLREq; [reflexivity|]); [|now apply natRed|].
-assert [Γ |- A] by now escape.
-assert [Γ |- A'] by now escape.
-assert [Γ |- A ≅ A'] by now escape.
+assert [Γ |- A @ set] by now escape.
+assert [Γ |- A' @ set] by now escape.
+assert [Γ |- A ≅ A' @ set] by now escape.
 assert (re : [Γ |- t ≅ t' : A]) by now escape.
 apply snty_nf in re.
 destruct re as (l₀&r₀&[]&[]&?&?&?).
@@ -93,8 +93,8 @@ destruct b.
     apply redtm_quote; tea.
   + apply convtm_convneu; tea; constructor.
   + constructor; constructor; tea.
-    * apply ty_quote; [tea|now eapply urefl].
-    * apply ty_quote; [tea|].
+    * eapply ty_quote; [tea|now eapply urefl].
+    * eapply ty_quote; [tea|].
       eapply convtm_conv; [|tea].
       now eapply urefl.
 Qed.

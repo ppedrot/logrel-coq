@@ -52,8 +52,8 @@ Proof.
       now asimpl.
 Qed.
 
-Lemma wk1Subst {Γ Γ' σ σ' Δ F} (VΓ : [||-v Γ ≅ Γ'])
-  (wfΔ : [|- Δ]) (wfF : [Δ |- F]) :
+Lemma wk1Subst {Γ Γ' σ σ' Δ F s} (VΓ : [||-v Γ ≅ Γ'])
+  (wfΔ : [|- Δ]) (wfF : [Δ |- F @ s]) :
   [Δ ||-v σ ≅ σ' : Γ | VΓ | wfΔ ] ->
   let ρ := @wk1 Δ F in
   [Δ ,, F ||-v σ ⟨ ρ ⟩ ≅ σ' ⟨ ρ ⟩ : Γ | VΓ | wfc_cons wfΔ wfF ].
@@ -157,7 +157,7 @@ Proof.
   - exists wfc_nil; constructor.
   - intros ?????? VΓ VA [wfΓ ih].
     pose proof (RA := validTyExt VA _ ih).
-    assert (hA : [Γ |- A]) by (rewrite <- subst_rel; exact (escape RA)).
+    assert (hA : [Γ |- A @ s]) by (rewrite <- (subst_rel A); exact (escape RA)).
     pose (wfΓA := wfc_cons wfΓ hA).
     assert (Vs : [VΓ | _ ||-v ↑ >> tRel : _ | wfΓA]).
     1:{
@@ -234,7 +234,7 @@ Proof.
   now eapply wkrenSubst.
 Qed.
 
-Lemma escapeValidTy {Γ Γ' A A' l s} (VΓ : [||-v Γ ≅ Γ']) : [_ ||-v<l> A ≅ A' @ s | VΓ ] -> [Γ |- A] × [Γ |- A'] × [Γ |-  A ≅ A'].
+Lemma escapeValidTy {Γ Γ' A A' l s} (VΓ : [||-v Γ ≅ Γ']) : [_ ||-v<l> A ≅ A' @ s | VΓ ] -> [Γ |- A @ s] × [Γ |- A' @ s] × [Γ |-  A ≅ A' @ s].
 Proof.
   intros VA;  generalize (validTyExt VA _ (idSubst VΓ)); rewrite 2!subst_rel; intros; now escape.
 Qed.

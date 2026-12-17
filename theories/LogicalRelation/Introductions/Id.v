@@ -41,7 +41,8 @@ Section IdRed.
     unshelve eexists {| URedTm.te := tId A t u |} {| URedTm.te := tId A' t' u' |}; cbn.
     2,4: constructor.
     1,2: eapply redtmwf_refl.
-    1-3: gtyping.
+    1,2: eapply ty_Id; tea; now eapply ty_conv.
+    1: now eapply convtm_Id.
     unshelve eapply redTyRecBwd, IdRed.
     1: now eapply cumLR.
     all: now eapply irrLR.
@@ -50,8 +51,8 @@ Section IdRed.
 
 Lemma reflCongRed0 {Γ l A A0 A' B x x'}
   (RA : [Γ ||-<l> A ≅ A0 @ set])
-  (wfA' : [Γ |- A'])
-  (eqA : [Γ |- A ≅ A'])
+  (wfA' : [Γ |- A' @ set])
+  (eqA : [Γ |- A ≅ A' @ set])
   (Rxx : [RA | _ ||- x ≅ x' : _ @ _])
   (RIA : [Γ ||-<l> tId A x x ≅ B @ set]) :
   [RIA | _ ||- tRefl A x ≅ tRefl A' x' : _ @ _].
@@ -59,7 +60,7 @@ Proof.
   set (RIA' := normRedIdl (invLRId RIA)).
   enough [LRId' RIA' | _ ||- tRefl A x ≅ tRefl A' x' : _ @ _] by now eapply irrLREq.
   escape.
-  assert [Γ |- tId A' x' x' ≅ tId A x x] by (symmetry; gtyping).
+  assert [Γ |- tId A' x' x' ≅ tId A x x @ set] by (symmetry; gtyping).
   exists (tRefl A x) (tRefl A' x').
   1,2: eapply redtmwf_refl; cbn.
   1: gtyping.
@@ -83,10 +84,10 @@ Qed.
 (* Unused ? *)
 Lemma reflCongRed' {Γ l A Al Ar x xl xr}
   (RA : [Γ ||-<l> A @ set])
-  (wtyAl : [Γ |- Al])
-  (wtyAr : [Γ |- Ar])
-  (convtyAAl : [Γ |- A ≅ Al])
-  (convtyAAr : [Γ |- A ≅ Ar])
+  (wtyAl : [Γ |- Al @ set])
+  (wtyAr : [Γ |- Ar @ set])
+  (convtyAAl : [Γ |- A ≅ Al @ set])
+  (convtyAAr : [Γ |- A ≅ Ar @ set])
   (Rxxl : [RA | _ ||- x ≅ xl : _ @ _])
   (Rxxr : [RA | _ ||- x ≅ xr : _ @ _])
   (RIA : [Γ ||-<l> tId A x x @ set]) :
@@ -97,9 +98,9 @@ Lemma idElimPropCongRed {Γ l s A A' x x' P P' hr hr' y y' e e'}
   (RA : [Γ ||-<l> A ≅ A' @ set])
   (Rxx' : [RA | _ ||- x ≅ x' : _ @ _])
   (RIAxx : [Γ ||-<l> tId A x x ≅ tId A' x' x' @ set])
-  (RP0 : [Γ ,, A ,, tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) |- P])
-  (RP0' : [Γ ,, A' ,, tId A'⟨@wk1 Γ A'⟩ x'⟨@wk1 Γ A'⟩ (tRel 0) |- P'])
-  (RPP0 : [Γ ,, A ,, tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) |- P ≅ P'])
+  (RP0 : [Γ ,, A ,, tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) |- P @ s])
+  (RP0' : [Γ ,, A' ,, tId A'⟨@wk1 Γ A'⟩ x'⟨@wk1 Γ A'⟩ (tRel 0) |- P' @ s])
+  (RPP0 : [Γ ,, A ,, tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) |- P ≅ P' @ s])
   (RP : forall {y y' e e'}
     (Ryy' : [RA | _ ||- y ≅ y' : _ @ _])
     {RIAxy : [Γ ||-<l> tId A x y ≅ tId A' x' y' @ set]}
@@ -146,9 +147,9 @@ Lemma idElimCongRed {Γ l s A A' x x' P P' hr hr' y y' e e'}
   (RA : [Γ ||-<l> A ≅ A' @ set])
   (Rxx' : [RA | _ ||- x ≅ x' : _ @ _])
   (RIAxx : [Γ ||-<l> tId A x x ≅ tId A' x' x' @ set])
-  (RP0 : [Γ ,, A ,, tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) |- P])
-  (RP0' : [Γ ,, A' ,, tId A'⟨@wk1 Γ A'⟩ x'⟨@wk1 Γ A'⟩ (tRel 0) |- P'])
-  (RPP0 : [Γ ,, A ,, tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) |- P ≅ P'])
+  (RP0 : [Γ ,, A ,, tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) |- P @ s])
+  (RP0' : [Γ ,, A' ,, tId A'⟨@wk1 Γ A'⟩ x'⟨@wk1 Γ A'⟩ (tRel 0) |- P' @ s])
+  (RPP0 : [Γ ,, A ,, tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) |- P ≅ P' @ s])
   (RP : forall {y y' e e'}
     (Ryy' : [RA | _ ||- y ≅ y' : _ @ _])
     {RIAxy : [Γ ||-<l> tId A x y ≅ tId A' x' y' @ set]}

@@ -12,11 +12,11 @@ Proof. now asimpl. Qed.
 Section TypingWk.
 
   Let PCon (Γ : context) := True.
-  Let PTy (Γ : context) (A : term) := forall Δ (ρ : Δ ≤ Γ), [|- Δ ] -> [Δ |- A⟨ρ⟩].
+  Let PTy (Γ : context) (A : term) (s : sort) := forall Δ (ρ : Δ ≤ Γ), [|- Δ ] -> [Δ |- A⟨ρ⟩ @ s].
   Let PTm (Γ : context) (A t : term) := forall Δ (ρ : Δ ≤ Γ), [|- Δ ] ->
     [Δ |- t⟨ρ⟩ : A⟨ρ⟩].
-  Let PTyEq (Γ : context) (A B : term) := forall Δ (ρ : Δ ≤ Γ), [|- Δ ] ->
-    [Δ |- A⟨ρ⟩ ≅ B⟨ρ⟩].
+  Let PTyEq (Γ : context) (s : sort) (A B : term) := forall Δ (ρ : Δ ≤ Γ), [|- Δ ] ->
+    [Δ |- A⟨ρ⟩ ≅ B⟨ρ⟩ @ s].
   Let PTmEq (Γ : context) (A t u : term) := forall Δ (ρ : Δ ≤ Γ), [|- Δ ] ->
     [Δ |- t⟨ρ⟩ ≅ u⟨ρ⟩ : A⟨ρ⟩].
 
@@ -32,14 +32,14 @@ Section TypingWk.
       econstructor ; fold ren_term.
       1: now eapply IHA.
       eapply IHB with (ρ := wk_up _ ρ).
-      now constructor.
-    - intros; now constructor.
-    - intros; now constructor.
+      now econstructor.
+    - intros; now econstructor.
+    - intros; now econstructor.
     - intros ?????? ih ** ; rewrite <- wk_sig.
-      constructor; eauto.
-      eapply ih; constructor; eauto.
+      econstructor; eauto.
+      eapply ih; econstructor; eauto.
     - intros * _ IHA _ IHx _ IHy **; rewrite <- wk_Id.
-      constructor; eauto.
+      econstructor; eauto.
     - intros * _ IHA ? * ?.
       econstructor.
       now eapply IHA.
@@ -71,8 +71,8 @@ Section TypingWk.
       1: now eapply IHf.
       1: now eapply IHu.
       now asimpl.
-    - intros; now constructor.
-    - intros; now constructor.
+    - intros; now econstructor.
+    - intros; now econstructor.
     - intros; cbn; econstructor; eauto.
     - intros * ? ihP ? ihhz ? ihhs ? ihn **; cbn.
       erewrite subst_ren_wk_up; eapply wfTermNatElim.
@@ -83,20 +83,20 @@ Section TypingWk.
       * rewrite wk_elimSuccHypTy.
         now eapply ihhs.
       * now eapply ihn.
-    - intros; now constructor.
+    - intros; now econstructor.
     - intros * ? ihP ? ihe **; cbn.
       erewrite subst_ren_wk_up; eapply wfTermEmptyElim.
       * eapply ihP; econstructor; tea; now econstructor.
       * now eapply ihe.
     - intros ???? ih1 ? ih2 ** ; rewrite <- wk_sig; cbn.
-      constructor.
+      econstructor.
       1: now eapply ih1.
-      eapply ih2 ; constructor; eauto.
-      now constructor.
+      eapply ih2 ; econstructor; eauto.
+      now econstructor.
     - intros ?????? ihA ? ihB ? iha ? ihb **.
       rewrite <- wk_sig; rewrite <- wk_pair.
-      constructor; eauto.
-      1: eapply ihB; constructor; eauto.
+      econstructor; eauto.
+      1: eapply ihB; econstructor; eauto.
       rewrite <- subst_ren_wk_up.
       now eapply ihb.
     - intros; cbn; econstructor; eauto.
@@ -104,23 +104,23 @@ Section TypingWk.
       unshelve erewrite subst_ren_wk_up; tea.
       econstructor; now eapply ih.
     - intros * _ IHA _ IHx _ IHy **; rewrite <- wk_Id.
-      constructor; eauto.
+      econstructor; eauto.
     - intros * _ IHA _ IHx **; rewrite <- wk_Id, <- wk_refl.
-      constructor; eauto.
+      econstructor; eauto.
     - intros * _ IHA _ IHx _ IHP _ IHhr _ IHy _ IHe **.
       rewrite <- wk_idElim.
       erewrite subst_ren_wk_up2.
-      assert [|- Δ ,, A⟨ρ⟩] by (constructor; tea; eauto).
-      constructor; eauto.
+      assert [|- Δ ,, A⟨ρ⟩] by (econstructor; tea; eauto).
+      econstructor; eauto.
       + rewrite 2!(wk_up_wk1 ρ).
-        eapply IHP; constructor; tea.
-        rewrite <- wk_Id; constructor.
+        eapply IHP; econstructor; tea.
+        rewrite <- wk_Id; econstructor.
         * rewrite <- wk_up_wk1, wk_step_wk1; eauto.
         * rewrite <- 2!wk_up_wk1, 2!wk_step_wk1; eauto.
-        * rewrite <- wk_up_wk1, wk1_ren_on; cbn; constructor; tea; constructor.
+        * rewrite <- wk_up_wk1, wk1_ren_on; cbn; econstructor; tea; econstructor.
       + rewrite wk_refl, <- subst_ren_wk_up2; eauto.
-    - intros; cbn; now constructor.
-    - intros; cbn; constructor; eauto.
+    - intros; cbn; now econstructor.
+    - intros; cbn; econstructor; eauto.
       now apply H6.
 (*
     - intros * _ IH **; cbn.
@@ -147,10 +147,10 @@ Section TypingWk.
         econstructor ; tea.
         now eapply IHA.
     - intros ?????????? ih **.
-      do 2 rewrite <- wk_sig; constructor; eauto.
-      eapply ih; constructor; eauto.
+      do 2 rewrite <- wk_sig; econstructor; eauto.
+      eapply ih; econstructor; eauto.
     - intros * _ IHA _ IHx _ IHy **.
-      rewrite <- 2!wk_Id; constructor; eauto.
+      rewrite <- 2!wk_Id; econstructor; eauto.
     - intros * _ IHA ? ρ ?.
       eapply TypeRefl.
       now eapply IHA.
@@ -176,10 +176,10 @@ Section TypingWk.
       + now asimpl.
     - intros; cbn.
       unfold ren1, Ren1_well_wk; rewrite (quote_ren t ρ); [|tea].
-      constructor; eauto using closed0_ren, dnf_ren.
-    - intros; cbn; now constructor.
-    - intros; cbn; now constructor.
-    - intros; cbn; constructor; eauto.
+      econstructor; eauto using closed0_ren, dnf_ren.
+    - intros; cbn; now econstructor.
+    - intros; cbn; now econstructor.
+    - intros; cbn; econstructor; eauto.
       now apply H8.
 (*
     - intros * H IH **; cbn.
@@ -254,16 +254,16 @@ Section TypingWk.
     - intros * _ IHA _ IHA' _ IHA'' _ IHe ? ρ ?.
       cbn; econstructor; try easy.
       apply (IHe _ (wk_up _ ρ)).
-      now constructor.
+      now econstructor.
     - intros * _ IHf ? ρ ?.
       cbn.
       rewrite <- shift_upRen.
       now apply TermFunEta, IHf.
-    - intros * ? ih **; cbn; constructor; now apply ih.
+    - intros * ? ih **; cbn; econstructor; now apply ih.
     - intros * ? ihP ? ihhz ? ihhs ? ihn **; cbn.
       erewrite subst_ren_wk_up.
       eapply TermNatElimCong.
-      * eapply ihP; constructor; tea; now constructor.
+      * eapply ihP; econstructor; tea; now econstructor.
       * eapply convtm_meta_conv.
         1: now eapply ihhz.
         2: reflexivity.
@@ -274,7 +274,7 @@ Section TypingWk.
     - intros * ? ihP ? ihhz ? ihhs **.
       erewrite subst_ren_wk_up.
       eapply TermNatElimZero; fold ren_term.
-      * eapply ihP; constructor; tea; now constructor.
+      * eapply ihP; econstructor; tea; now econstructor.
       * eapply typing_meta_conv.
         1: now eapply ihhz.
         now bsimpl.
@@ -283,7 +283,7 @@ Section TypingWk.
     - intros * ? ihP ? ihhz ? ihhs ? ihn **.
       erewrite subst_ren_wk_up.
       eapply TermNatElimSucc; fold ren_term.
-      * eapply ihP; constructor; tea; now constructor.
+      * eapply ihP; econstructor; tea; now econstructor.
       * eapply typing_meta_conv.
         1: now eapply ihhz.
         now bsimpl.
@@ -293,22 +293,22 @@ Section TypingWk.
     - intros * ? ihP ? ihe **; cbn.
       erewrite subst_ren_wk_up.
       eapply TermEmptyElimCong.
-      * eapply ihP; constructor; tea; now constructor.
+      * eapply ihP; econstructor; tea; now econstructor.
       * now eapply ihe.
     - intros * ????? ih ** ; do 2 rewrite <- wk_sig.
-      constructor; eauto.
-      eapply ih; constructor; tea; constructor; eauto.
+      econstructor; eauto.
+      eapply ih; econstructor; tea; econstructor; eauto.
     - intros * ? ihA₀ ? ihA ? ihA' ? ihB ? ihB' ? iha ? ihb Δ ρ **.
       rewrite <- wk_sig, <- !wk_pair.
-      assert [|-[de] Δ,, A⟨ρ⟩] by now constructor.
-      constructor; eauto.
+      assert [|-[de] Δ,, A⟨ρ⟩] by now econstructor.
+      econstructor; eauto.
       rewrite <- subst_ren_wk_up; now apply ihb.
     - intros * ? ihp Δ ρ **.
       rewrite <- wk_sig, <- wk_pair.
-      constructor; rewrite wk_sig; eauto.
+      econstructor; rewrite wk_sig; eauto.
     - intros * ? ih **. econstructor; now eapply ih.
-    - intros * ??? ihB ** ; rewrite <- wk_fst; rewrite <- wk_pair; constructor; eauto.
-      1: eapply ihB; constructor; eauto.
+    - intros * ??? ihB ** ; rewrite <- wk_fst; rewrite <- wk_pair; econstructor; eauto.
+      1: eapply ihB; econstructor; eauto.
       rewrite <- subst_ren_wk_up; eauto.
     - intros * ? ih **.
       unshelve erewrite subst_ren_wk_up; tea; cbn.
@@ -316,34 +316,34 @@ Section TypingWk.
     - intros * ??? ihB **.
       rewrite <- wk_snd; rewrite <- wk_pair.
       unshelve erewrite subst_ren_wk_up.
-      2:constructor; eauto.
-      1: eapply ihB; constructor; eauto.
+      2:econstructor; eauto.
+      1: eapply ihB; econstructor; eauto.
       rewrite <- subst_ren_wk_up; eauto.
     - intros * _ IHA _ IHx _ IHy **.
-      rewrite <- 2! wk_Id; constructor; eauto.
+      rewrite <- 2! wk_Id; econstructor; eauto.
     - intros * _ IHA _ IHx **.
-      rewrite <- 2!wk_refl, <- wk_Id; constructor; eauto.
+      rewrite <- 2!wk_refl, <- wk_Id; econstructor; eauto.
     - intros * _ IHA0 _ IHx0 _ IHA _ IHx _ IHP _ IHhr _ IHy _ IHe **.
       rewrite <- 2!wk_idElim; erewrite subst_ren_wk_up2.
-      assert [|- Δ ,, A⟨ρ⟩] by (constructor; tea; eauto).
-      constructor; eauto.
+      assert [|- Δ ,, A⟨ρ⟩] by (econstructor; tea; eauto).
+      econstructor; eauto.
       + rewrite 2!(wk_up_wk1 ρ).
-        eapply IHP; constructor; tea.
-        rewrite <- wk_Id; constructor.
+        eapply IHP; econstructor; tea.
+        rewrite <- wk_Id; econstructor.
         * rewrite <- wk_up_wk1, wk_step_wk1; eauto.
         * rewrite <- 2!wk_up_wk1, 2!wk_step_wk1; eauto.
-        * rewrite <- wk_up_wk1, wk1_ren_on; cbn; constructor; tea; constructor.
+        * rewrite <- wk_up_wk1, wk1_ren_on; cbn; econstructor; tea; econstructor.
       + rewrite wk_refl, <- subst_ren_wk_up2; eauto.
     - intros * _ IHA _ IHx _ IHP _ IHhr _ IHy _ IHA' _ IHz _ IHAA' _ IHxy _ IHxz **.
       rewrite <- wk_idElim; erewrite subst_ren_wk_up2.
-      assert [|- Δ ,, A⟨ρ⟩] by (constructor; tea; eauto).
-      constructor; eauto.
+      assert [|- Δ ,, A⟨ρ⟩] by (econstructor; tea; eauto).
+      econstructor; eauto.
       + rewrite 2!(wk_up_wk1 ρ).
-        eapply IHP; constructor; tea.
-        rewrite <- wk_Id; constructor.
+        eapply IHP; econstructor; tea.
+        rewrite <- wk_Id; econstructor.
         * rewrite <- wk_up_wk1, wk_step_wk1; eauto.
         * rewrite <- 2!wk_up_wk1, 2!wk_step_wk1; eauto.
-        * rewrite <- wk_up_wk1, wk1_ren_on; cbn; constructor; tea; constructor.
+        * rewrite <- wk_up_wk1, wk1_ren_on; cbn; econstructor; tea; econstructor.
       + rewrite wk_refl, <- subst_ren_wk_up2; eauto.
     - intros * _ IHt ? ρ ?.
       now econstructor.
@@ -372,9 +372,9 @@ Section Boundaries.
   Section TypingBoundaries.
 
     Let PCon (Γ : context) := True.
-    Let PTy (Γ : context) (A : term) := [|- Γ].
+    Let PTy (Γ : context) (A : term) (s : sort) := [|- Γ].
     Let PTm (Γ : context) (A t : term) := [|- Γ].
-    Let PTyEq (Γ : context) (A B : term) := [|- Γ].
+    Let PTyEq (Γ : context) (s : sort) (A B : term) := [|- Γ].
     Let PTmEq (Γ : context) (A t u : term) := [|- Γ].
 
     Theorem typing_boundary : WfDeclInductionConcl PCon PTy PTm PTyEq PTmEq.
@@ -390,7 +390,7 @@ Section Boundaries.
     now inversion 1.
   Qed.
 
-  Definition boundary_ctx_tip {Γ A} : [|- Γ,, A] -> [Γ |- A].
+  Definition boundary_ctx_tip {Γ A} : [|- Γ,, A] -> ∑ s, [Γ |- A @ s].
   Proof.
     now inversion 1.
   Qed.
@@ -402,8 +402,8 @@ Section Boundaries.
     apply typing_boundary.
   Qed.
 
-  Definition boundary_ty_ctx {Γ} {A} :
-      [ Γ |- A ] ->
+  Definition boundary_ty_ctx {Γ} {A s} :
+      [ Γ |- A @ s ] ->
       [ |- Γ ].
   Proof.
     induction 1; now eauto using boundary_tm_ctx.
@@ -416,8 +416,8 @@ Section Boundaries.
       induction 1 ; now eauto using boundary_tm_ctx, boundary_ty_ctx.
   Qed.
 
-  Definition boundary_ty_conv_ctx {Γ} {A B} :
-      [ Γ |- A ≅ B ] ->
+  Definition boundary_ty_conv_ctx {Γ} {A B s} :
+      [ Γ |- A ≅ B @ s ] ->
       [ |- Γ ].
   Proof.
     induction 1 ; now eauto using boundary_ty_ctx, boundary_tm_conv_ctx.
@@ -426,7 +426,7 @@ Section Boundaries.
 
   Definition boundary_red_l {Γ t u K} :
     [ Γ |- t ⤳* u ∈ K] ->
-    match K with istype => [ Γ |- t ] | isterm A => [ Γ |- t : A ] end.
+    match K with istype s => [ Γ |- t @ s ] | isterm A => [ Γ |- t : A ] end.
   Proof.
     destruct 1; assumption.
   Qed.
@@ -438,11 +438,11 @@ Section Boundaries.
     apply @boundary_red_l with (K := isterm A).
   Qed.
 
-  Definition boundary_red_ty_l {Γ A B} :
-    [ Γ |- A ⤳* B ] ->
-    [ Γ |- A ].
+  Definition boundary_red_ty_l {Γ s A B} :
+    [ Γ |- A ⤳* B @ s ] ->
+    [ Γ |- A @ s ].
   Proof.
-    apply @boundary_red_l with (K := istype).
+    apply @boundary_red_l with (K := istype s).
   Qed.
 
 End Boundaries.
@@ -466,8 +466,8 @@ Proof.
 apply reddecl_red.
 Qed.
 
-Lemma redtydecl_red Γ A B :
-  [Γ |- A ⤳* B] ->
+Lemma redtydecl_red Γ A B {s} :
+  [Γ |- A ⤳* B @ s] ->
   [A ⤳* B].
 Proof.
 apply reddecl_red.
@@ -479,7 +479,7 @@ End TypeErasure.
 
 Definition RedConvC {Γ} {t u : term} {K} :
     [Γ |- t ⤳* u ∈ K] ->
-    match K with istype => [Γ |- t ≅ u] | isterm A => [Γ |- t ≅ u : A] end.
+    match K with istype s => [Γ |- t ≅ u @ s] | isterm A => [Γ |- t ≅ u : A] end.
 Proof.
 apply reddecl_conv.
 Qed.
@@ -491,11 +491,11 @@ Proof.
 apply @RedConvC with (K := isterm A).
 Qed.
 
-Definition RedConvTyC {Γ} {A B : term} :
-    [Γ |- A ⤳* B] ->
-    [Γ |- A ≅ B].
+Definition RedConvTyC {Γ s} {A B : term} :
+    [Γ |- A ⤳* B @ s] ->
+    [Γ |- A ≅ B @ s].
 Proof.
-apply @RedConvC with (K := istype).
+apply @RedConvC with (K := istype s).
 Qed.
 
 (** Some derived rules *)
@@ -517,7 +517,7 @@ eapply TermAppCong; tea.
 Qed.
 
 Lemma simple_TermLambdaCong : forall Γ A B t t',
-  [Γ |- A] ->
+  [Γ |- A @ set] ->
   [Γ,, A |- t ≅ t' : B⟨↑⟩] -> [Γ |- tLambda A t ≅ tLambda A t' : arr A B].
 Proof.
 intros; eapply TermLambdaCong; tea; now apply TypeRefl.
@@ -531,14 +531,14 @@ apply wfTermSig; [tea|].
 rewrite <- (@wk1_ren_on Γ A).
 change U with U⟨@wk1 Γ A⟩.
 apply typing_wk; [tea|].
-constructor; [|now constructor].
+econstructor; [|now econstructor].
 now eapply boundary_tm_ctx.
 Qed.
 
 #[local] Ltac auto_type :=
   try match goal with
   | |- [|-[de] _] => do 2 red
-  | |- [_ |-[de] _] => do 2 red
+  | |- [_ |-[de] _ @ _] => do 2 red
   | |- [_ |-[de] _ : _] => do 2 red
   end; eauto using WfContextDecl, TypingDecl, WfTypeDecl.
 
@@ -550,25 +550,25 @@ Lemma tEval_decl_cong : forall Γ t t' k k' v v',
 Proof.
 intros.
 assert [|- Γ] by now eapply boundary_tm_conv_ctx.
-assert [|- Γ,, tNat] by (constructor; [tea|now constructor]).
-assert [Γ,, tNat |- tNat] by now constructor.
-assert [Γ |- arr tNat tNat].
-{ apply wfTypeProd; tea. now constructor. }
+assert [|- Γ,, tNat] by (econstructor; [tea|now econstructor]).
+assert [Γ,, tNat |- tNat @ set] by now econstructor.
+assert [Γ |- arr tNat tNat @ set].
+{ eapply wfTypeProd; tea. now econstructor. }
 eapply simple_TermAppCong; tea.
 change (arr (arr tNat tNat) U) with (arr (arr tNat tNat) U)[k..].
 eapply TermNatElimCong.
 + eapply TypeRefl.
-  apply wfTypeProd; [apply wfTypeProd|]; tea.
-  - do 2 constructor; [tea|now constructor].
-  - do 2 constructor; [tea|apply wfTypeProd]; cbn; auto_type.
+  eapply wfTypeProd; [eapply wfTypeProd|]; tea.
+  - do 2 econstructor; [tea|now econstructor].
+  - do 2 econstructor; [tea|eapply wfTypeProd]; cbn; auto_type.
 + change (arr (arr tNat tNat) U)[tZero..] with (arr (arr tNat tNat) U).
-  apply simple_TermLambdaCong; tea.
+  eapply simple_TermLambdaCong; tea.
   apply TermIdCong.
   - apply TermRefl; auto_type.
   - apply TermRefl.
     change tNat with tNat[tZero..].
     eapply wfTermApp; [|auto_type].
-    apply wfVar; [|constructor].
+    apply wfVar; [|econstructor].
     auto_type.
   - apply TermSuccCong.
     repeat rewrite <- (@wk1_ren_on Γ tPNat).
@@ -577,24 +577,24 @@ eapply TermNatElimCong.
     auto_type.
 + apply TermRefl.
   change (elimSuccHypTy (arr (arr tNat tNat) U)) with (arr tNat (arr (arr (arr tNat tNat) U) (arr (arr tNat tNat) U))).
-  apply wfTermLam; [auto_type|cbn].
-  apply wfTermLam; [eauto 10 using WfContextDecl, TypingDecl, WfTypeDecl|].
-  apply wfTermLam; [repeat constructor; tea|].
+  eapply wfTermLam; [auto_type|cbn].
+  eapply wfTermLam; [eauto 10 using WfContextDecl, TypingDecl, WfTypeDecl|].
+  eapply wfTermLam; [repeat econstructor; tea|].
   match goal with |- TypingDecl ?Γ _ _ => assert [|- Γ] end.
-  { repeat constructor; tea. }
+  { repeat econstructor; tea. }
   apply wfTermAnd.
   - apply wfTermId; auto_type.
     eapply simple_TermApp with tNat; first [apply wfVar|apply wfTermZero]; tea.
-    constructor.
+    econstructor.
   - change U with U[(tShift (tRel 0))..]; eapply (wfTermApp (A := tPNat)).
     * apply wfVar; [auto_type|].
       change (tProd tPNat U) with (tProd tPNat U)⟨↑⟩⟨↑⟩ at 1.
-      do 2 constructor.
-    * apply wfTermLam; [auto_type|].
+      do 2 econstructor.
+    * eapply wfTermLam; [auto_type|].
       match goal with |- TypingDecl ?Γ _ _ => assert [|- Γ] by auto_type end.
-      apply simple_TermApp with tNat; [|constructor]; apply wfVar; tea.
-      { change (arr tNat tNat⟨↑⟩) with (arr tNat tNat)⟨↑⟩⟨↑⟩; do 2 constructor. }
-      { change tNat with tNat⟨↑⟩ at 7; constructor. }
+      apply simple_TermApp with tNat; [|econstructor]; apply wfVar; tea.
+      { change (arr tNat tNat⟨↑⟩) with (arr tNat tNat)⟨↑⟩⟨↑⟩; do 2 econstructor. }
+      { change tNat with tNat⟨↑⟩ at 7; econstructor. }
 + tea.
 Qed.
 
@@ -629,8 +629,8 @@ Proof.
   - now apply typing_wk.
 Qed.
 
-Lemma redtydecl_wk {Γ Δ A B} (ρ : Δ ≤ Γ) :
-  [|- Δ ] -> [Γ |- A ⤳* B] -> [Δ |- A⟨ρ⟩ ⤳* B⟨ρ⟩].
+Lemma redtydecl_wk {Γ Δ A B s} (ρ : Δ ≤ Γ) :
+  [|- Δ ] -> [Γ |- A ⤳* B @ s] -> [Δ |- A⟨ρ⟩ ⤳* B⟨ρ⟩ @ s].
 Proof.
   intros * ? []; split.
   - now apply typing_wk.
@@ -651,9 +651,9 @@ Proof.
   + econstructor; [tea|now apply TermRefl].
 Qed.
 
-Lemma redtmdecl_conv Γ t u A A' :
+Lemma redtmdecl_conv Γ t u A A' {s} :
   [Γ |- t ⤳* u : A] ->
-  [Γ |- A ≅ A'] ->
+  [Γ |- A ≅ A' @ s] ->
   [Γ |- t ⤳* u : A'].
 Proof.
   intros [] ?; split.
@@ -663,12 +663,12 @@ Proof.
 Qed.
 
 Lemma redtydecl_term Γ A B :
-  [ Γ |- A ⤳* B : U] -> [Γ |- A ⤳* B ].
+  [ Γ |- A ⤳* B : U] -> [Γ |- A ⤳* B @ set ].
 Proof.
   intros []; split.
-  + now constructor.
+  + now econstructor.
   + assumption.
-  + now constructor.
+  + now econstructor.
 Qed.
 
 #[export] Instance RedTermTrans Γ A : Transitive (red_tm Γ A).
@@ -679,7 +679,7 @@ Proof.
   + now eapply TermTrans.
 Qed.
 
-#[export] Instance RedTypeTrans Γ : Transitive (red_ty Γ).
+#[export] Instance RedTypeTrans Γ s : Transitive (red_ty Γ s).
 Proof.
   intros t u r [] []; split.
   + assumption.
@@ -696,7 +696,7 @@ Module WeakDeclarativeTypingProperties.
 
   #[export, refine] Instance WfCtxDeclProperties : WfContextProperties (ta := de) := {}.
   Proof.
-    1-2: now constructor.
+    1-2: now econstructor.
     all: boundary.
   Qed.
 
@@ -727,7 +727,7 @@ Module WeakDeclarativeTypingProperties.
   Proof.
   - now econstructor.
   - intros.
-    constructor ; red ; intros.
+    econstructor ; red ; intros.
     all: now econstructor.
   - intros.
     now apply typing_wk.
@@ -746,7 +746,7 @@ Module WeakDeclarativeTypingProperties.
   #[export, refine] Instance ConvTermDeclProperties : ConvTermProperties (ta := de) := {}.
   Proof.
   - intros.
-    constructor ; red ; intros.
+    econstructor ; red ; intros.
     all: now econstructor.
   - intros.
     now econstructor.
@@ -764,19 +764,19 @@ Module WeakDeclarativeTypingProperties.
   - intros.
     now econstructor.
   - intros.
-    constructor; tea; now eapply TypeRefl.
+    econstructor; tea; now eapply TypeRefl.
   - intros.
     eapply TermTrans; [|now eapply TermFunEta].
     eapply TermTrans; [now eapply TermSym, TermFunEta|].
-    constructor; tea.
+    econstructor; tea.
     all: now econstructor.
   - now do 2 econstructor.
   - now do 2 econstructor.
   - now econstructor.
   - intros.
-    eapply TermTrans; [|now constructor].
-    eapply TermTrans; [eapply TermSym; now constructor|].
-    constructor; tea; now apply TypeRefl.
+    eapply TermTrans; [|now econstructor].
+    eapply TermTrans; [eapply TermSym; now econstructor|].
+    econstructor; tea; now apply TypeRefl.
   - now do 2 econstructor.
   - now econstructor.
   - now econstructor.
@@ -787,7 +787,7 @@ Module WeakDeclarativeTypingProperties.
   - split; red.
     + intros ?? []; split; tea; now econstructor.
     + intros ??? [] []; split; tea; now econstructor.
-  - intros ????? [] ?; split; tea; now econstructor.
+  - intros ?????? [] ?; split; tea; now econstructor.
   - intros ??????? []; split.
     + now eapply whne_ren.
     + now eapply whne_ren.
@@ -796,14 +796,14 @@ Module WeakDeclarativeTypingProperties.
   - intros ???; split; now econstructor.
   - intros ??????? [] ?; split; now econstructor.
   - intros ???????????? []; split; now econstructor.
-  - intros ?????? []; split; now econstructor.
+  - intros ??????? []; split; now econstructor.
   - intros ????? []; split; now econstructor.
   - intros ????? []; split; now econstructor.
   - intros * ??????? []; split; now econstructor.
   - intros * ???????; econstructor; eauto using whne.
-    constructor; tea.
+    econstructor; tea.
   - intros * ???? []; split; eauto using whne.
-    constructor; tea.
+    econstructor; tea.
 (*
   - intros; econstructor; now econstructor.
   - intros; econstructor; eauto using whne.
@@ -825,38 +825,38 @@ Module WeakDeclarativeTypingProperties.
   - intros. now eapply boundary_red_tm_l.
   - intros; split.
     + repeat (econstructor; tea).
-    + eapply redalg_one_step; constructor.
-    + now constructor.
+    + eapply redalg_one_step; econstructor.
+    + now econstructor.
   - intros; split.
     + repeat (econstructor; tea).
       now eapply boundary_tm_ctx.
-    + eapply redalg_one_step; constructor.
-    + now constructor.
+    + eapply redalg_one_step; econstructor.
+    + now econstructor.
   - intros; split.
     + repeat (econstructor; tea).
-    + eapply redalg_one_step; constructor.
-    + now constructor.
+    + eapply redalg_one_step; econstructor.
+    + now econstructor.
   - intros; now eapply redtmdecl_app.
   - intros * ??? []; split.
-    + repeat (constructor; tea).
+    + repeat (econstructor; tea).
     + now eapply redalg_natElim.
-    + constructor; first [eassumption|now apply TermRefl|now apply TypeRefl].
+    + econstructor; first [eassumption|now apply TermRefl|now apply TypeRefl].
   - intros * ? []; split.
-    + repeat (constructor; tea).
+    + repeat (econstructor; tea).
     + now eapply redalg_natEmpty.
-    + constructor; first [eassumption|now apply TermRefl|now apply TypeRefl].
+    + econstructor; first [eassumption|now apply TermRefl|now apply TypeRefl].
   - intros; split; refold.
-    + econstructor; now constructor.
-    + eapply redalg_one_step; constructor.
-    + now constructor.
+    + econstructor; now econstructor.
+    + eapply redalg_one_step; econstructor.
+    + now econstructor.
   - intros * [? r ?]; split; refold.
     + now econstructor.
     + now apply redalg_fst.
     + now econstructor.
   - intros; split; refold.
-    + econstructor; now constructor.
-    + eapply redalg_one_step; constructor.
-    + now constructor.
+    + econstructor; now econstructor.
+    + eapply redalg_one_step; econstructor.
+    + now econstructor.
   - intros * [? r ?]; split; refold.
     + now econstructor.
     + now apply redalg_snd.
@@ -870,7 +870,7 @@ Module WeakDeclarativeTypingProperties.
       1,2: econstructor; tea.
       1: now econstructor.
       eapply TermTrans; tea; now econstructor.
-    + eapply redalg_one_step; constructor.
+    + eapply redalg_one_step; econstructor.
     + now econstructor.
   - intros * ????? []; split; refold.
     + now econstructor.
@@ -922,24 +922,24 @@ Module WeakDeclarativeTypingProperties.
     + constructor; tea.
 *)
   - intros; split.
-    + constructor; tea; now eapply lrefl.
+    + econstructor; tea; now eapply lrefl.
     + now apply redalg_quote.
-    + constructor; tea.
-      now constructor.
+    + econstructor; tea.
+      now econstructor.
   - intros; split.
-    + constructor; tea.
-      eapply ty_conv; [constructor|]; tea.
+    + econstructor; tea.
+      eapply ty_conv; [econstructor|]; tea.
       symmetry; apply convty_Id; now symmetry.
-    + apply redalg_one_step; now constructor.
-    + constructor; tea.
+    + apply redalg_one_step; now econstructor.
+    + econstructor; tea.
   - intros * ??? []; split.
-    + constructor; tea.
+    + econstructor; tea.
     + now apply redalg_inject.
-    + constructor; tea; now constructor.
+    + econstructor; tea; now econstructor.
   - intros; split.
-    + constructor; tea.
-    + apply redalg_one_step; now constructor.
-    + now constructor.
+    + econstructor; tea.
+    + apply redalg_one_step; now econstructor.
+    + now econstructor.
   - intros; now eapply redtmdecl_conv.
   - intros; split.
     + assumption.
@@ -958,7 +958,7 @@ Module WeakDeclarativeTypingProperties.
   - intros; split.
     + assumption.
     + reflexivity.
-    + now constructor.
+    + now econstructor.
   Qed.
 
   #[export] Instance DeclarativeTypingProperties : GenericTypingProperties de _ _ _ _ _ _ _ _ := {}.

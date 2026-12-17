@@ -49,9 +49,9 @@ assert (RGR : [Γ,, F' ||-<l> G ≅ G' @ set]).
   + gen_typing.
   + now symmetry. }
 escape.
-assert [Γ |- tSig F G] by gen_typing.
-assert [Γ |- tSig F' G'] by gen_typing.
-assert [Γ |- tSig F G ≅ tSig F' G'] by now eapply convty_sig.
+assert [Γ |- tSig F G @ set] by gen_typing.
+assert [Γ |- tSig F' G' @ set] by gen_typing.
+assert [Γ |- tSig F G ≅ tSig F' G' @ set] by now eapply convty_sig.
 exists F F' G G'; tea.
 + constructor; tea.
   now apply redtywf_refl.
@@ -73,7 +73,7 @@ assert (rΓ : [|- Γ]) by gen_typing.
 unshelve eapply irrLR;[..|now apply LRU_, redUOneCtx|].
 assert (rΓF : [|- Γ,, F]) by gen_typing.
 assert (rΓF' : [|- Γ,, F']) by gen_typing.
-assert [Γ |- F ≅ F'] by gen_typing.
+assert [Γ |- F ≅ F' @ set] by gen_typing.
 assert (RGL : [LRU_ (redUOneCtx rΓF) | Γ,, F ||- G ≅ G' : U @ _]).
 { rewrite <- (@var0_wk1_id Γ F G), <- (@var0_wk1_id Γ F G').
   unshelve eapply irrLR, rGG', var0; eauto using wk1_ren_on; gen_typing. }
@@ -113,10 +113,10 @@ Proof.
   escape; rewrite <-eq_subst_scons,wk_id_ren_on in EscLhb, Eschb.
   econstructor; tea.
   rewrite <- (@var0_wk1_id Γ A B), <- (@var0_wk1_id Γ A Bp).
-  assert [Γ |- A].
+  assert [Γ |- A @ set].
   { eapply escape, redΣdom; tea. }
   unshelve eapply rcod, var0.
-  + now apply wfc_cons.
+  + now eapply wfc_cons.
   + symmetry; apply wk1_ren_on.
   + tea.
 Qed.
@@ -147,9 +147,9 @@ Proof.
   timeout 1 gen_typing.
 Qed.
 
-Lemma redtmwf_snd {F G f f'} :
+Lemma redtmwf_snd {F G f f' s} :
   [ Γ |- f :⤳*: f' : tSig F G ] ->
-  [ Γ |- G[(tFst f)..] ≅ G[(tFst f')..]] ->
+  [ Γ |- G[(tFst f)..] ≅ G[(tFst f')..] @ s] ->
   [ Γ |- tSnd f :⤳*: tSnd f' : G[(tFst f)..] ].
 Proof.
   intros [] ? ; constructor; [| now eapply redtm_snd].
@@ -219,7 +219,7 @@ Qed.
 Lemma pairFstRed {Γ A A' B B' a a' b b' l}
   (RA : [Γ ||-<l> A ≅ A' @ set])
   (RB : [Γ ,, A ||-<l> B ≅ B' @ set])
-  (WtB' : [Γ ,, A' |- B'])
+  (WtB' : [Γ ,, A' |- B' @ set])
   (RBa : [Γ ||-<l> B[a..] ≅ B'[a'..] @ set ])
   (Ra : [Γ ||-<l> a ≅ a' : A | RA])
   (Rb : [Γ ||-<l> b ≅ b' : _ | RBa ]) :
@@ -233,7 +233,7 @@ Qed.
 Lemma pairFstRed' {Γ A A' B B' a a' b b' l}
   (RA : [Γ ||-<l> A ≅ A' @ set])
   (RB : [Γ ,, A ||-<l> B ≅ B' @ set])
-  (WtB' : [Γ ,, A' |- B'])
+  (WtB' : [Γ ,, A' |- B' @ set])
   (RBa : [Γ ||-<l> B[a..] ≅ B'[a'..] @ set ])
   (Ra : [Γ ||-<l> a ≅ a' : A | RA])
   (Rb : [Γ ||-<l> b ≅ b' : _ | RBa ]) :
@@ -249,7 +249,7 @@ Qed.
 Lemma pairSndRed {Γ A A' B B' a a' b b' l}
   (RA : [Γ ||-<l> A ≅ A' @ set])
   (RB : [Γ ,, A ||-<l> B ≅ B' @ set])
-  (WtB' : [Γ ,, A' |- B'])
+  (WtB' : [Γ ,, A' |- B' @ set])
   (RBa : [Γ ||-<l> B[a..] ≅ B'[a'..] @ set ])
   (RBfst : [Γ ||-<l> B[(tFst (tPair A B a b))..] ≅ B'[(tFst (tPair A' B' a' b'))..] @ set])
   (RBfsta : [Γ ||-<l> B[a..] ≅ B[(tFst (tPair A B a b))..] @ set])

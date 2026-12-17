@@ -96,10 +96,10 @@ Section ParamRedTy.
       domR : term ;
       codL : term ;
       codR : term ;
-      redL : ParamRedTyPack.ParamTy (T:=T) Γ A domL codL ;
-      redR : ParamRedTyPack.ParamTy (T:=T) Γ B domR codR ;
-      eqdom : [Γ |- domL ≅ domR];
-      eq : [Γ |- T domL codL ≅ T domR codR] ;
+      redL : ParamRedTyPack.ParamTy (T:=T) Γ A domL codL sdom scod ;
+      redR : ParamRedTyPack.ParamTy (T:=T) Γ B domR codR sdom scod ;
+      eqdom : [Γ |- domL ≅ domR @ sdom];
+      eq : [Γ |- T domL codL ≅ T domR codR @ scod] ;
       polyRed :> PolyRed@{i j k l} Γ l domL domR codL codR sdom scod
     }.
 
@@ -191,15 +191,15 @@ Module PiRedTy.
 
   Section PiRedTy.
   Context `{GenericTypingProperties}.
-  Definition whredL  {l Γ A B} : PiRedTy Γ l A B -> [Γ |- A ↘ ] :=
+  Definition whredL  {l Γ A B} : PiRedTy Γ l A B -> [Γ |- A ↘ @ set ] :=
     ParamRedTyPack.whredL0 (T:=tProd) ltac:(intros; constructor).
-  Definition whredR  {l Γ A B} : PiRedTy Γ l A B -> [Γ |- B ↘ ] :=
+  Definition whredR  {l Γ A B} : PiRedTy Γ l A B -> [Γ |- B ↘ @ set ] :=
     ParamRedTyPack.whredR0 (T:=tProd) ltac:(intros; constructor).
   End PiRedTy.
 End PiRedTy.
 
 #[program]
-Instance PiRedTyWhRed `{GenericTypingProperties} {Γ l} : WhRedTyRel Γ (PiRedTy Γ l) :=
+Instance PiRedTyWhRed `{GenericTypingProperties} {Γ l} : WhRedTyRel Γ set (PiRedTy Γ l) :=
   {| whredtyL := fun A B RAB => PiRedTy.whredL RAB ;
      whredtyR := fun A B RAB => PiRedTy.whredR RAB ; |}.
 Next Obligation. now destruct h. Qed.
@@ -219,15 +219,15 @@ Module SigRedTy.
 
   Section SigRedTy.
   Context `{GenericTypingProperties}.
-  Definition whredL  {l Γ A B} : SigRedTy Γ l A B -> [Γ |- A ↘ ] :=
+  Definition whredL  {l Γ A B} : SigRedTy Γ l A B -> [Γ |- A ↘ @ set ] :=
     ParamRedTyPack.whredL0 (T:=tSig) ltac:(intros; constructor).
-  Definition whredR  {l Γ A B} : SigRedTy Γ l A B -> [Γ |- B ↘ ] :=
+  Definition whredR  {l Γ A B} : SigRedTy Γ l A B -> [Γ |- B ↘ @ set ] :=
     ParamRedTyPack.whredR0 (T:=tSig) ltac:(intros; constructor).
   End SigRedTy.
 End SigRedTy.
 
 #[program]
-Instance SigRedTyWhRed `{GenericTypingProperties} {Γ l} : WhRedTyRel Γ (SigRedTy Γ l) :=
+Instance SigRedTyWhRed `{GenericTypingProperties} {Γ l} : WhRedTyRel Γ set (SigRedTy Γ l) :=
   {| whredtyL := fun A B RAB => SigRedTy.whredL RAB ;
      whredtyR := fun A B RAB => SigRedTy.whredR RAB ; |}.
 Next Obligation. now destruct h. Qed.
@@ -260,9 +260,9 @@ Section IdRedTy.
     lhsR : term ;
     rhsL : term ;
     rhsR : term ;
-    redL : [Γ |- A :⤳*: tId tyL lhsL rhsL] ;
-    redR : [Γ |- B :⤳*: tId tyR lhsR rhsR] ;
-    eq : [Γ |- tId tyL lhsL rhsL ≅ tId tyR lhsR rhsR] ;
+    redL : [Γ |- A :⤳*: tId tyL lhsL rhsL @ set] ;
+    redR : [Γ |- B :⤳*: tId tyR lhsR rhsR @ set] ;
+    eq : [Γ |- tId tyL lhsL rhsL ≅ tId tyR lhsR rhsR @ set] ;
     tyRed : [ LogRel@{i j k l} l | Γ ||- tyL ≅ tyR @ set ] ;
     lhsRed : [ tyRed | Γ ||- lhsL ≅ lhsR : _ @ _ ] ;
     rhsRed : [ tyRed | Γ ||- rhsL ≅ rhsR : _ @ _ ] ;
@@ -319,10 +319,10 @@ End IdRedTy.
 
 Arguments IdRedTy {_ _ _ _ _ _ _ _ _}.
 
-  Definition whredL `{GenericTypingProperties} {l Γ A B} : IdRedTy Γ l A B -> [Γ |- A ↘ ].
+  Definition whredL `{GenericTypingProperties} {l Γ A B} : IdRedTy Γ l A B -> [Γ |- A ↘ @ set ].
   Proof. intros []; econstructor; tea; constructor. Defined.
 
-  Definition whredR `{GenericTypingProperties} {l Γ A B} : IdRedTy Γ l A B -> [Γ |- B ↘ ].
+  Definition whredR `{GenericTypingProperties} {l Γ A B} : IdRedTy Γ l A B -> [Γ |- B ↘ @ set ].
   Proof. intros []; econstructor; tea; constructor. Defined.
 
   Definition outTy `{GenericTypingProperties} {l Γ A B} (IA : IdRedTy Γ l A B) := IdRedTyPack.outTy (toPack IA).
@@ -337,7 +337,7 @@ Notation "[ Γ ||-Id< l > t : A | RA ]" := (IdRedTmEq (Γ:=Γ) (l:=l) (A:=A) RA 
 Notation "[ Γ ||-Id< l > t ≅ u : A | RA ]" := (IdRedTmEq (Γ:=Γ) (l:=l) (A:=A) RA t u) (at level 0, Γ, l, t, u, A, RA at level 50).
 
 #[program]
-Instance IdRedTyWhRed `{GenericTypingProperties} {Γ l} : WhRedTyRel Γ (IdRedTy Γ l) :=
+Instance IdRedTyWhRed `{GenericTypingProperties} {Γ l} : WhRedTyRel Γ set (IdRedTy Γ l) :=
   {| whredtyL := fun A B RAB => IdRedTy.whredL RAB ;
      whredtyR := fun A B RAB => IdRedTy.whredR RAB ; |}.
 Next Obligation. now destruct h. Qed.

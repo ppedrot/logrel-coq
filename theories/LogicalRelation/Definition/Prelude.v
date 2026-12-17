@@ -86,10 +86,10 @@ Notation "[ R | Γ ||- t ≅ u : A ≅ B | RA ]" := (RA.(@LRAd.pack Γ R _ A B).
 
 (** ** Uniform interface to access the wh normal form of type/term reducibility relations *)
 
-Class WhRedTyRel `{ta : tag} `{WfType ta} `{RedType ta} `{ConvType ta} Γ (P : term -> term -> Type) := {
-  whredtyL : forall {A B}, P A B -> [Γ |- A ↘ ] ;
-  whredtyR : forall {A B}, P A B -> [Γ |- B ↘ ] ;
-  whredty_conv : forall {A B} (h : P A B), [Γ |-[ta] (whredtyL h).(tyred_whnf) ≅ (whredtyR h).(tyred_whnf)] ;
+Class WhRedTyRel `{ta : tag} `{WfType ta} `{RedType ta} `{ConvType ta} Γ s (P : term -> term -> Type) := {
+  whredtyL : forall {A B}, P A B -> [Γ |- A ↘ @ s ] ;
+  whredtyR : forall {A B}, P A B -> [Γ |- B ↘ @ s ] ;
+  whredty_conv : forall {A B} (h : P A B), [Γ |-[ta] (whredtyL h).(tyred_whnf) ≅ (whredtyR h).(tyred_whnf) @ s] ;
 }.
 
 Class WhRedTm `{ta : tag} `{Typing ta} `{RedTerm ta} Γ A (P : term -> Type) := whredtm : forall {t}, P t -> [Γ |- t ↘ A ].

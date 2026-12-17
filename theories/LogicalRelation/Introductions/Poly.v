@@ -9,10 +9,10 @@ Section PolyValidity.
 
   Context `{GenericTypingProperties}.
 
-  Lemma mkParamRedTy {T}
-    (wtyT : forall Γ A B, [Γ |- A] -> [Γ,, A |- B] -> [Γ |- T A B])
-    (convT : forall Γ A A' B B', [Γ |- A] -> [Γ |- A ≅ A'] -> [Γ,, A |- B ≅ B'] -> [Γ |- T A B ≅ T A' B'])
-    {Γ l A A' B B' sdom scod} (wfΓ : [|-Γ]) (PA : PolyRed Γ l A A' B B' sdom scod) :
+  Lemma mkParamRedTy {T sdom scod}
+    (wtyT : forall Γ A B, [Γ |- A @ sdom] -> [Γ,, A |- B @ scod] -> [Γ |- T A B @ scod])
+    (convT : forall Γ A A' B B', [Γ |- A @ sdom] -> [Γ |- A ≅ A' @ sdom] -> [Γ,, A |- B ≅ B' @ scod] -> [Γ |- T A B ≅ T A' B' @ scod])
+    {Γ l A A' B B'} (wfΓ : [|-Γ]) (PA : PolyRed Γ l A A' B B' sdom scod) :
     ParamRedTy T Γ l (T A B) (T A' B') sdom scod.
   Proof.
     pose proof (instKripke wfΓ PA.(PolyRed.shpRed)).

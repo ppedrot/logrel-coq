@@ -96,9 +96,9 @@ Section TypingFv.
   Qed.
 
   Let PCon (Γ : context) := (forall n decl, in_ctx Γ n decl -> allfv_term (mem_ctx Γ) decl).
-  Let PTy (Γ : context) (A : term) := allfv_term (mem_ctx Γ) A.
+  Let PTy (Γ : context) (A : term) (s : sort) := allfv_term (mem_ctx Γ) A.
   Let PTm (Γ : context) (A t : term) := allfv_term (mem_ctx Γ) A × allfv_term (mem_ctx Γ) t.
-  Let PTyEq (Γ : context) (A B : term) :=  allfv_term (mem_ctx Γ) A × allfv_term (mem_ctx Γ) B.
+  Let PTyEq (Γ : context) (s : sort) (A B : term) :=  allfv_term (mem_ctx Γ) A × allfv_term (mem_ctx Γ) B.
   Let PTmEq (Γ : context) (A t u : term) :=  allfv_term (mem_ctx Γ) A × allfv_term (mem_ctx Γ) t × allfv_term (mem_ctx Γ) u.
 
   Theorem typing_fv : WfDeclInductionConcl PCon PTy PTm PTyEq PTmEq.

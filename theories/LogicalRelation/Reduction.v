@@ -8,19 +8,19 @@ Context `{GenericTypingProperties}.
 
 Set Printing Primitive Projection Parameters.
 
-Lemma red_redtywf_trans {Γ A B C} : [Γ |- A ⤳* B] -> [Γ |- B :⤳*: C] -> [Γ |- A :⤳*: C].
+Lemma red_redtywf_trans {Γ A B C s} : [Γ |- A ⤳* B @ s] -> [Γ |- B :⤳*: C @ s] -> [Γ |- A :⤳*: C @ s].
 Proof.
   intros ? []; constructor; tea; now etransitivity.
 Qed.
 
-Lemma red_redtmwf_trans {Γ t u v A B} : [Γ |- A ≅ B] -> [Γ |- t ⤳* u : A] -> [Γ |- u :⤳*: v : B] -> [Γ |- t :⤳*: v : B].
+Lemma red_redtmwf_trans {Γ t u v A B s} : [Γ |- A ≅ B @ s] -> [Γ |- t ⤳* u : A] -> [Γ |- u :⤳*: v : B] -> [Γ |- t :⤳*: v : B].
 Proof.
   intros ?? []; constructor; tea; etransitivity; tea; now eapply redtm_conv.
 Qed.
 
 Lemma redSubst {Γ A B B' l s} :
   [Γ ||-<l> B ≅ B' @ s] ->
-  [Γ |- A ⤳* B] ->
+  [Γ |- A ⤳* B @ s] ->
   [Γ ||-<l> A ≅ B' @ s].
 Proof.
   intros lr; revert A; indLR lr.
@@ -42,7 +42,7 @@ Qed.
 
 Lemma redwfSubst {Γ A B B' l s} :
   [Γ ||-<l> B ≅ B' @ s] ->
-  [Γ |- A :⤳*: B] ->
+  [Γ |- A :⤳*: B @ s] ->
   [Γ ||-<l> A ≅ B' @ s].
 Proof.
   intros ? []; now eapply redSubst.
@@ -91,7 +91,7 @@ Proof.
   - intros * [] **; unshelve econstructor; tea.
     1: (unshelve now eapply redURedTm); [| |tea].
     1: tea.
-    assert (redtytu : [Γ |-[ ta ] t ⤳* u]) by (eapply redty_term; cbn in *; gtyping).
+    assert (redtytu : [Γ |-[ ta ] t ⤳* u @ _]) by (eapply redty_term; cbn in *; gtyping).
     eapply redTyRecBwd, redSubst; tea; now eapply redTyRecFwd.
   - intros * [] **; econstructor; tea.
     now eapply red_redtmwf_trans.

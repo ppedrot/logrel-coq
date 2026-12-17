@@ -10,7 +10,7 @@ ideally wisely in cases where there is only one instance at hand. The tagged one
 and can be used in input when disambiguation is desired. *)
 
 Variant tag := mkTag.
-Inductive class := istype | isterm : term -> class.
+Inductive class := istype : sort -> class | isterm : term -> class.
 
 Declare Scope typing_scope.
 Delimit Scope typing_scope with ty.
@@ -23,13 +23,13 @@ Open Scope typing_scope.
 
 (** ** Typing *)
 Class WfContext (ta : tag) := wf_context : context -> Set.
-Class WfType (ta : tag) := wf_type : context -> term -> Set.
+Class WfType (ta : tag) := wf_type : context -> term -> sort -> Set.
 Class Typing (ta : tag) := typing : context -> term -> term -> Set.
 Class Inferring (ta : tag) := inferring : context -> term -> term -> Set.
 Class InferringRed (ta : tag) := infer_red : context -> term -> term -> Set.
 Class Checking (ta : tag) := check : context -> term -> term -> Set.
-Class ConvType (ta : tag) := conv_type : context -> term -> term -> Set.
-Class ConvTypeRed (ta : tag) := conv_type_red : context -> term -> term -> Set.
+Class ConvType (ta : tag) := conv_type : context -> sort -> term -> term -> Set.
+Class ConvTypeRed (ta : tag) := conv_type_red : context -> sort -> term -> term -> Set.
 Class ConvTerm (ta : tag) := conv_term : context -> term -> term -> term -> Set.
 Class ConvTermRed (ta : tag) := conv_term_red : context -> term -> term -> term -> Set.
 Class ConvNeu (ta : tag) := conv_neu : context -> term -> term -> term -> Set.
@@ -44,11 +44,11 @@ Notation "[ |-[ ta  ] Γ ]" := (wf_context (ta := ta) Γ)
 (** The contexts Γ and Δ are convertible *)
 Reserved Notation "[ |- Γ ≅ Δ ]" (at level 0, Γ, Δ at level 50).
 Reserved Notation "[ |-[ ta  ] Γ ≅ Δ ]" (at level 0, ta, Γ, Δ at level 50).
-(** The type A is well-formed in Γ *)
-Notation "[ Γ |- A ]" := (wf_type Γ A)
-  (at level 0, Γ, A at level 50, only parsing) : typing_scope.
-Notation "[ Γ |-[ ta  ] A ]" := (wf_type (ta := ta) Γ A)
-  (at level 0, ta, Γ, A at level 50) : typing_scope.
+(** The type A is well-formed in Γ at sort s *)
+Notation "[ Γ |- A @ s ]" := (wf_type Γ A s)
+  (at level 0, Γ, A, s at level 50, only parsing) : typing_scope.
+Notation "[ Γ |-[ ta  ] A @ s ]" := (wf_type (ta := ta) Γ A s)
+  (at level 0, ta, Γ, A, s at level 50) : typing_scope.
 
 (** The term t has type A in Γ *)
 Notation "[ Γ |- t : A ]" := (typing Γ A t)
@@ -74,14 +74,14 @@ Notation "[ Γ |-[ ta  ] t ▹ A ]" :=
 (** The term t infers the reduced A in Γ *)
 Notation "[ Γ |- t ▹h A ]" := (infer_red Γ A t) (at level 0, Γ, t, A at level 50, only parsing) : typing_scope.
 Notation "[ Γ |-[ ta  ] t ▹h A ]" := (infer_red (ta := ta) Γ A t) (at level 0, ta, Γ, t, A at level 50) : typing_scope.
-(** Types A and B are convertible in Γ *)
-Notation "[ Γ |- A ≅ B ]" := (conv_type Γ A B)
-  (at level 0, Γ, A, B at level 50, only parsing) : typing_scope.
-Notation "[ Γ |-[ ta  ] A ≅ B ]" := (conv_type (ta := ta) Γ A B)
-  (at level 0, ta, Γ, A, B at level 50) : typing_scope.
-(** Types in whnf A and B are convertible in Γ *)
-Notation "[ Γ |- A '≅h' B ]" := (conv_type_red Γ A B) (at level 0, Γ, A, B at level 50, only parsing) : typing_scope.
-Notation "[ Γ |-[ ta  ] A '≅h' B ]" := (conv_type_red (ta := ta) Γ A B) (at level 0, ta, Γ, A, B at level 50) : typing_scope.
+(** Types A and B are convertible in Γ at sort s *)
+Notation "[ Γ |- A ≅ B @ s ]" := (conv_type Γ s A B)
+  (at level 0, Γ, A, B, s at level 50, only parsing) : typing_scope.
+Notation "[ Γ |-[ ta  ] A ≅ B @ s ]" := (conv_type (ta := ta) Γ s A B)
+  (at level 0, ta, Γ, A, B, s at level 50) : typing_scope.
+(** Types in whnf A and B are convertible in Γ at sort s *)
+Notation "[ Γ |- A '≅h' B @ s ]" := (conv_type_red Γ s A B) (at level 0, Γ, A, B, s at level 50, only parsing) : typing_scope.
+Notation "[ Γ |-[ ta  ] A '≅h' B @ s ]" := (conv_type_red (ta := ta) Γ s A B) (at level 0, ta, Γ, A, B, s at level 50) : typing_scope.
 (** Terms t and t' are convertible in Γ *)
 Notation "[ Γ |- t ≅ t' : A ]" := (conv_term Γ A t t')
   (at level 0, Γ, t, t', A at level 50, only parsing) : typing_scope.
@@ -119,7 +119,7 @@ Reserved Notation "[ n ~ n' ]" (at level 0, n, n' at level 50).
 
 
 (** ** Reductions *)
-Class RedType (ta : tag) := red_ty : context -> term -> term -> Set.
+Class RedType (ta : tag) := red_ty : context -> sort -> term -> term -> Set.
 Class OneStepRedTerm (ta : tag) := osred_tm : context -> term -> term -> term -> Set.
 Class RedTerm (ta : tag) := red_tm : context -> term -> term -> term -> Set.
 
@@ -133,7 +133,7 @@ Reserved Notation "[ t ⇶ t' ]" (at level 0, t, t' at level 50).
 Reserved Notation "[ t ⇶* t' ]" (at level 0, t, t' at level 50).
 
 (** Type A one-step weak-head reduces to type B in Γ *)
-Reserved Notation "[ Γ |- A ⤳ B ]" (at level 0, Γ, A, B at level 50).
+Reserved Notation "[ Γ |- A ⤳ B @ s ]" (at level 0, Γ, A, B, s at level 50).
 (** Term or type t one-step weak-head reduces to term or type type u at class A in Γ *)
 Reserved Notation "[ Γ |- t ⤳ u ∈ A ]" (at level 0, Γ, t, u, A at level 50).
 (** Term or type t multi-step weak-head reduces to term or type type u at class A in Γ *)
@@ -141,10 +141,10 @@ Reserved Notation "[ Γ |- t ⤳* u ∈ A ]" (at level 0, Γ, t, u, A at level 5
 (** Term t one-step weak-head reduces to term u at type A in Γ *)
 Notation "[ Γ |- t ⤳ u : A ]" := (osred_tm Γ A t u) (at level 0, Γ, t, u, A at level 50, only parsing) : typing_scope.
 Notation "[ Γ |-[ ta  ] t ⤳ u : A ]" := (osred_tm (ta:=ta) Γ A t u) (at level 0, ta,Γ, t, u, A at level 50) : typing_scope.
-(** Type A multi-step weak-head reduces to type B in Γ *)
-Notation "[ Γ |- A ⤳* B ]" := (red_ty Γ A B) (at level 0, Γ, A, B at level 50, only parsing) : typing_scope.
-Notation "[ Γ |-[ ta  ] A ⤳* B ]" := (red_ty (ta := ta) Γ A B)
-(at level 0, ta, Γ, A, B at level 50) : typing_scope.
+(** Type A multi-step weak-head reduces to type B in Γ at sort s *)
+Notation "[ Γ |- A ⤳* B @ s ]" := (red_ty Γ s A B) (at level 0, Γ, A, B, s at level 50, only parsing) : typing_scope.
+Notation "[ Γ |-[ ta  ] A ⤳* B @ s ]" := (red_ty (ta := ta) Γ s A B)
+(at level 0, ta, Γ, A, B, s at level 50) : typing_scope.
 (** Term t multi-step weak-head reduces to term t' at type A in Γ *)
 Notation "[ Γ |- t ⤳* t' : A ]" := (red_tm Γ A t t')
 (at level 0, Γ, t, t', A at level 50, only parsing) : typing_scope.
@@ -168,14 +168,14 @@ Reserved Notation "[ Γ |-[ ta  ']s' σ ≅ τ : Δ ]" (at level 0, ta, Γ, σ, 
 
 (** ** Extra typing conditions *)
 (** Types A and B are well-formed and convertible in Γ *)
-Reserved Notation "[ Γ |- A :≅: B ]" (at level 0, Γ, A, B at level 50).
-Reserved Notation "[ Γ |-[ ta  ] A :≅: B ]" (at level 0, ta, Γ, A, B at level 50).
+Reserved Notation "[ Γ |- A :≅: B @ s ]" (at level 0, Γ, A, B, s at level 50).
+Reserved Notation "[ Γ |-[ ta  ] A :≅: B @ s ]" (at level 0, ta, Γ, A, B, s at level 50).
 (** Terms t and u are well-typed and convertible at type A in Γ *)
 Reserved Notation "[ Γ |- t :≅: u : A ]" (at level 0, Γ, t, u, A at level 50).
 Reserved Notation "[ Γ |-[ ta  ] t :≅: u : A ]" (at level 0, ta, Γ, t, u, A at level 50).
 (** Set A and B are well-formed and A weak-head reduces to B in Γ *)
-Reserved Notation "[ Γ |- A :⤳*: B ]" (at level 0, Γ, A, B at level 50).
-Reserved Notation "[ Γ |-[ ta  ] A :⤳*: B ]" (at level 0, ta, Γ, A, B at level 50).
+Reserved Notation "[ Γ |- A :⤳*: B @ s ]" (at level 0, Γ, A, B, s at level 50).
+Reserved Notation "[ Γ |-[ ta  ] A :⤳*: B @ s ]" (at level 0, ta, Γ, A, B, s at level 50).
 (** Terms t and u have type A in Γ and t weak-head reduces to u *)
 Reserved Notation "[ Γ |- t :⤳*: u : A ]" (at level 0, Γ, t, u, A at level 50).
 Reserved Notation "[ Γ |-[ ta  ] t :⤳*: u : A ]" (at level 0, ta, Γ, t, u, A at level 50).

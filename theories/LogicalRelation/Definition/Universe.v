@@ -45,8 +45,8 @@ Module URedTy.
   : Set := {
     level  : TypeLevel;
     lt  : level << l;
-    redL : [ Γ |- A  :⤳*: U ] ;
-    redR : [ Γ |- B  :⤳*: U ] ;
+    redL : [ Γ |- A  :⤳*: U @ set ] ;
+    redR : [ Γ |- B  :⤳*: U @ set ] ;
   }.
 
   Arguments URedTy {_ _ _}.
@@ -55,11 +55,11 @@ Module URedTy.
   Proof. intros []; timeout 1 gen_typing. Qed.
 
   Definition whredL `{ta : tag} `{!WfType ta} `{!RedType ta} `{WfContext ta} {l} {Γ : context} {A B : term} :
-    URedTy l Γ A B -> [Γ |- A ↘ ].
+    URedTy l Γ A B -> [Γ |- A ↘ @ set ].
   Proof. intros []; timeout 1 gen_typing. Defined.
 
   Definition whredR `{ta : tag} `{!WfType ta} `{!RedType ta} `{WfContext ta} {l} {Γ : context} {A B : term} :
-    URedTy l Γ A B -> [Γ |- B ↘ ].
+    URedTy l Γ A B -> [Γ |- B ↘ @ set ].
   Proof. intros []; timeout 1 gen_typing. Defined.
 
 End URedTy.
@@ -67,7 +67,7 @@ End URedTy.
 Export URedTy(URedTy,Build_URedTy).
 
 #[program]
-Instance URedTyWhRedTy `{GenericTypingProperties} {Γ l} : WhRedTyRel Γ (URedTy l Γ) :=
+Instance URedTyWhRedTy `{GenericTypingProperties} {Γ l} : WhRedTyRel Γ set (URedTy l Γ) :=
  {| whredtyL := fun A B RAB => URedTy.whredL RAB ;
     whredtyR := fun A B RAB => URedTy.whredR RAB ;
  |}.

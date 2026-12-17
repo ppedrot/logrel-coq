@@ -92,7 +92,7 @@ Section Transitivity.
       cbn in *; subst; now etransitivity.
     + cbn; intros ??? rtu ruv.
       pose proof (whredtm_det (whredtmR rtu) (whredtmL ruv)).
-      assert [Γ |- neRedTy.tyL neBC ≅ neRedTy.tyL neAB].
+      assert [Γ |- neRedTy.tyL neBC ≅ neRedTy.tyL neAB @ set].
       1:{ symmetry; destruct neBC, neAB; cbn in *; subst;
         eapply convty_term, convtm_convneu; tea; constructor. }
       destruct rtu, ruv; cbn in *; subst.

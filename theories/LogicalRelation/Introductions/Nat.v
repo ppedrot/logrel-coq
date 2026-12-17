@@ -71,9 +71,9 @@ Section NatElimRedEq.
   Context {Γ l P Q hs hs' hz hz'}
     (NN : [Γ ||-Nat tNat ≅ tNat])
     (RN := LRNat_ _ NN)
-    (WtP : [Γ ,, tNat |- P])
-    (WtQ : [Γ ,, tNat |- Q])
-    (eqPQ : [Γ,, tNat |- P ≅ Q])
+    (WtP : [Γ ,, tNat |- P @ set])
+    (WtQ : [Γ ,, tNat |- Q @ set])
+    (eqPQ : [Γ,, tNat |- P ≅ Q @ set])
     (RPQext : forall n n' (Rn : [Γ ||-<l> n ≅ n' : _ | RN]),
       [Γ ||-<l> P[n..] ≅ Q[n'..] @ set])
     (RPQz := RPQext _ _ zeroRed)

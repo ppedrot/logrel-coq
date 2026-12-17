@@ -71,8 +71,8 @@ destruct p as (?&?&?&?).
 now eexists.
 Qed.
 
-Lemma isNf_TypeRedWf_red : forall Γ A A₀ B,
-  [Γ |- A :⤳*: B] -> isNf A A₀ -> isNf B A₀.
+Lemma isNf_TypeRedWf_red : forall Γ A A₀ B s,
+  [Γ |- A :⤳*: B @ s] -> isNf A A₀ -> isNf B A₀.
 Proof.
 intros.
 eapply isNf_red; [|tea].
@@ -87,8 +87,8 @@ eapply isNf_red; [|tea].
 now eapply redtm_sound, tmr_wf_red; tea.
 Qed.
 
-Lemma isNf_TypeRedWf_exp : forall Γ A A₀ B,
-  [Γ |- A :⤳*: B] -> isNf B A₀ -> isNf A A₀.
+Lemma isNf_TypeRedWf_exp : forall Γ A A₀ B s,
+  [Γ |- A :⤳*: B @ s] -> isNf B A₀ -> isNf A A₀.
 Proof.
 intros.
 eapply isNf_exp; [|tea].
@@ -238,15 +238,15 @@ Qed.
 #[local]
 Lemma redtm_beta_ren : forall Γ Δ A B t a (ρ : Δ ≤ Γ),
   [|- Δ] ->
-  [Γ |- A] ->
+  [Γ |- A @ set] ->
   [Δ |- a : A⟨ρ⟩] ->
   [Γ,, A |- t : B] ->
   [Δ |- tApp (tLambda A⟨ρ⟩ t⟨upRen_term_term ρ⟩) a ⤳* t[a .: ρ >> tRel] : B[a .: ρ >> tRel]].
 Proof.
 intros.
 rewrite !(subst1_ren_wk_up (A := A)).
-assert [Δ |- A⟨ρ⟩] by now eapply wft_wk.
-apply redtm_beta; tea.
+assert [Δ |- A⟨ρ⟩ @ set] by now eapply wft_wk.
+eapply redtm_beta; tea.
 rewrite <- wk_up_ren_on with (F := A).
 apply ty_wk; [gen_typing|tea].
 Qed.
@@ -575,8 +575,8 @@ eapply sncmp_convneu; eauto using tmr_wf_r; try now eapply convneu_whne.
 + now eapply isNf_TermRedWf_red.
 Qed.
 
-Lemma redtmwf_convtm_exp : forall Γ A t u,
-  [Γ |- A] -> [Γ |- A ≅ A] -> [Γ |- u : A] -> [Γ |- u ≅ u : A] ->
+Lemma redtmwf_convtm_exp : forall Γ A t u s,
+  [Γ |- A @ s] -> [Γ |- A ≅ A @ s] -> [Γ |- u : A] -> [Γ |- u ≅ u : A] ->
   [Γ |- t :⤳*: u : A] -> [Γ |- t ≅ u : A].
 Proof.
 intros.
@@ -887,7 +887,7 @@ Lemma redTy_param_eqn_complete : forall T, ((T = tProd) + (T = tSig)) ->
 Proof.
 intros T HT Γ A A' l ΠA Hdom Hcod A₀ B B₀ rB ?? Heq.
 destruct ΠA as [domL domR codL codR]; cbn in *.
-assert [Γ |- A :⤳*: T domL codL] by now destruct redL.
+assert [Γ |- A :⤳*: T domL codL @ set] by now destruct redL.
 eapply redwfSubst; [|tea].
 destruct (redFwd' rB) as [rB' _]; symmetry in rB'.
 etransitivity; [|eapply rB'].

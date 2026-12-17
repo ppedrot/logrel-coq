@@ -16,20 +16,20 @@ Module neRedTy.
     {Γ : context} {A B : term}
   : Set := {
     tyL : term;
-    redL : [ Γ |- A :⤳*: tyL];
+    redL : [ Γ |- A :⤳*: tyL @ set];
     tyR : term;
-    redR : [ Γ |- B :⤳*: tyR];
+    redR : [ Γ |- B :⤳*: tyR @ set];
     eq : [ Γ |- tyL ~ tyR : U] ;
   }.
 
   Arguments neRedTy {_ _ _ _}.
 
   Definition whredL `{GenericTypingProperties} {Γ : context} {A B : term} :
-    neRedTy Γ A B -> [Γ |- A ↘ ].
+    neRedTy Γ A B -> [Γ |- A ↘ @ set ].
   Proof. intros []; econstructor; tea; constructor; now eapply convneu_whne. Defined.
 
   Definition whredR `{GenericTypingProperties} {Γ : context} {A B : term} :
-    neRedTy Γ A B -> [Γ |- B ↘ ].
+    neRedTy Γ A B -> [Γ |- B ↘ @ set ].
   Proof. intros []; econstructor; tea; constructor; eapply convneu_whne; now symmetry. Defined.
 
 End neRedTy.
@@ -38,7 +38,7 @@ Export neRedTy(neRedTy, Build_neRedTy).
 Notation "[ Γ ||-ne A ≅ B ]" := (neRedTy Γ A B).
 
 #[program]
-Instance neRedTyWhRedTy `{GenericTypingProperties} {Γ} : WhRedTyRel Γ (neRedTy Γ) :=
+Instance neRedTyWhRedTy `{GenericTypingProperties} {Γ} : WhRedTyRel Γ set (neRedTy Γ) :=
   {| whredtyL := fun A B RAB => neRedTy.whredL RAB ;
      whredtyR := fun A B RAB => neRedTy.whredR RAB ;
   |}.
@@ -116,8 +116,8 @@ Module NeNf.
     constructor; eapply convneu_whne; now symmetry.
   Defined.
 
-  Definition conv_ `{GenericTypingProperties} {Γ : context} {t u A B : term} :
-    [Γ |- A ≅ B] -> RedTmEq Γ A t u -> RedTmEq Γ B t u.
+  Definition conv_ `{GenericTypingProperties} {Γ : context} {t u A B : term} {s} :
+    [Γ |- A ≅ B @ s] -> RedTmEq Γ A t u -> RedTmEq Γ B t u.
   Proof.
     intros ? []; econstructor.
     1,2: now eapply ty_conv.

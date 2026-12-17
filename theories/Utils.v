@@ -149,7 +149,8 @@ End ReflexiveTransitiveClosure.
 Definition dup {A : Type} : A -> A × A := fun x => (x,x).
 
 Ltac tea := try eassumption.
-#[global] Ltac easy ::= solve [intuition eauto 3 with core crelations].
+(* The second branch handles goals whose sort is not determined yet, on which the PER hints fail. *)
+#[global] Ltac easy ::= solve [intuition eauto 3 with core crelations | symmetry; eassumption].
 
 Ltac prod_splitter :=
   repeat match goal with

@@ -58,9 +58,9 @@ Section Weakenings.
       unshelve eapply posRed; tea; eapply irrLREq; tea; now rewrite wk_comp_ren_on.
   Qed.
 
-  Lemma wkParamTy {T Γ A shp pos Δ} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ])
+  Lemma wkParamTy {T Γ A shp pos sdom scod Δ} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ])
     (wkT : forall A B, (T A B)⟨ρ⟩ = T A⟨ρ⟩ B⟨wk_up A ρ⟩) :
-    ParamRedTyPack.ParamTy (T:=T) Γ A shp pos -> ParamRedTyPack.ParamTy (T:=T) Δ A⟨ρ⟩ shp⟨ρ⟩ pos⟨wk_up shp ρ⟩.
+    ParamRedTyPack.ParamTy (T:=T) Γ A shp pos sdom scod -> ParamRedTyPack.ParamTy (T:=T) Δ A⟨ρ⟩ shp⟨ρ⟩ pos⟨wk_up shp ρ⟩ sdom scod.
   Proof.
     intros []; econstructor.
     1: rewrite <- wkT; gtyping.

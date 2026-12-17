@@ -24,8 +24,8 @@ Inductive isLRFun `{ta : tag} `{WfContext ta}
   `{WfType ta} `{ConvType ta} `{RedType ta} `{Typing ta} `{ConvTerm ta} `{ConvNeuConv ta}
   {Γ : context} {A B : term} (ΠA : PiRedTyPack Γ A B) : term -> Type :=
 | LamLRFun : forall A' t : term,
-    [Γ |- A'] ->
-    [Γ |-  ΠA.(PiRedTyPack.domL) ≅ A'] ->
+    [Γ |- A' @ set] ->
+    [Γ |-  ΠA.(PiRedTyPack.domL) ≅ A' @ set] ->
     (forall {Δ a b} (ρ : Δ ≤ Γ) (h : [ |- Δ ])
       (ha : [ ΠA.(PolyRedPack.shpRed) ρ h | Δ ||- a ≅ b : ΠA.(PiRedTyPack.domL)⟨ρ⟩ @ _ ]),
       [ΠA.(PolyRedPack.posRed) ρ h ha | Δ ||- t[a .: (ρ >> tRel)] ≅ t[b .: (ρ >> tRel)] : ΠA.(PiRedTyPack.codL)[a .: (ρ >> tRel)] @ _]) ->

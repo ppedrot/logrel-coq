@@ -38,8 +38,8 @@ Section PolyValidity.
 
 
   Lemma substParamRedTy {T}
-    (wtyT : forall Γ A B, [Γ |- A] -> [Γ,, A |- B] -> [Γ |- T A B])
-    (convT : forall Γ A A' B B', [Γ |- A] -> [Γ |- A ≅ A'] -> [Γ,, A |- B ≅ B'] -> [Γ |- T A B ≅ T A' B']) :
+    (wtyT : forall Γ A B, [Γ |- A @ set] -> [Γ,, A |- B @ set] -> [Γ |- T A B @ set])
+    (convT : forall Γ A A' B B', [Γ |- A @ set] -> [Γ |- A ≅ A' @ set] -> [Γ,, A |- B ≅ B' @ set] -> [Γ |- T A B ≅ T A' B' @ set]) :
     ParamRedTy T Δ l (T F[σ] G[up_term_term σ]) (T F'[σ'] G'[up_term_term σ']) set set.
   Proof. apply mkParamRedTy; tea; apply substPolyRed. Qed.
 

@@ -230,7 +230,7 @@ Ltac caseLR lr :=
 
 (** ** Inversion principles *)
 
-Instance whredTyLR `{GenericTypingProperties} {Γ l s} : WhRedTyRel Γ (LRAdequate Γ (LogRel l) s).
+Instance whredTyLR `{GenericTypingProperties} {Γ l s} : WhRedTyRel Γ s (LRAdequate Γ (LogRel l) s).
 Proof.
   unshelve econstructor; intros ?? lr; caseLR lr;
     try first [now eapply whredtyL | now eapply whredtyR | now eapply whredty_conv].
@@ -249,7 +249,7 @@ Defined.
 Section Inversions.
   Context `{GenericTypingProperties}.
 
-  Lemma whredL_conv {Γ l s A B} (lr : [Γ ||-<l> A ≅ B @ s]) : [Γ |- A ≅ (whredtyL lr).(tyred_whnf)].
+  Lemma whredL_conv {Γ l s A B} (lr : [Γ ||-<l> A ≅ B @ s]) : [Γ |- A ≅ (whredtyL lr).(tyred_whnf) @ s].
   Proof.
     pose proof (whredty_conv lr); destruct (whredtyL lr); cbn in *.
     eapply convty_exp.
