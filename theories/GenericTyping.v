@@ -305,13 +305,13 @@ Section GenericTyping.
       [Γ |- hs : elimSuccHypTy P @ set] ->
       [Γ |- n : tNat @ set] ->
       [Γ |- tNatElim P hz hs n : P[n..] @ set] ;
-    ty_empty {Γ} :
+    ty_empty {Γ s} :
         [|-Γ] ->
-        [Γ |- tEmpty set : U @ set] ;
-    ty_emptyElim {Γ P e s} :
-      [Γ ,,  tEmpty set @ set |- P @ s ] ->
-      [Γ |- e : tEmpty set @ set] ->
-      [Γ |- tEmptyElim set P e : P[e..] @ s] ;
+        [Γ |- tEmpty s : tSort s @ set] ;
+    ty_emptyElim {Γ s P e s'} :
+      [Γ ,,  tEmpty s @ s |- P @ s' ] ->
+      [Γ |- e : tEmpty s @ s] ->
+      [Γ |- tEmptyElim s P e : P[e..] @ s'] ;
     ty_sig {Γ} {A B} :
         [ Γ |- A : U @ set] ->
         [Γ ,, A @ set |- B : U @ set ] ->
@@ -450,8 +450,8 @@ Section GenericTyping.
       [Γ |- tFst p ≅ tFst p' : A @ set] ->
       [Γ |- tSnd p ≅ tSnd p' : B[(tFst p)..] @ set] ->
       [Γ |- p ≅ p' : tSig A B @ set] ;
-    convtm_empty {Γ} :
-      [|-Γ] -> [Γ |- tEmpty set ≅ tEmpty set : U @ set] ;
+    convtm_empty {Γ s} :
+      [|-Γ] -> [Γ |- tEmpty s ≅ tEmpty s : tSort s @ set] ;
     convtm_Id {Γ A A' x x' y y'} :
       (* [Γ |- A] -> ?  *)
       [Γ |- A ≅ A' : U @ set] ->
@@ -488,6 +488,11 @@ Section GenericTyping.
         [Γ ,, tEmpty set @ set |- P ≅ P' @ s] ->
         [Γ |- e ~ e' : tEmpty set @ set] ->
         [Γ |- tEmptyElim set P e ~ tEmptyElim set P' e' : P[e..] @ s] ;
+    (* The argument is irrelevant, so this eliminator is always neutral. *)
+    convneu_emptyPropElim {Γ P P' e e' s} :
+        [Γ ,, tEmpty prop @ prop |- P ≅ P' @ s] ->
+        [Γ |- e ≅ e' : tEmpty prop @ prop] ->
+        [Γ |- tEmptyElim prop P e ~ tEmptyElim prop P' e' : P[e..] @ s] ;
     convneu_fst {Γ A B p p'} :
       [Γ |- p ~ p' : tSig A B @ set] ->
       [Γ |- tFst p ~ tFst p' : A @ set] ;
@@ -753,7 +758,7 @@ Class SNCompleteTypingProperties `(ta : tag) `(WfContext ta) `(WfType ta) `(Typi
 #[export] Hint Resolve ty_wk ty_var ty_prod ty_lam ty_app ty_nat ty_empty ty_zero ty_succ ty_natElim ty_emptyElim ty_sig ty_pair ty_fst ty_snd ty_Id ty_refl ty_IdElim| 2 : gen_typing.
 #[export] Hint Resolve convty_wk convty_uni convty_PROP convty_prod convty_sig convty_Id | 2 : gen_typing.
 #[export] Hint Resolve convtm_wk convtm_prod convtm_sig convtm_eta convtm_nat convtm_empty convtm_zero convtm_succ convtm_eta_sig convtm_Id convtm_refl | 2 : gen_typing.
-#[export] Hint Resolve convneu_wk convneu_var convneu_app convneu_natElim convneu_emptyElim convneu_fst convneu_snd convneu_IdElim | 2 : gen_typing.
+#[export] Hint Resolve convneu_wk convneu_var convneu_app convneu_natElim convneu_emptyElim convneu_emptyPropElim convneu_fst convneu_snd convneu_IdElim | 2 : gen_typing.
 #[export] Hint Resolve redty_ty_src redtm_ty_src | 2 : gen_typing.
 (* Priority 4 *)
 #[export] Hint Resolve wft_term convty_term convtm_convneu | 4 : gen_typing.

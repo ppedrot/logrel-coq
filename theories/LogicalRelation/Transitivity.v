@@ -106,7 +106,7 @@ Section Transitivity.
         assert (redv' : [Γ |- v :⤳*: vn : neRedTy.tyL neAB @ prop]) by now eapply redtmwf_conv.
         econstructor; cbn; [tea|tea|].
         destruct neAB as [? []]; cbn in *.
-        eapply convneu_prop; tea; now eapply tmr_wf_r.
+        eapply convneu_prop; tea; first [now eapply tmr_wf_r|constructor; now eapply convneu_whne].
   Qed.
 
 
@@ -421,12 +421,19 @@ Section Transitivity.
     - intros NAB _ ??? [NBC]; subst; unshelve econstructor.
       + apply LRNat_; destruct NAB, NBC; now econstructor.
       + intros ???; cbn; intros ?; now eapply transNatRedTmEq.
-    - intros EAB _ ??? [EBC]; subst; unshelve econstructor.
+    - intros s EAB _ ??? i.
+      assert (∑ EBC, RBC = LREmpty_ l2 EBC) as [EBC ->] by now destruct s.
+      unshelve econstructor.
       + apply LREmpty_; destruct EAB, EBC; now econstructor.
       + intros ???; cbn; intros Rtu Ruv.
-        pose proof (equ := whredtm_det (whredtmR Rtu) (whredtmL Ruv)); cbn in equ.
-        destruct Rtu as [???? []], Ruv as [???? []] ; econstructor; tea.
-        constructor; tea; subst; now etransitivity.
+        destruct s.
+        * pose proof (equ := whredtm_det (whredtmR Rtu) (whredtmL Ruv)); cbn in equ.
+          destruct Rtu as [???? []], Ruv as [???? []] ; econstructor; tea.
+          constructor; tea; subst; now etransitivity.
+        * destruct Rtu as [???? []], Ruv as [???? []] ; econstructor; tea.
+          constructor; tea.
+          eapply convneu_prop; [constructor|..]; tea; [|now symmetry].
+          apply EAB.
     - intros ΣAB ? ihdom ihcod ??? [ΣBC []]; cbn in *; subst; eapply transLRΣ; eauto.
     - intros IAB ihty ???? [IBC []]; cbn in *; subst.
       eapply transLRId; eauto.
@@ -470,10 +477,15 @@ Lemma irrelRedTmProp {Γ l A B} (RAB : [Γ ||-<l> A ≅ B @ prop]) {t t' u u'} :
 Proof.
   set (s := prop) in *; assert (Hs : s = prop) by reflexivity; clearbody s.
   revert Hs; caseLR RAB; try discriminate.
-  intros s neA -> [tn tn' redt ? eqt] [un un' redu ? equ]; cbn in *.
-  econstructor; cbn; [tea|tea|].
-  destruct neA as [? []]; cbn in *.
-  eapply convneu_prop; tea; now eapply tmr_wf_r.
+  + intros s neA -> [tn tn' redt ? eqt] [un un' redu ? equ]; cbn in *.
+    econstructor; cbn; [tea|tea|].
+    destruct neA as [? []]; cbn in *.
+    eapply convneu_prop; tea; first [now eapply tmr_wf_r|constructor; now eapply convneu_whne].
+  + intros s EA -> [???? []] [???? []]; cbn in *.
+    econstructor; tea.
+    constructor; tea.
+    eapply convneu_prop; [constructor|..]; tea.
+    apply EA.
 Qed.
 
 Lemma symRedTm' {Γ l s A B} {RAB : [Γ ||-<l> A ≅ B @ s]} {t u} : [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l> u ≅ t : _ | RAB].

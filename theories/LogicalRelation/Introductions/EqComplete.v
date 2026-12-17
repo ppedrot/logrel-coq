@@ -130,7 +130,7 @@ indLR rA; cbn.
     now rewrite var0_wk1_id in Hcod.
 + intros []; exists tNat; split; eauto using dnf.
   now eapply dred_red, redtywf_red.
-+ intros []; exists (tEmpty set); split; eauto using dnf.
++ intros s []; exists (tEmpty s); split; eauto using dnf.
   now eapply dred_red, redtywf_red.
 + intros [dom ? cod ? []]; cbn; intros IHdom IHcod.
   enough (∑ A₀, isNf (tSig dom cod) A₀) as [A₀].
@@ -709,11 +709,11 @@ intros * t t₀ u u₀ rt ru ?? Heq; cbn in *; clear NA.
 now eapply (fst (eqnf_complete_Nat_aux Γ)).
 Qed.
 
-Lemma eqnf_complete_Empty : forall Γ l A A' (NA : [Γ ||-Empty A ≅ A']), eqnf_complete (LREmpty_ l NA).
+Lemma eqnf_complete_Empty : forall Γ l s A A' (NA : [Γ ||-Empty A ≅ A' @ s]), eqnf_complete (LREmpty_ l NA).
 Proof.
 intros * t t₀ u u₀ rt ru ?? Heq.
 destruct rt as [lhs ? [] [] []], ru as [rhs ? [] [] []].
-enough [Γ ||-NeNf lhs ≅ rhs : tEmpty set @ set].
+enough [Γ ||-NeNf lhs ≅ rhs : tEmpty s @ s].
 { econstructor; [..|tea]; constructor; tea. }
 constructor; tea.
 eapply sncmp_convneu; eauto; try now eapply convneu_whne.
@@ -1073,18 +1073,18 @@ indLR rA; cbn in *.
   assert (B' = tNat); [|subst].
   { inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end]; reflexivity. }
   apply redtywf_refl; gtyping.
-+ intros [] **.
++ intros s [] **.
   destruct (redFwd' rB) as [rB' _]; symmetry in rB'.
   destruct (whredtyL rB) as [B' HB]; cbn [tyred_whnf] in *.
   symmetry; eapply redwfSubst; [|tea].
   apply LREmpty_; constructor; tea.
-  assert (isNf (tEmpty set) A₀) by eauto using isNf_TypeRedWf_red.
+  assert (isNf (tEmpty s) A₀) by eauto using isNf_TypeRedWf_red.
   assert (isNf B' B₀) by eauto using isNf_TypeRedWf_red.
   assert (whnf B') by now apply isType_whnf.
   assert (without_eta B') by now apply isType_without_eta.
-  assert (Hh : same_head (tEmpty set) B').
+  assert (Hh : same_head (tEmpty s) B').
   { eapply isNf_eqnf_same_head; eauto using whnf; constructor. }
-  assert (B' = tEmpty set); [|subst].
+  assert (B' = tEmpty s); [|subst].
   { inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end]; reflexivity. }
   apply redtywf_refl; gtyping.
 + intros ΣA Hdom Hcod A₀ B B₀ Hl rB ?? Heq; subst l.

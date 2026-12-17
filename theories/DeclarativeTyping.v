@@ -42,9 +42,9 @@ Section Definitions.
   | wfTypeNat {Γ} : 
     [ |- Γ ] ->
     [Γ |- tNat @ set]
-  | wfTypeEmpty {Γ} : 
+  | wfTypeEmpty {Γ s} : 
     [ |- Γ ] ->
-    [Γ |- tEmpty set @ set]
+    [Γ |- tEmpty s @ s]
   | wfTypeSig {Γ} {A B} : 
     [Γ |- A @ set] -> 
     [Γ ,, A @ set |- B @ set] -> 
@@ -90,13 +90,14 @@ Section Definitions.
     [Γ |- hs : elimSuccHypTy P @ set] ->
     [Γ |- n : tNat @ set] ->
     [Γ |- tNatElim P hz hs n : P[n..] @ set]
-  | wfTermEmpty {Γ} :
+  | wfTermEmpty {Γ s} :
     [ |- Γ ] ->
-    [Γ |- tEmpty set : U @ set]
-  | wfTermEmptyElim {Γ P e s} :
-    [Γ ,, tEmpty set @ set |- P @ s] ->
-    [Γ |- e : tEmpty set @ set] ->
-    [Γ |- tEmptyElim set P e : P[e..] @ s]
+    [Γ |- tEmpty s : tSort s @ set]
+  (* [tEmpty prop] can be eliminated into any sort *)
+  | wfTermEmptyElim {Γ s P e s'} :
+    [Γ ,, tEmpty s @ s |- P @ s'] ->
+    [Γ |- e : tEmpty s @ s] ->
+    [Γ |- tEmptyElim s P e : P[e..] @ s']
   | wfTermSig {Γ} {A B} :
     [Γ |- A : U @ set] -> 
     [Γ ,, A @ set |- B : U @ set] ->
@@ -280,10 +281,10 @@ Section Definitions.
     [Γ |- hs : elimSuccHypTy P @ set] ->
     [Γ |- n : tNat @ set] ->
     [Γ |- tNatElim P hz hs (tSucc n) ≅ tApp (tApp hs n) (tNatElim P hz hs n) : P[(tSucc n)..] @ set]
-  | TermEmptyElimCong {Γ P P' e e' s} :
-    [Γ ,, tEmpty set @ set |- P ≅ P' @ s] ->
-    [Γ |- e ≅ e' : tEmpty set @ set] ->
-    [Γ |- tEmptyElim set P e ≅ tEmptyElim set P' e' : P[e..] @ s]
+  | TermEmptyElimCong {Γ s P P' e e' s'} :
+    [Γ ,, tEmpty s @ s |- P ≅ P' @ s'] ->
+    [Γ |- e ≅ e' : tEmpty s @ s] ->
+    [Γ |- tEmptyElim s P e ≅ tEmptyElim s P' e' : P[e..] @ s']
   | TermSigCong {Γ} {A A' B B'} :
     [Γ |- A : U @ set] ->
     [Γ |- A ≅ A' : U @ set] ->
@@ -428,6 +429,12 @@ Section Definitions.
       [Γ ,, tEmpty set @ set |- P ≅ P' @ s] ->
       [Γ |- e ~ e' : tEmpty set @ set] ->
       [Γ |- tEmptyElim set P e ~ tEmptyElim set P' e' : P[e..] @ s]
+
+  (* The argument is irrelevant, so it does not have to be neutral *)
+  | neuConvEmptyProp {P P' e e' s} :
+      [Γ ,, tEmpty prop @ prop |- P ≅ P' @ s] ->
+      [Γ |- e ≅ e' : tEmpty prop @ prop] ->
+      [Γ |- tEmptyElim prop P e ~ tEmptyElim prop P' e' : P[e..] @ s]
 
   | neuConvFst {A B p p'} :
       [Γ |- p ~ p' : tSig A B @ set] ->

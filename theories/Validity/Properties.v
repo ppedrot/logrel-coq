@@ -178,14 +178,6 @@ Definition idSubst {Γ Γ'} (VΓ : [||-v Γ ≅ Γ']) : [Γ ||-v tRel : Γ | VΓ
 Lemma redValidTy {Γ Γ' A A' l s} {VΓ : [||-v Γ ≅ Γ']} (vA : [_ ||-v<l> A ≅ A' @ s | VΓ ]) : [Γ ||-<l> A ≅ A' @ s].
 Proof. intros; instValid (idSubst VΓ); now rewrite !subst_rel in *. Qed.
 
-(** Only neutrals are valid at sorts other than [set]. *)
-Lemma validTy_sort_set {Γ Γ' A A' l s} {VΓ : [||-v Γ ≅ Γ']} (w : isType A) :
-  (whne A -> False) -> [_ ||-v<l> A ≅ A' @ s | VΓ ] -> s = set.
-Proof.
-  intros hA RA%redValidTy; destruct s; [reflexivity|].
-  pose proof (i := invLREqL RA redIdAlg w); destruct w; cbn in i; contradiction.
-Qed.
-
 Lemma redValidTm {Γ Γ' A A' l s t t'} {VΓ : [||-v Γ ≅ Γ']} {VA : [_ ||-v<l> A ≅ A' @ s | VΓ ]}
   (Vt : [Γ ||-v<l> t ≅ t' : _ | _ | VA]) :  [Γ ||-<l> t ≅ t' : _ | redValidTy VA ].
 Proof. intros; instValid (idSubst VΓ); rewrite !subst_rel in *; eapply irrLREq; tea; now rewrite subst_rel. Qed.

@@ -82,7 +82,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
 
     (forall Γ A B (NA : [Γ ||-Nat A ≅ B]), P (LRNat rec NA)) ->
 
-    (forall Γ A B (NA : [Γ ||-Empty A ≅ B]), P (LREmpty rec NA)) ->
+    (forall Γ A B s (NA : [Γ ||-Empty A ≅ B @ s]), P (LREmpty rec NA)) ->
 
     (forall (Γ : context) (A B : term) (ΠA : SigRedTyPack@{j} Γ A B) (HAad : SigRedTyAdequate (LR rec) ΠA),
       PolyHyp P Γ ΠA HAad (P (LRSig rec ΠA HAad))) ->
@@ -137,7 +137,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
 
     (forall l Γ A B (NA : [Γ ||-Nat A ≅ B]), P (LRNat (LogRelRec l) NA)) ->
 
-    (forall l Γ A B (NA : [Γ ||-Empty A ≅ B]), P (LREmpty (LogRelRec l) NA)) ->
+    (forall l Γ A B s (NA : [Γ ||-Empty A ≅ B @ s]), P (LREmpty (LogRelRec l) NA)) ->
 
     (forall (l : TypeLevel) (Γ : context) (A B : term) (ΠA : SigRedTy@{i j k l} Γ l A B),
       PolyHypLogRel P Γ ΠA (P (LRSig' ΠA).(LRAd.adequate ))) ->
@@ -182,7 +182,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
 
     (forall l Γ A B (NA : [Γ ||-Nat A ≅ B]), P (LRNat_ l NA)) ->
 
-    (forall l Γ A B (NA : [Γ ||-Empty A ≅ B]), P (LREmpty_ l NA)) ->
+    (forall l Γ A B s (NA : [Γ ||-Empty A ≅ B @ s]), P (LREmpty_ l NA)) ->
 
     (forall (l : TypeLevel) (Γ : context) (A B : term) (ΠA : SigRedTy@{i j k l} Γ l A B),
       PolyHypTyUr P Γ ΠA (P (LRSig' ΠA))) ->
@@ -217,7 +217,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
 
     (forall l Γ A B (NA : [Γ ||-Nat A ≅ B]), P (LRNat_ l NA)) ->
 
-    (forall l Γ A B (NA : [Γ ||-Empty A ≅ B]), P (LREmpty_ l NA)) ->
+    (forall l Γ A B s (NA : [Γ ||-Empty A ≅ B @ s]), P (LREmpty_ l NA)) ->
 
     (forall (l : TypeLevel) (Γ : context) (A B : term) (ΠA : SigRedTy@{i j k l} Γ l A B),
       P (LRSig' ΠA)) ->
@@ -299,7 +299,7 @@ Section Inversions.
   Definition idrhs (A : term) :=
     match A with | tId _ _ rhs => rhs | _ => A end.
 
-  (** All the type formers live in sort [set], only neutrals inhabit the other sorts. *)
+  (** All the type formers live in sort [set], except for [tEmpty] which exists in all sorts. *)
   Definition invLRTyEqL {Γ l s A B A'} (lr : [Γ ||-<l> A ≅ B @ s]) (w : isType A') : Type :=
     match s as s return [Γ ||-<l> A ≅ B @ s] -> Type with
     | set => fun lr =>
@@ -311,13 +311,14 @@ Section Inversions.
         end
       | ProdType => ∑ (h : [Γ ||-Π<l> A ≅ B]), [× lr = LRPi' h, h.(ParamRedTy.domL) = pidom A' & h.(ParamRedTy.codL) = picod A']
       | NatType => ∑ (h : [Γ ||-Nat A ≅ B]), lr = LRNat_ l h
-      | EmptyType => ∑ (h : [Γ ||-Empty A ≅ B]), lr = LREmpty_ l h
+      | EmptyType => ∑ (h : [Γ ||-Empty A ≅ B @ set]), lr = LREmpty_ l h
       | SigType => ∑ (h : [Γ ||-Σ<l> A ≅ B]), [× lr = LRSig' h, h.(ParamRedTy.domL) = sigdom A' & h.(ParamRedTy.codL) = sigcod A']
       | IdType => ∑ (h : [Γ||-Id<l> A ≅ B]), [× lr = LRId' h, h.(IdRedTy.tyL) = idparam A', h.(IdRedTy.lhsL) = idlhs A' & h.(IdRedTy.rhsL) = idrhs A']
       | NeType _ => ∑ (h : [Γ ||-ne A ≅ B @ set]), lr = LRne_ l h × h.(neRedTy.tyL) = A'
       end
     | prop => fun lr =>
       match w with
+      | EmptyType => ∑ (h : [Γ ||-Empty A ≅ B @ prop]), lr = LREmpty_ l h
       | NeType _ => ∑ (h : [Γ ||-ne A ≅ B @ prop]), lr = LRne_ l h × h.(neRedTy.tyL) = A'
       | _ => False
       end
@@ -332,7 +333,7 @@ Section Inversions.
     assert (invLRTyEqL lr w = invLRTyEqL lr (whredtyL lr).(tyred_whnf_isType)) as Hrw; [|rewrite Hrw; clear Hrw HLR].
     { apply HLR. }
     clear r w;  indLR lr; cbn; intros.
-    3: destruct s.
+    3,6: destruct s.
     all: repeat esplit.
   Qed.
 

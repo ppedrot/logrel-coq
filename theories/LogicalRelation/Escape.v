@@ -17,7 +17,7 @@ Section Escapes.
     - intros s []; prod_splitter; [ | | eapply convty_exp]; gen_typing.
     - intros [???? [] []] _ _; prod_splitter;[ | | eapply convty_exp]; gtyping.
     - intros []; prod_splitter; [| |eapply convty_exp]; gtyping.
-    - intros []; prod_splitter; [| |eapply convty_exp]; gtyping.
+    - intros s []; prod_splitter; [| |eapply convty_exp]; gtyping.
     - intros [???? [] []] _ _; prod_splitter; [| |eapply convty_exp]; gtyping.
     - intros [] _ ; prod_splitter; [| |eapply convty_exp]; gtyping.
   Qed.
@@ -66,7 +66,7 @@ Section Escapes.
       1-3: gen_typing.
       2: now eapply urefl.
       tea.
-    - intros EA ? [???? []]; prod_splitter.
+    - intros s EA ? [???? []]; prod_splitter.
       1,2: (eapply ty_conv; [gtyping|now symmetry]).
       destruct EA; eapply convtm_wfexp.
       1-3: gen_typing.

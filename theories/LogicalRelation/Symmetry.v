@@ -264,7 +264,7 @@ Section Symmetry.
     - intros NA _; unshelve econstructor.
       + eapply LRNat_; destruct NA; now econstructor.
       + intros; cbn; split; eapply symNatRedTmEq.
-    - intros EA _; unshelve econstructor.
+    - intros s EA _; unshelve econstructor.
       + eapply LREmpty_; destruct EA; now econstructor.
       + intro; cbn; split; intros []; econstructor; tea; now eapply symNeNf.
     - intros ΣA ihdom ihcod ih; eapply symLRΣ; intros; eauto.

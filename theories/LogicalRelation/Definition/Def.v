@@ -31,8 +31,8 @@ Inductive LR@{i j k} `{ta : tag}
     LR rec Γ A B set (PiRedTmEq ΠA)
   | LRNat {Γ A B} (NA : [Γ ||-Nat A ≅ B]) :
     LR rec Γ A B set (NatRedTmEq Γ)
-  | LREmpty {Γ A B} (NA : [Γ ||-Empty A ≅ B]) :
-    LR rec Γ A B set (EmptyRedTmEq Γ)
+  | LREmpty {Γ A B s} (NA : [Γ ||-Empty A ≅ B @ s]) :
+    LR rec Γ A B s (EmptyRedTmEq Γ s)
   | LRSig {Γ : context} {A B : term} (ΣA : SigRedTyPack@{j} Γ A B) (ΣAad : SigRedTyAdequate@{j k} (LR rec) ΣA) :
     LR rec Γ A B set (SigRedTmEq ΣA)
   | LRId {Γ A B} (IA : IdRedTyPack@{j} Γ A B) (IAad : IdRedTyAdequate@{j k} (LR rec) IA) :
@@ -108,8 +108,8 @@ Section MoreDefs.
     : [LogRel@{i j k l} l | Γ ||- A ≅ B @ set] :=
     LRbuild (LRNat (LogRelRec l) NA).
 
-  Definition LREmpty_@{i j k l} l {Γ A B} (NA : [Γ ||-Empty A ≅ B])
-    : [LogRel@{i j k l} l | Γ ||- A ≅ B @ set] :=
+  Definition LREmpty_@{i j k l} l {Γ A B s} (NA : [Γ ||-Empty A ≅ B @ s])
+    : [LogRel@{i j k l} l | Γ ||- A ≅ B @ s] :=
     LRbuild (LREmpty (LogRelRec l) NA).
 
   Definition LRId_@{i j k l} l {Γ A B} (IA : IdRedTyPack@{k} Γ A B)

@@ -201,7 +201,9 @@ Section Irrelevance.
     - intros ΠA ihdom ihcod ?? [ΠA' [? eqdom eqcod]] ?; subst; cbn in *.
       now eapply irrΠ.
     - intros NA ?? [NA' ?] ?; subst; intros ??; split; now cbn.
-    - intros EA ?? [EA' ?] ?; subst; intros ??; split; now cbn.
+    - intros s EA ?? i _.
+      assert (∑ EA', R2 = LREmpty_ l2 EA') as [EA' ->] by now destruct s.
+      intros ??; split; now cbn.
     - intros ΣA ihdom ihcod ?? [ΣA' [? eqdom eqcod]] ?; subst; cbn in *.
       now eapply irrΣ.
     - intros IA ih ?? [IA' [? eqty eqlhs eqrhs]] ?; subst.

@@ -23,7 +23,7 @@ Section TypingFv.
   induction 1; cbn; eauto.
   Qed.
 
-  Lemma allfv_memctx {Γ A t} : allfv_term (mem_ctx (Γ,, A @ set)) t -> allfv_term (upAllfv_term_term (mem_ctx Γ)) t.
+  Lemma allfv_memctx {Γ A t s} : allfv_term (mem_ctx (Γ,, A @ s)) t -> allfv_term (upAllfv_term_term (mem_ctx Γ)) t.
   Proof.
   intros.
   eapply allfvImpl_term; [|tea].
@@ -204,7 +204,7 @@ Qed.
 
 (** *** Consistency: there are no closed proofs of false, i.e. no closed inhabitants of the empty type. *)
 
-#[local] Lemma red_empty_empty : [ε ||-Empty tEmpty set ≅ tEmpty set].
+#[local] Lemma red_empty_empty : [ε ||-Empty tEmpty set ≅ tEmpty set @ set].
 Proof.
   repeat econstructor.
 Qed.
@@ -221,6 +221,17 @@ Proof.
   }
   destruct Ht, eq.
   now eapply no_neutral_empty_ctx.
+Qed.
+
+(** The same holds for the empty proposition. Normal forms of proofs do not have to be neutral, but
+  conversion at [tEmpty prop] in the realizability instance ensures they are hereditarily neutral. *)
+
+Lemma consistency_prop {t} : [ε |-[de] t : tEmpty prop @ prop] -> False.
+Proof.
+  intros H.
+  apply Fundamental in H as [?? Vt].
+  eapply Properties.escapeValidTm in Vt as (?&?&Vt).
+  now eapply no_empty_prop_empty_ctx.
 Qed.
 
 (** Strong normalization *)

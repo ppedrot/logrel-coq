@@ -543,20 +543,20 @@ Section Fundamental.
     Unshelve. all: irrValid.
   Qed.
 
-  Lemma FundTyEmpty : forall Γ : context, FundCon Γ -> FundTy Γ (tEmpty set) set.
+  Lemma FundTyEmpty : forall (Γ : context) (s : sort), FundCon Γ -> FundTy Γ (tEmpty s) s.
   Proof.
-    intros ??; unshelve econstructor; tea;  eapply emptyValid.
+    intros ???; unshelve econstructor; tea;  eapply emptyValid.
   Qed.
 
-  Lemma FundTmEmpty : forall Γ : context, FundCon Γ -> FundTm Γ set U (tEmpty set).
+  Lemma FundTmEmpty : forall (Γ : context) (s : sort), FundCon Γ -> FundTm Γ set (tSort s) (tEmpty s).
   Proof.
-    intros ??; unshelve econstructor; tea.
-    2: eapply emptyValidU.
+    intros ???; unshelve econstructor; tea.
+    2: eapply emptyValidSort.
   Qed.
 
-  Lemma FundTmEmptyElim : forall (Γ : context) (P n : term) (s : sort),
-    FundTy (Γ,, tEmpty set @ set) P s ->
-    FundTm Γ set (tEmpty set) n -> FundTm Γ s P[n..] (tEmptyElim set P n).
+  Lemma FundTmEmptyElim : forall (Γ : context) (s : sort) (P n : term) (s' : sort),
+    FundTy (Γ,, tEmpty s @ s) P s' ->
+    FundTm Γ s (tEmpty s) n -> FundTm Γ s' P[n..] (tEmptyElim s P n).
   Proof.
     intros * [] []; unshelve econstructor; tea.
     2: eapply emptyElimValid; irrValid.
@@ -606,11 +606,11 @@ Section Fundamental.
     Unshelve. all: irrValid.
   Qed.
 
-  Lemma FundTmEqEmptyElimCong : forall (Γ : context)
-      (P P' n n' : term) (s : sort),
-    FundTyEq (Γ,, tEmpty set @ set) s P P' ->
-    FundTmEq Γ set (tEmpty set) n n' ->
-    FundTmEq Γ s P[n..] (tEmptyElim set P n) (tEmptyElim set P' n').
+  Lemma FundTmEqEmptyElimCong : forall (Γ : context) (s : sort)
+      (P P' n n' : term) (s' : sort),
+    FundTyEq (Γ,, tEmpty s @ s) s' P P' ->
+    FundTmEq Γ s (tEmpty s) n n' ->
+    FundTmEq Γ s' P[n..] (tEmptyElim s P n) (tEmptyElim s P' n').
   Proof.
     intros * [? VP0 ] [VΓ0]; opector; tea.
     1: unshelve (eapply lrefl, substS; irrValid); eapply emptyValid.

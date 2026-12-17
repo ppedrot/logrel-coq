@@ -87,16 +87,15 @@ Next Obligation.
   destruct R; cbn in *; constructor; now eapply convneu_whne.
 Qed.
 
-(** Any two well-formed inhabitants of a neutral proposition are convertible as neutrals,
+(** Any two well-formed inhabitants of a positive proposition are convertible as neutrals,
   since all normal forms at sort [prop] are considered to be neutral. *)
-Lemma convneu_prop `{GenericTypingProperties} {Γ A A' t t' u u'} :
-  [Γ |- A @ prop] -> [Γ |- A ~ A' : tSort prop @ set] ->
+Lemma convneu_prop `{GenericTypingProperties} {Γ A t t' u u'} :
+  isPosType A -> [Γ |- A @ prop] ->
   [Γ |- t : A @ prop] -> [Γ |- u : A @ prop] ->
   [Γ |- t ~ t' : A @ prop] -> [Γ |- u ~ u' : A @ prop] ->
   [Γ |- t ~ u : A @ prop].
 Proof.
-  intros ? HA ?? Ht Hu.
-  assert (isPosType A) by (constructor; now eapply convneu_whne).
+  intros ???? Ht Hu.
   eapply convneu_irrel; tea; eapply convtm_convneu; tea; now eapply lrefl.
 Qed.
 

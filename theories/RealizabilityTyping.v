@@ -387,6 +387,9 @@ all: intros; case_rzbl; try constructor; cbn in *;
 + intros _; destruct cvne_hne0 as []; [now left|]; split; apply HNe_tNatElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + now apply eqNf_eqNfAt, eqNf_tEmptyElim.
 + intros _; destruct cvne_hne0 as []; [now left|]; split; apply HNe_tEmptyElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
++ now apply eqNf_eqNfAt, eqNf_tEmptyPropElim.
++ intros _; destruct cvtm_hne0 as []; [reflexivity|apply dnf_isNf; constructor|].
+  split; apply HNe_tEmptyPropElim; eauto using eqNf_refl_l, eqNf_refl_r.
 + now apply eqNf_tFst.
 + intros _; destruct cvne_hne0 as []; [now left|]; split; apply HNe_tFst; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + now apply scoped_up_S.

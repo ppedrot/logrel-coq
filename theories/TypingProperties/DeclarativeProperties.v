@@ -87,7 +87,7 @@ Section TypingWk.
       * now eapply ihn.
     - intros; now econstructor.
     - intros * ? ihP ? ihe **; cbn.
-      erewrite (subst_ren_wk_up (s := set)); eapply wfTermEmptyElim.
+      erewrite (subst_ren_wk_up (s := s)); eapply wfTermEmptyElim.
       * eapply ihP; econstructor; tea; now econstructor.
       * now eapply ihe.
     - intros ???? ih1 ? ih2 ** ; rewrite <- wk_sig; cbn.
@@ -293,7 +293,7 @@ Section TypingWk.
         now eapply ihhs.
       * now eapply ihn.
     - intros * ? ihP ? ihe **; cbn.
-      erewrite (subst_ren_wk_up (s := set)).
+      erewrite (subst_ren_wk_up (s := s)).
       eapply TermEmptyElimCong.
       * eapply ihP; econstructor; tea; now econstructor.
       * now eapply ihe.
@@ -803,6 +803,7 @@ Module WeakDeclarativeTypingProperties.
   - intros ??????? [] ?; split; now econstructor.
   - intros ???????????? []; split; now econstructor.
   - intros ??????? []; split; now econstructor.
+  - intros; split; [constructor|constructor|]; now econstructor.
   - intros ????? []; split; now econstructor.
   - intros ????? []; split; now econstructor.
   - intros * ??????? []; split; now econstructor.

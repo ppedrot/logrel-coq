@@ -18,6 +18,14 @@ Qed.
 
 Print Assumptions consistency.
 
+Lemma consistency_prop : forall t, [nil |-[de] t : tEmpty prop @ prop] -> False.
+Proof.
+intros t Ht.
+now eapply consistency_prop.
+Qed.
+
+Print Assumptions consistency_prop.
+
 (*
 Axioms:
 run : term

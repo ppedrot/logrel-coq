@@ -206,9 +206,9 @@ Section Weakenings.
     all: change tNat with tNat⟨ρ⟩; gtyping.
   Qed.
 
-  Lemma wkEmpty {Γ A B Δ} (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) : [Γ ||-Empty A ≅ B] -> [Δ ||-Empty A⟨ρ⟩ ≅ B⟨ρ⟩].
+  Lemma wkEmpty {Γ A B s Δ} (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) : [Γ ||-Empty A ≅ B @ s] -> [Δ ||-Empty A⟨ρ⟩ ≅ B⟨ρ⟩ @ s].
   Proof.
-    intros []; constructor; change (tEmpty set) with (tEmpty set)⟨ρ⟩; gtyping.
+    intros []; constructor; change (tEmpty s) with (tEmpty s)⟨ρ⟩; gtyping.
   Qed.
 
   Lemma wkId@{i j k l} {Γ l A B} (IA : IdRedTy@{i j k l} Γ l A B)
@@ -258,7 +258,7 @@ Section Weakenings.
           now eapply wkNeNfEq.
     - intros; unshelve econstructor.
       + intros; now eapply LREmpty_, wkEmpty.
-      + cbn; intros ????? []; econstructor; change (tEmpty set) with (tEmpty set)⟨ρ⟩.
+      + cbn; intros ????? []; econstructor; change (tEmpty s) with (tEmpty s)⟨ρ⟩.
         1,2: now eapply redtmwf_wk.
         now eapply wkNeNfEq.
     - intros; eapply wkLRΣ.

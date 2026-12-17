@@ -7,35 +7,35 @@ Set Primitive Projections.
 Set Universe Polymorphism.
 Set Polymorphic Inductive Cumulativity.
 
-(** ** Reducibility of empty type *)
+(** ** Reducibility of empty type, at an arbitrary sort *)
 Module EmptyRedTy.
 
   Record EmptyRedTy `{ta : tag} `{WfType ta} `{RedType ta}
-    {Γ : context} {A B : term}
+    {Γ : context} {s : sort} {A B : term}
   : Set :=
   {
-    redL : [Γ |- A :⤳*: tEmpty set @ set] ;
-    redR : [Γ |- B :⤳*: tEmpty set @ set]
+    redL : [Γ |- A :⤳*: tEmpty s @ s] ;
+    redR : [Γ |- B :⤳*: tEmpty s @ s]
   }.
 
   Arguments EmptyRedTy {_ _ _}.
   Section EmptyRedTy.
   Context `{ta : tag} `{WfType ta} `{RedType ta}.
 
-  Definition whredL {Γ A B} : EmptyRedTy Γ A B -> [Γ |- A ↘ @ set].
+  Definition whredL {Γ s A B} : EmptyRedTy Γ s A B -> [Γ |- A ↘ @ s].
   Proof. intros []; econstructor; tea; constructor. Defined.
 
-  Definition whredR {Γ A B} : EmptyRedTy Γ A B -> [Γ |- B ↘ @ set].
+  Definition whredR {Γ s A B} : EmptyRedTy Γ s A B -> [Γ |- B ↘ @ s].
   Proof. intros []; econstructor; tea; constructor. Defined.
 
   End EmptyRedTy.
 End EmptyRedTy.
 
 Export EmptyRedTy(EmptyRedTy, Build_EmptyRedTy).
-Notation "[ Γ ||-Empty A ≅ B ]" := (EmptyRedTy Γ A B) (at level 0, Γ, A at level 50).
+Notation "[ Γ ||-Empty A ≅ B @ s ]" := (EmptyRedTy Γ s A B) (at level 0, Γ, A, B, s at level 50).
 
 #[program]
-Instance WhRedTyEmptyRedTy `{GenericTypingProperties} {Γ} : WhRedTyRel Γ set (EmptyRedTy Γ) :=
+Instance WhRedTyEmptyRedTy `{GenericTypingProperties} {Γ s} : WhRedTyRel Γ s (EmptyRedTy Γ s) :=
   {|
     whredtyL := fun A B RAB => EmptyRedTy.whredL RAB ;
     whredtyR := fun A B RAB => EmptyRedTy.whredR RAB ;
@@ -49,26 +49,26 @@ Section EmptyRedTmEq.
     `{RedType ta} `{Typing ta} `{ConvNeuConv ta} `{ConvTerm ta}
     `{RedTerm ta}.
 
-  Record EmptyRedTmEq {Γ t u} : Set :=
+  Record EmptyRedTmEq {Γ s t u} : Set :=
     {
       nfL : term ;
       nfR : term ;
-      redL : [Γ |- t :⤳*: nfL : tEmpty set @ set] ;
-      redR : [Γ |- u :⤳*: nfR : tEmpty set @ set ] ;
-      eq : [Γ ||-NeNf nfL ≅ nfR : tEmpty set @ set]
+      redL : [Γ |- t :⤳*: nfL : tEmpty s @ s] ;
+      redR : [Γ |- u :⤳*: nfR : tEmpty s @ s ] ;
+      eq : [Γ ||-NeNf nfL ≅ nfR : tEmpty s @ s]
   }.
   Arguments  EmptyRedTmEq : clear implicits.
   Section Def.
     Context `{!GenericTypingProperties _ _ _ _ _ _ _ _ _}.
 
-    Definition whredL {Γ t u} : EmptyRedTmEq Γ t u -> [Γ |- t ↘ tEmpty set @ set].
+    Definition whredL {Γ s t u} : EmptyRedTmEq Γ s t u -> [Γ |- t ↘ tEmpty s @ s].
     Proof.
-      intros [???? []]; econstructor; tea; intros _; constructor; now eapply convneu_whne.
+      intros [???? []]; econstructor; tea; intros ->; constructor; now eapply convneu_whne.
     Defined.
 
-    Definition whredR {Γ t u} : EmptyRedTmEq Γ t u -> [Γ |- u ↘ tEmpty set @ set].
+    Definition whredR {Γ s t u} : EmptyRedTmEq Γ s t u -> [Γ |- u ↘ tEmpty s @ s].
     Proof.
-      intros [???? []]; econstructor; tea; intros _; constructor; eapply convneu_whne; now symmetry.
+      intros [???? []]; econstructor; tea; intros ->; constructor; eapply convneu_whne; now symmetry.
     Defined.
   End  Def.
 
@@ -78,10 +78,10 @@ End EmptyRedTmEq.
 
 Export EmptyRedTmEq(EmptyRedTmEq,Build_EmptyRedTmEq).
 
-Notation "[ Γ ||-Empty t ≅ u :Empty]" := (@EmptyRedTmEq _ _ _ _ _ _ _ Γ t u).  (* (at level 0, Γ, t, u at level 50). *)
+Notation "[ Γ ||-Empty t ≅ u :Empty @ s ]" := (@EmptyRedTmEq _ _ _ _ Γ s t u).  (* (at level 0, Γ, t, u at level 50). *)
 
 #[program]
-Instance EmptyRedTmEqWhRed `{GenericTypingProperties} {Γ} : WhRedTmRel Γ set (tEmpty set) (EmptyRedTmEq Γ) :=
+Instance EmptyRedTmEqWhRed `{GenericTypingProperties} {Γ s} : WhRedTmRel Γ s (tEmpty s) (EmptyRedTmEq Γ s) :=
   {| whredtmL := fun t u Rtu => EmptyRedTmEq.whredL Rtu ;
     whredtmR := fun t u Rtu => EmptyRedTmEq.whredR Rtu |}.
 Next Obligation.
