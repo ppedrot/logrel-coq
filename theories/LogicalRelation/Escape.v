@@ -14,6 +14,7 @@ Section Escapes.
     indLR lr.
     - intros []; prod_splitter; [ | | eapply convty_exp]; gen_typing.
     - intros []; prod_splitter; [ | | eapply convty_exp]; gen_typing.
+    - intros s []; prod_splitter; [ | | eapply convty_exp]; gen_typing.
     - intros [???? [] []] _ _; prod_splitter;[ | | eapply convty_exp]; gtyping.
     - intros []; prod_splitter; [| |eapply convty_exp]; gtyping.
     - intros []; prod_splitter; [| |eapply convty_exp]; gtyping.
@@ -42,7 +43,10 @@ Section Escapes.
     - intros RU ? [[] []]; prod_splitter.
       1,2: (eapply ty_conv; [gtyping|now symmetry]).
       destruct RU; eapply convtm_wfexp; gtyping.
-    - intros neA ? []; prod_splitter.
+    - intros RP ? [[] []]; prod_splitter.
+      1,2: (eapply ty_conv; [gtyping|now symmetry]).
+      destruct RP; eapply convtm_wfexp; gtyping.
+    - intros s neA ? []; prod_splitter.
       1,2: (eapply ty_conv; [gtyping|now symmetry]).
       destruct neA; cbn in *; eapply convtm_wfexp.
       1-3: gtyping.

@@ -27,7 +27,7 @@ Section EmptyElimValid.
     (VN := emptyValid (l:=l) VΓ)
     (VΓN := validSnoc VΓ VN)
     { P P' }
-    (VP : [Γ ,, tEmpty set ||-v<l> P ≅ P' @ s | VΓN]).
+    (VP : [Γ ,, tEmpty set @ set ||-v<l> P ≅ P' @ s | VΓN]).
 
   Lemma emptyElimCongValid {n n'}
     (Vn : [Γ ||-v<l> n ≅ n' : tEmpty set | VΓ | VN])
@@ -48,7 +48,7 @@ Lemma emptyElimValid {Γ l s P n n'}
     (VΓ : [||-v Γ])
     (VN := emptyValid (l:=l) VΓ)
     (VΓN := validSnoc VΓ VN)
-    (VP : [Γ ,, tEmpty set ||-v<l> P @ s | VΓN])
+    (VP : [Γ ,, tEmpty set @ set ||-v<l> P @ s | VΓN])
     (Vn : [Γ ||-v<l> n ≅ n' : _ | VΓ | VN])
     (VPn := substS VP Vn):
     [Γ ||-v<l> tEmptyElim set P n : _ | VΓ | VPn].

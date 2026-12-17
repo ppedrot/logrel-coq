@@ -47,10 +47,35 @@ Section Weakenings.
     apply URedTy.lt.
   Qed.
 
+  Lemma wkPROP {Γ Δ l A B} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]) (h : [Γ ||-PROP<l> A ≅ B]) : [Δ ||-PROP<l> A⟨ρ⟩ ≅ B⟨ρ⟩].
+  Proof. destruct h; econstructor; tea; change PROP with PROP⟨ρ⟩; gen_typing. Defined.
+
+  Lemma wkPROPRedTerm {Γ Δ l t} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]) :
+    PROPRedTm l Γ t -> PROPRedTm l Δ t⟨ρ⟩.
+  Proof.
+    intros [te]. exists te⟨ρ⟩; change PROP with PROP⟨ρ⟩.
+    - gen_typing.
+    - apply isType_ren; assumption.
+  Defined.
+
+  Lemma wkLRPROP {l}
+    (ih : forall l', l' << l -> wkStmt l')
+    {Γ A B} {h : [Γ ||-PROP<l> A ≅ B]} : kripke (LRPROP_ h).
+  Proof.
+    unshelve econstructor.
+    1: intros; now eapply LRPROP_, wkPROP.
+    cbn; intros * [??? ?%redTyRecFwd]; unshelve econstructor.
+    1,2: now eapply wkPROPRedTerm.
+    1: cbn; change PROP with PROP⟨ρ⟩; gtyping.
+    eapply redTyRecBwd.
+    eapply ih; cbn; tea.
+    apply URedTy.lt.
+  Qed.
+
 
   Lemma wkPoly {Γ l shp shp' pos pos' sdom scod Δ}  (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) :
     PolyRed Γ l shp shp' pos pos' sdom scod ->
-    PolyRed Δ l shp⟨ρ⟩ shp'⟨ρ⟩ pos⟨wk_up shp ρ⟩ pos'⟨wk_up shp' ρ⟩ sdom scod.
+    PolyRed Δ l shp⟨ρ⟩ shp'⟨ρ⟩ pos⟨wk_up sdom shp ρ⟩ pos'⟨wk_up sdom shp' ρ⟩ sdom scod.
   Proof.
     intros []; opector.
     - intros ? ρ' ?; rewrite 2!wk_comp_ren_on; now eapply shpRed.
@@ -59,8 +84,8 @@ Section Weakenings.
   Qed.
 
   Lemma wkParamTy {T Γ A shp pos sdom scod Δ} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ])
-    (wkT : forall A B, (T A B)⟨ρ⟩ = T A⟨ρ⟩ B⟨wk_up A ρ⟩) :
-    ParamRedTyPack.ParamTy (T:=T) Γ A shp pos sdom scod -> ParamRedTyPack.ParamTy (T:=T) Δ A⟨ρ⟩ shp⟨ρ⟩ pos⟨wk_up shp ρ⟩ sdom scod.
+    (wkT : forall A B, (T A B)⟨ρ⟩ = T A⟨ρ⟩ B⟨wk_up sdom A ρ⟩) :
+    ParamRedTyPack.ParamTy (T:=T) Γ A shp pos sdom scod -> ParamRedTyPack.ParamTy (T:=T) Δ A⟨ρ⟩ shp⟨ρ⟩ pos⟨wk_up sdom shp ρ⟩ sdom scod.
   Proof.
     intros []; econstructor.
     1: rewrite <- wkT; gtyping.
@@ -69,7 +94,7 @@ Section Weakenings.
   Qed.
 
   Lemma wkParamRedTy {T Γ l A B sdom scod Δ} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ])
-    (wkT : forall A B, (T A B)⟨ρ⟩ = T A⟨ρ⟩ B⟨wk_up A ρ⟩) :
+    (wkT : forall A B, (T A B)⟨ρ⟩ = T A⟨ρ⟩ B⟨wk_up sdom A ρ⟩) :
     ParamRedTy T Γ l A B sdom scod -> ParamRedTy T Δ l A⟨ρ⟩ B⟨ρ⟩ sdom scod.
   Proof.
     intros []; econstructor.
@@ -121,7 +146,7 @@ Section Weakenings.
       eapply irrLREq; tea; cbn; now rewrite wk_comp_ren_on.
   Qed.
 
-  Lemma wk_up_subst1 {Γ Δ F} t a (ρ : Γ ≤ Δ) : t⟨wk_up F ρ⟩[(a⟨ρ⟩)..] = t[a..]⟨ρ⟩.
+  Lemma wk_up_subst1 {Γ Δ F} t a (ρ : Γ ≤ Δ) : t⟨wk_up set F ρ⟩[(a⟨ρ⟩)..] = t[a..]⟨ρ⟩.
   Proof. now bsimpl. Qed.
 
   Lemma wk_isLRPair {Γ l A B} (ΣA : [Γ ||-Σ< l > A ≅ B]) {t Δ} (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) :
@@ -132,9 +157,9 @@ Section Weakenings.
   + refold; intros Ξ ρ' wfΞ.
     rewrite wk_comp_ren_on; eapply irrLREq; [|now unshelve eapply Hfst].
     cbn; now rewrite wk_comp_ren_on.
-  + erewrite <- (wk_up_ren_on _ _ _ A'), wk_up_subst1.
+  + erewrite <- (wk_up_ren_on _ _ _ set A'), wk_up_subst1.
     now eapply wft_wk.
-  + cbn; erewrite <- (wk_up_ren_on _ _ _ A'), 2!wk_up_subst1.
+  + cbn; erewrite <- (wk_up_ren_on _ _ _ set A'), 2!wk_up_subst1.
     now eapply convty_wk.
   + intros; cbn; rewrite wk_up_ren_on.
     assert (Hrw : forall t, t⟨upRen_term_term ρ⟩[a0 .: ρ0 >> tRel] = t[a0 .: (ρ0 ∘w ρ) >> tRel]).
@@ -211,10 +236,11 @@ Section Weakenings.
   Proof.
     intros Γ A B s RAB; revert ih; indLR RAB.
     - intros; now apply wkLRU.
-    - intros [] _; unshelve econstructor.
+    - intros; now apply wkLRPROP.
+    - intros s [] _; unshelve econstructor.
       + intros; apply LRne_; econstructor.
         1,2: now eapply redtywf_wk.
-        change U with U⟨ρ⟩; gtyping.
+        change (tSort s) with (tSort s)⟨ρ⟩; gtyping.
       + cbn; intros * []; cbn in *; econstructor; cbn.
         1,2: now eapply redtmwf_wk.
         gtyping.

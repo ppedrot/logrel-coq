@@ -43,6 +43,10 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
         match
           (match l_ with Oi => fun H' => elim H'.(URedTy.lt) end H)
         with end
+    | LRPROP _ H =>
+        match
+          (match l_ with Oi => fun H' => elim H'.(URedTy.lt) end H)
+        with end
     | LRne _ neA => LRne _ neA
     | LRPi _ ΠA ΠAad => LRPi _ ΠA (embedPolyAd ΠAad)
     | LRNat _ NA => LRNat _ NA
@@ -67,7 +71,10 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall (Γ : context) A B (h : [Γ ||-U<l> A ≅ B]),
       P (LRU rec h)) ->
 
-    (forall (Γ : context) (A B : term) (neA : [Γ ||-ne A ≅ B]),
+    (forall (Γ : context) A B (h : [Γ ||-PROP<l> A ≅ B]),
+      P (LRPROP rec h)) ->
+
+    (forall (Γ : context) (A B : term) (s : sort) (neA : [Γ ||-ne A ≅ B @ s]),
       P (LRne rec neA)) ->
 
     (forall (Γ : context) (A B : term) (ΠA : PiRedTyPack@{j} Γ A B) (HAad : PiRedTyAdequate (LR rec) ΠA),
@@ -89,10 +96,11 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
       P lr.
   Proof.
     cbn.
-    intros HU Hne HPi HNat HEmpty HSig HId.
+    intros HU HPROP Hne HPi HNat HEmpty HSig HId.
     fix HRec 6.
     destruct lr.
     - eapply HU.
+    - eapply HPROP.
     - eapply Hne.
     - eapply HPi.
       all: intros ; eapply HRec.
@@ -118,7 +126,10 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall l (Γ : context) A B (h : [Γ ||-U<l> A ≅ B]),
       P (LRU (LogRelRec l) h)) ->
 
-    (forall (l : TypeLevel) (Γ : context) (A B : term) (neA : [Γ ||-ne A ≅ B]),
+    (forall l (Γ : context) A B (h : [Γ ||-PROP<l> A ≅ B]),
+      P (LRPROP (LogRelRec l) h)) ->
+
+    (forall (l : TypeLevel) (Γ : context) (A B : term) (s : sort) (neA : [Γ ||-ne A ≅ B @ s]),
       P (LRne (LogRelRec l) neA)) ->
 
     (forall (l : TypeLevel) (Γ : context) (A B : term) (ΠA : PiRedTy@{i j k l} Γ l A B),
@@ -141,8 +152,8 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
       (lr : LR@{j k l} (LogRelRec@{i j k} l) Γ A B s tmeq),
       P lr.
   Proof.
-    intros ?? HPi ?? HSig HId **; eapply LR_rect@{j k l o}.
-    1,2,4,5: auto.
+    intros ??? HPi ?? HSig HId **; eapply LR_rect@{j k l o}.
+    1,2,3,5,6: auto.
     - intros; eapply (HPi _ _ _ _ (ParamRedTy.from HAad)); eauto.
     - intros; eapply (HSig _ _ _ _ (ParamRedTy.from HAad)); eauto.
     - intros; eapply (HId _ _ _ _ (IdRedTy.from IAad)) ; eauto.
@@ -160,7 +171,10 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall l (Γ : context) A B (h : [Γ ||-U<l> A ≅ B]),
       P (LRU_ h)) ->
 
-    (forall (l : TypeLevel) (Γ : context) (A B : term) (neA : [Γ ||-ne A ≅ B]),
+    (forall l (Γ : context) A B (h : [Γ ||-PROP<l> A ≅ B]),
+      P (LRPROP_ h)) ->
+
+    (forall (l : TypeLevel) (Γ : context) (A B : term) (s : sort) (neA : [Γ ||-ne A ≅ B @ s]),
       P (LRne_ l neA)) ->
 
     (forall (l : TypeLevel) (Γ : context) (A B : term) (ΠA : PiRedTy@{i j k l} Γ l A B),
@@ -181,7 +195,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     forall (l : TypeLevel) (Γ : context) (A B : term) (s : sort) (lr : [LogRel@{i j k l} l | Γ ||- A ≅ B @ s]),
       P lr.
   Proof.
-    intros HU Hne HPi HNat HEmpty HSig HId l Γ A B s lr.
+    intros HU HPROP Hne HPi HNat HEmpty HSig HId l Γ A B s lr.
     apply (LR_rect_LogRelRec@{i j k l o} (fun l Γ A B s _ lr => P l Γ A B s (LRbuild lr))).
     all: auto.
   Defined.
@@ -192,7 +206,10 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall l (Γ : context) A B (h : [Γ ||-U<l> A ≅ B]),
       P (LRU_ h)) ->
 
-    (forall (l : TypeLevel) (Γ : context) (A B : term) (neA : [Γ ||-ne A ≅ B]),
+    (forall l (Γ : context) A B (h : [Γ ||-PROP<l> A ≅ B]),
+      P (LRPROP_ h)) ->
+
+    (forall (l : TypeLevel) (Γ : context) (A B : term) (s : sort) (neA : [Γ ||-ne A ≅ B @ s]),
       P (LRne_ l neA)) ->
 
     (forall (l : TypeLevel) (Γ : context) (A B : term) (ΠA : PiRedTy@{i j k l} Γ l A B),
@@ -228,30 +245,13 @@ Ltac caseLR lr :=
     pattern l, Γ, A, B, s, lr; apply LR_case_TyUr; clear l Γ A B s lr; intros l Γ A B
   end.
 
-(** ** Sorts of reducible types *)
-
-(** There are no type formers for sorts other than [set], hence all reducible types live in [set]. *)
-Lemma LR_sort_set@{i j k l} `{GenericTypingProperties} {Γ l A B s} :
-  [LogRel@{i j k l} l | Γ ||- A ≅ B @ s] -> s = set.
-Proof.
-  intros [? lr]; now destruct lr.
-Qed.
-
-(** In particular, the sort of a reducible type is unique. Proofs that merely need to identify
-  two sorts of the same type should use this weaker statement, which does not rely on [set] being
-  the only inhabited sort. *)
-Lemma LR_sort_unique@{i j k l i' j' k' l'} `{GenericTypingProperties} {Γ l l' A B B' s s'} :
-  [LogRel@{i j k l} l | Γ ||- A ≅ B @ s] -> [LogRel@{i' j' k' l'} l' | Γ ||- A ≅ B' @ s'] -> s = s'.
-Proof.
-  intros ->%LR_sort_set ->%LR_sort_set; reflexivity.
-Qed.
-
 (** ** Inversion principles *)
 
 Instance whredTyLR `{GenericTypingProperties} {Γ l s} : WhRedTyRel Γ s (LRAdequate Γ (LogRel l) s).
 Proof.
   unshelve econstructor; intros ?? lr; caseLR lr;
-    try first [now eapply whredtyL | now eapply whredtyR | now eapply whredty_conv].
+    try first [now eapply whredtyL | now eapply whredtyR | now eapply whredty_conv];
+    intros s; first [now eapply whredtyL | now eapply whredtyR | now eapply whredty_conv].
 Defined.
 
 Instance whredTmLR `{GenericTypingProperties} {Γ A B l s} (RAB : [Γ ||-<l> A ≅ B @ s]) :
@@ -259,6 +259,7 @@ Instance whredTmLR `{GenericTypingProperties} {Γ A B l s} (RAB : [Γ ||-<l> A �
 Proof.
   caseLR RAB; intros; try typeclasses eauto.
   - apply URedTmEqWhRedRel.
+  - apply PROPRedTmEqWhRedRel.
   - apply neRedTmWhRedTm.
   - apply IdRedTmWhRedRel.
 Defined.
@@ -298,20 +299,28 @@ Section Inversions.
   Definition idrhs (A : term) :=
     match A with | tId _ _ rhs => rhs | _ => A end.
 
-  (** All the type formers live in sort [set], the relation is empty at the other sorts. *)
+  (** All the type formers live in sort [set], only neutrals inhabit the other sorts. *)
   Definition invLRTyEqL {Γ l s A B A'} (lr : [Γ ||-<l> A ≅ B @ s]) (w : isType A') : Type :=
     match s as s return [Γ ||-<l> A ≅ B @ s] -> Type with
     | set => fun lr =>
       match w with
-      | UnivType => ∑ (h : [Γ ||-U<l> A ≅ B]), lr = LRU_ h
+      | @UnivType s' =>
+        match s' with
+        | set => ∑ (h : [Γ ||-U<l> A ≅ B]), lr = LRU_ h
+        | prop => ∑ (h : [Γ ||-PROP<l> A ≅ B]), lr = LRPROP_ h
+        end
       | ProdType => ∑ (h : [Γ ||-Π<l> A ≅ B]), [× lr = LRPi' h, h.(ParamRedTy.domL) = pidom A' & h.(ParamRedTy.codL) = picod A']
       | NatType => ∑ (h : [Γ ||-Nat A ≅ B]), lr = LRNat_ l h
       | EmptyType => ∑ (h : [Γ ||-Empty A ≅ B]), lr = LREmpty_ l h
       | SigType => ∑ (h : [Γ ||-Σ<l> A ≅ B]), [× lr = LRSig' h, h.(ParamRedTy.domL) = sigdom A' & h.(ParamRedTy.codL) = sigcod A']
       | IdType => ∑ (h : [Γ||-Id<l> A ≅ B]), [× lr = LRId' h, h.(IdRedTy.tyL) = idparam A', h.(IdRedTy.lhsL) = idlhs A' & h.(IdRedTy.rhsL) = idrhs A']
-      | NeType _ => ∑ (h : [Γ ||-ne A ≅ B]), lr = LRne_ l h × h.(neRedTy.tyL) = A'
+      | NeType _ => ∑ (h : [Γ ||-ne A ≅ B @ set]), lr = LRne_ l h × h.(neRedTy.tyL) = A'
       end
-    | prop => fun _ => False
+    | prop => fun lr =>
+      match w with
+      | NeType _ => ∑ (h : [Γ ||-ne A ≅ B @ prop]), lr = LRne_ l h × h.(neRedTy.tyL) = A'
+      | _ => False
+      end
     end lr.
 
   Lemma invLREqL {Γ l s A B A'} (lr : [Γ ||-<l> A ≅ B @ s]) (r : [A ⤳* A']) (w : isType A') : invLRTyEqL lr w.
@@ -322,24 +331,32 @@ Section Inversions.
     { clear. intros T w1 w2; DepElim.depelim w1; DepElim.depelim w2; cbn; try reflexivity; try inversion w. }
     assert (invLRTyEqL lr w = invLRTyEqL lr (whredtyL lr).(tyred_whnf_isType)) as Hrw; [|rewrite Hrw; clear Hrw HLR].
     { apply HLR. }
-    clear r w;  indLR lr; cbn; intros ; repeat esplit.
+    clear r w;  indLR lr; cbn; intros.
+    3: destruct s.
+    all: repeat esplit.
   Qed.
 
-  Lemma invLREqL_whred {Γ l s l' A A' B} (RAA' : [Γ ||-<l'> A ≅ A' @ s]) (lr : [Γ ||-<l> A ≅ B @ s]) : invLRTyEqL lr (whredtyL RAA').(tyred_whnf_isType).
+  Lemma invLREqL_whred {Γ l s l' s' A A' B} (RAA' : [Γ ||-<l'> A ≅ A' @ s']) (lr : [Γ ||-<l> A ≅ B @ s]) : invLRTyEqL lr (whredtyL RAA').(tyred_whnf_isType).
   Proof. apply invLREqL; gtyping. Qed.
 
-  Lemma invLREqL_whred' {Γ l s l' A B C} (RAB : [Γ ||-<l> A ≅ B @ s]) (lr : [Γ ||-<l'> B ≅ C @ s]) : invLRTyEqL lr (whredtyR RAB).(tyred_whnf_isType).
+  Lemma invLREqL_whred' {Γ l s l' s' A B C} (RAB : [Γ ||-<l> A ≅ B @ s]) (lr : [Γ ||-<l'> B ≅ C @ s']) : invLRTyEqL lr (whredtyR RAB).(tyred_whnf_isType).
   Proof. apply invLREqL; gtyping. Qed.
 
   Lemma invLRU {Γ l B} : [Γ ||-<l> U ≅ B @ set] -> [Γ ||-U<l> U ≅ B].
   Proof.
-    intros; now unshelve eapply (invLREqL (s:=set) _ redIdAlg UnivType).π1.
+    intros; now unshelve eapply (invLREqL (s:=set) _ redIdAlg (UnivType (s:=set))).π1.
   Qed.
 
-  Lemma invLRne {Γ l s A B} : whne A -> [Γ ||-<l> A ≅ B @ s] -> [Γ ||-ne A ≅ B].
+  Lemma invLRPROP {Γ l B} : [Γ ||-<l> PROP ≅ B @ set] -> [Γ ||-PROP<l> PROP ≅ B].
   Proof.
-    intros ? RA; pose proof (LR_sort_set RA); subst.
-    now unshelve eapply (invLREqL (s:=set) _ redIdAlg (NeType _)).π1.
+    intros; now unshelve eapply (invLREqL (s:=set) _ redIdAlg (UnivType (s:=prop))).π1.
+  Qed.
+
+  Lemma invLRne {Γ l s A B} : whne A -> [Γ ||-<l> A ≅ B @ s] -> [Γ ||-ne A ≅ B @ s].
+  Proof.
+    intros ? RA; destruct s.
+    - now unshelve eapply (invLREqL (s:=set) _ redIdAlg (NeType _)).π1.
+    - now unshelve eapply (invLREqL (s:=prop) _ redIdAlg (NeType _)).π1.
   Qed.
 
   Lemma invLRΠ {Γ l dom cod B} : [Γ ||-<l> tProd dom cod ≅ B @ set] -> [Γ ||-Π<l> tProd dom cod ≅ B].

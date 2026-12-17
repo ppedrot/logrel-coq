@@ -92,7 +92,7 @@ Section Symmetry.
   End SymΠ.
 
 
-  Lemma symNe {Γ A B} : [Γ ||-ne A ≅ B] -> [Γ ||-ne B ≅ A].
+  Lemma symNe {Γ A B s} : [Γ ||-ne A ≅ B @ s] -> [Γ ||-ne B ≅ A @ s].
   Proof.
     intros []; unshelve econstructor.
     3,4: tea.
@@ -244,7 +244,14 @@ Section Symmetry.
         1,2: eapply redTyRecBwd.
         1,2: unshelve eapply symRed, ih, URedTy.lt.
         1,2: now eapply redTyRecFwd.
-    - intros h _ ; unshelve econstructor.
+    - intros h ih; unshelve econstructor.
+      + destruct h; apply LRPROP_; now unshelve econstructor.
+      + cbn; intros ??; split; intros []; cbn in *.
+        all: unshelve econstructor; tea;[now symmetry|]; cbn.
+        1,2: eapply redTyRecBwd.
+        1,2: unshelve eapply symRed, ih, URedTy.lt.
+        1,2: now eapply redTyRecFwd.
+    - intros s h _ ; unshelve econstructor.
       1: now eapply LRne_, symNe.
       + pose proof (convty_term (convtm_convneu UnivPos (neRedTy.eq h))).
         cbn; intros ??; split; intros []; cbn in *.

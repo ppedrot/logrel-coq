@@ -23,11 +23,11 @@ Lemma instKripkeFam {Γ A A' B B' l s s'} (wfΓ : [|-Γ])
   (hB : forall Δ a b (ρ : Δ ≤ Γ) (wfΔ : [|-Δ])
     (hab : [hA Δ ρ wfΔ | Δ ||- a ≅ b : _ @ _]),
     [Δ ||-<l> B[a .: ρ >> tRel] ≅ B'[b .: ρ >> tRel] @ s'])
-  : [ Γ ,, A ||-<l> B ≅ B' @ s'].
+  : [ Γ ,, A @ s ||-<l> B ≅ B' @ s'].
 Proof.
   pose proof (instKripke wfΓ hA).
-  escape. assert (wfΓA : [|- Γ ,, A]) by gen_typing.
-  unshelve epose proof (hinst := hB (Γ ,, A) (tRel 0) (tRel 0) (@wk1 Γ A) wfΓA _).
+  escape. assert (wfΓA : [|- Γ ,, A @ s]) by gen_typing.
+  unshelve epose proof (hinst := hB (Γ ,, A @ s) (tRel 0) (tRel 0) (@wk1 Γ s A) wfΓA _).
   1: eapply var0; tea; now bsimpl.
   now rewrite 2!var0_wk1_id in hinst.
 Qed.
@@ -40,11 +40,11 @@ Lemma instKripkeFamTm {Γ A A' B B' t u l s s'} (wfΓ : [|-Γ])
   (eq : forall Δ a b (ρ : Δ ≤ Γ) (wfΔ : [|-Δ])
     (hab : [hA Δ ρ wfΔ | Δ ||- a ≅ b : _ @ _]),
     [hB Δ a b ρ wfΔ hab | Δ ||- t[a .: ρ >> tRel] ≅ u[b .: ρ >> tRel] : _ @ _])
-  : [ instKripkeFam wfΓ hB |  Γ ,, A ||- t ≅ u : _ @ _].
+  : [ instKripkeFam wfΓ hB |  Γ ,, A @ s ||- t ≅ u : _ @ _].
 Proof.
   pose proof (instKripke wfΓ hA).
-  escape. assert (wfΓA : [|- Γ ,, A]) by gen_typing.
-  unshelve epose proof (hinst := eq (Γ ,, A) (tRel 0) (tRel 0) (@wk1 Γ A) wfΓA _).
+  escape. assert (wfΓA : [|- Γ ,, A @ s]) by gen_typing.
+  unshelve epose proof (hinst := eq (Γ ,, A @ s) (tRel 0) (tRel 0) (@wk1 Γ s A) wfΓA _).
   1: eapply var0; tea; now bsimpl.
   rewrite 2!var0_wk1_id in hinst.
   eapply irrLREq; tea; now rewrite var0_wk1_id.
@@ -55,7 +55,7 @@ Lemma instKripkeFamConv {Γ A A' B B' l s s'} (wfΓ : [|-Γ])
   (hB : forall Δ a b (ρ : Δ ≤ Γ) (wfΔ : [|-Δ])
     (hab : [hA Δ ρ wfΔ | Δ ||- a ≅ b : _ @ _]),
     [Δ ||-<l> B[a .: ρ >> tRel] ≅ B'[b .: ρ >> tRel] @ s'])
-  : [ Γ ,, A' ||-<l> B ≅ B' @ s'].
+  : [ Γ ,, A' @ s ||-<l> B ≅ B' @ s'].
 Proof.
   unshelve eapply (instKripkeFam (s := s)).
   2: intros; symmetry; eauto.
@@ -72,7 +72,7 @@ Lemma instKripkeFamConvTm {Γ A A' B B' t u l s s'} (wfΓ : [|-Γ])
   (eq : forall Δ a b (ρ : Δ ≤ Γ) (wfΔ : [|-Δ])
     (hab : [hA Δ ρ wfΔ | Δ ||- a ≅ b : _ @ _]),
     [hB Δ a b ρ wfΔ hab | Δ ||- t[a .: ρ >> tRel] ≅ u[b .: ρ >> tRel] : _ @ _])
-  : [ instKripkeFamConv wfΓ hB |  Γ ,, A' ||- t ≅ u : _ @ _].
+  : [ instKripkeFamConv wfΓ hB |  Γ ,, A' @ s ||- t ≅ u : _ @ _].
 Proof.
   eapply irrLR.
   unshelve eapply (instKripkeFamTm (s := s)).

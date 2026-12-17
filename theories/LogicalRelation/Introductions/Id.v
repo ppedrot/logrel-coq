@@ -98,9 +98,9 @@ Lemma idElimPropCongRed {Γ l s A A' x x' P P' hr hr' y y' e e'}
   (RA : [Γ ||-<l> A ≅ A' @ set])
   (Rxx' : [RA | _ ||- x ≅ x' : _ @ _])
   (RIAxx : [Γ ||-<l> tId A x x ≅ tId A' x' x' @ set])
-  (RP0 : [Γ ,, A ,, tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) |- P @ s])
-  (RP0' : [Γ ,, A' ,, tId A'⟨@wk1 Γ A'⟩ x'⟨@wk1 Γ A'⟩ (tRel 0) |- P' @ s])
-  (RPP0 : [Γ ,, A ,, tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) |- P ≅ P' @ s])
+  (RP0 : [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s])
+  (RP0' : [Γ ,, A' @ set ,, tId A'⟨@wk1 Γ set A'⟩ x'⟨@wk1 Γ set A'⟩ (tRel 0) @ set |- P' @ s])
+  (RPP0 : [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P ≅ P' @ s])
   (RP : forall {y y' e e'}
     (Ryy' : [RA | _ ||- y ≅ y' : _ @ _])
     {RIAxy : [Γ ||-<l> tId A x y ≅ tId A' x' y' @ set]}
@@ -147,9 +147,9 @@ Lemma idElimCongRed {Γ l s A A' x x' P P' hr hr' y y' e e'}
   (RA : [Γ ||-<l> A ≅ A' @ set])
   (Rxx' : [RA | _ ||- x ≅ x' : _ @ _])
   (RIAxx : [Γ ||-<l> tId A x x ≅ tId A' x' x' @ set])
-  (RP0 : [Γ ,, A ,, tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) |- P @ s])
-  (RP0' : [Γ ,, A' ,, tId A'⟨@wk1 Γ A'⟩ x'⟨@wk1 Γ A'⟩ (tRel 0) |- P' @ s])
-  (RPP0 : [Γ ,, A ,, tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) |- P ≅ P' @ s])
+  (RP0 : [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s])
+  (RP0' : [Γ ,, A' @ set ,, tId A'⟨@wk1 Γ set A'⟩ x'⟨@wk1 Γ set A'⟩ (tRel 0) @ set |- P' @ s])
+  (RPP0 : [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P ≅ P' @ s])
   (RP : forall {y y' e e'}
     (Ryy' : [RA | _ ||- y ≅ y' : _ @ _])
     {RIAxy : [Γ ||-<l> tId A x y ≅ tId A' x' y' @ set]}

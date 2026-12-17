@@ -108,7 +108,9 @@ Proof.
 indLR rA; cbn.
 + intros []; exists U; split; eauto using dnf.
   now eapply dred_red, redtywf_red.
-+ intros [???? Heq].
++ intros []; exists PROP; split; eauto using dnf.
+  now eapply dred_red, redtywf_red.
++ intros s [???? Heq].
   apply convtm_convneu in Heq; [|constructor].
   apply SN.(snty_nf) in Heq.
   destruct Heq as (t₀&?&?&?&?&?&?).
@@ -120,8 +122,8 @@ indLR rA; cbn.
   specialize (IHdom Γ wk_id rΓ).
   rewrite wk_id_ren_on in IHdom.
   destruct IHdom as [dom₀ ?].
-  assert (rΓd : [|- Γ,, dom]) by gtyping.
-  specialize (IHcod _ (tRel 0) (tRel 0) (wk1 dom) rΓd).
+  assert (rΓd : [|- Γ,, dom @ set]) by gtyping.
+  specialize (IHcod _ (tRel 0) (tRel 0) (wk1 set dom) rΓd).
   destruct IHcod as [cod₀ Hcod].
   - apply var0; tea; now bsimpl.
   - exists (tProd dom₀ cod₀); apply isNf_tProd; tea.
@@ -137,8 +139,8 @@ indLR rA; cbn.
   specialize (IHdom Γ wk_id rΓ).
   rewrite wk_id_ren_on in IHdom.
   destruct IHdom as [dom₀ ?].
-  assert (rΓd : [|- Γ,, dom]) by gtyping.
-  specialize (IHcod _ (tRel 0) (tRel 0) (wk1 dom) rΓd).
+  assert (rΓd : [|- Γ,, dom @ set]) by gtyping.
+  specialize (IHcod _ (tRel 0) (tRel 0) (wk1 set dom) rΓd).
   destruct IHcod as [cod₀ Hcod].
   - apply var0; tea; now bsimpl.
   - exists (tSig dom₀ cod₀); apply isNf_tSig; tea.
@@ -240,15 +242,17 @@ Lemma redtm_beta_ren : forall Γ Δ A B t a (ρ : Δ ≤ Γ),
   [|- Δ] ->
   [Γ |- A @ set] ->
   [Δ |- a : A⟨ρ⟩] ->
-  [Γ,, A |- t : B] ->
+  [Γ,, A @ set |- B @ set] ->
+  [Γ,, A @ set |- t : B] ->
   [Δ |- tApp (tLambda A⟨ρ⟩ t⟨upRen_term_term ρ⟩) a ⤳* t[a .: ρ >> tRel] : B[a .: ρ >> tRel]].
 Proof.
 intros.
-rewrite !(subst1_ren_wk_up (A := A)).
+rewrite !(subst1_ren_wk_up (s := set) (A := A)).
 assert [Δ |- A⟨ρ⟩ @ set] by now eapply wft_wk.
 eapply redtm_beta; tea.
-rewrite <- wk_up_ren_on with (F := A).
-apply ty_wk; [gen_typing|tea].
++ apply wft_wk; [gen_typing|tea].
++ rewrite <- wk_up_ren_on with (s := set) (F := A).
+  apply ty_wk; [gen_typing|tea].
 Qed.
 
 Inductive same_head : term -> term -> Set :=
@@ -566,7 +570,7 @@ Definition eqnf_complete {Γ l s A A'} (rA : [Γ ||-<l> A ≅ A' @ s]) :=
   (ru : [rA | Γ ||- u ≅ u : A ≅ _ @ _]),
   isNf t t₀ -> isNf u u₀ -> eqnf t₀ u₀ -> [rA | Γ ||- t ≅ u : _ @ _].
 
-Lemma eqnf_complete_Ne : forall Γ l A A' (neA : [Γ ||-ne A ≅ A']), eqnf_complete (LRne_ l neA).
+Lemma eqnf_complete_Ne : forall Γ l s A A' (neA : [Γ ||-ne A ≅ A' @ s]), eqnf_complete (LRne_ l neA).
 Proof.
 intros * e e₀ e' e'₀ re re' ?? Heq.
 cbn in *; destruct re as [v], re' as [w]; cbn in *.
@@ -862,6 +866,9 @@ indLR rA; cbn.
 + intros rA Hl.
   destruct rA; subst l.
   inversion lt.
++ intros rA Hl.
+  destruct rA; subst l.
+  inversion lt.
 + intros; apply eqnf_complete_Ne.
 + intros; apply eqnf_complete_Π; eauto.
 + intros; apply eqnf_complete_Nat.
@@ -978,10 +985,10 @@ unshelve econstructor.
   - eapply rB.
   - tea.
   - tea.
-  - pose (ρ' := wk_up domL ρ).
+  - pose (ρ' := wk_up set domL ρ).
     eapply (eqnf_nfeval_subst_compat codL⟨ρ'⟩ codL₀⟨ρ'⟩ codB⟨ρ'⟩ codB₀⟨ρ'⟩ a a₀ b b₀); eauto using isNf_wk, eqnf_ren, wk0_inj.
-    * unfold ρ'; rewrite <- (subst1_ren_wk_up (A := domL)) with ρ; tea.
-    * unfold ρ'; rewrite <- (subst1_ren_wk_up (A := domL)) with ρ; tea.
+    * unfold ρ'; rewrite <- (subst1_ren_wk_up (s := set) (A := domL)) with ρ; tea.
+    * unfold ρ'; rewrite <- (subst1_ren_wk_up (s := set) (A := domL)) with ρ; tea.
 Unshelve.
 all: tea.
 Qed.
@@ -1032,7 +1039,9 @@ remember zero as l eqn:Hl; revert A₀ B B₀ Hl.
 indLR rA; cbn in *.
 + intros [? Hlt] A₀ B B₀ Hl; subst l.
   inversion Hlt.
-+ intros rA A₀ B B₀ Hl rB ?? Heq; destruct rA as [whA].
++ intros [? Hlt] A₀ B B₀ Hl; subst l.
+  inversion Hlt.
++ intros s rA A₀ B B₀ Hl rB ?? Heq; destruct rA as [whA].
   apply LRne_.
   assert (Hr := whredty_conv rB).
   destruct (whredtyL rB) as [B' HB Hty]; cbn [tyred_whnf] in *.
@@ -1046,13 +1055,8 @@ indLR rA; cbn in *.
   { eapply isNf_eqnf_same_head; eauto using whnf, whne_without_eta. }
   assert (Hne : whne B') by now eapply whne_same_head_whne.
   assert (Hinv : invLRTyEqL rB (@NeType _ Hne)) by now eapply invLREqL, redtywf_red.
-  cbn in Hinv; destruct Hinv as (rne&?&?); subst.
-  eapply sncmp_convneu; try now eapply tyr_wf_r.
-  - eassumption.
-  - apply neRedTy.eq.
-  - tea.
-  - tea.
-  - exact Heq.
+  destruct s; cbn in Hinv; destruct Hinv as (rne&?&?); subst.
+  all: eapply sncmp_convneu; [| apply neRedTy.eq | tea | tea | exact Heq]; eassumption.
 + intros ΠA Hdom Hcod A₀ B B₀ Hl rB ?? Heq; subst l.
   eapply redTy_prod_eqn_complete; tea.
   - intros; eapply Hdom; tea; reflexivity.
@@ -1143,6 +1147,13 @@ Proof.
 intros *.
 remember one as l eqn:Hl; revert Hl.
 indLR rA; cbn.
++ intros * ? X X₀ Y Y₀ HX HY ?? Heq; subst l.
+  destruct HX as [HX], HY as [HY]; cbn in *.
+  exists HX HY.
+  - destruct HX as [], HY as []; cbn in *.
+    eapply sncmp_convtm; eauto using isNf_TermRedWf_red, tmr_wf_r.
+  - destruct h as [l Hlt]; cbn in *; inversion Hlt; subst.
+    eapply redTy_eqn_complete_zero; tea.
 + intros * ? X X₀ Y Y₀ HX HY ?? Heq; subst l.
   destruct HX as [HX], HY as [HY]; cbn in *.
   exists HX HY.

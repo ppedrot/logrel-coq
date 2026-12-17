@@ -23,8 +23,10 @@ Inductive LR@{i j k} `{ta : tag}
 : RedRel@{j k} :=
   | LRU {Γ A B} (H : [Γ ||-U<l> A ≅ B]) :
       LR rec Γ A B set (fun t u => [ rec | Γ ||-U t ≅ u : A | H ])
-  | LRne {Γ A B} (neA : [ Γ ||-ne A ≅ B]) :
-      LR rec Γ A B set (fun t u =>  [ Γ ||-ne t ≅ u : A | neA])
+  | LRPROP {Γ A B} (H : [Γ ||-PROP<l> A ≅ B]) :
+      LR rec Γ A B set (fun t u => [ rec | Γ ||-PROP t ≅ u : A | H ])
+  | LRne {Γ A B s} (neA : [ Γ ||-ne A ≅ B @ s]) :
+      LR rec Γ A B s (fun t u =>  [ Γ ||-ne t ≅ u : A | neA])
   | LRPi {Γ : context} {A B : term} (ΠA : PiRedTyPack@{j} Γ A B) (ΠAad : PiRedTyAdequate@{j k} (LR rec) ΠA) :
     LR rec Γ A B set (PiRedTmEq ΠA)
   | LRNat {Γ A B} (NA : [Γ ||-Nat A ≅ B]) :
@@ -89,8 +91,12 @@ Section MoreDefs.
     : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ set ] :=
     LRbuild (LRU (LogRelRec l) H).
 
-  Definition LRne_@{i j k l} l {Γ A B} (neA : [Γ ||-ne A ≅ B])
+  Definition LRPROP_@{i j k l} {l Γ A B} (H : [Γ ||-PROP<l> A ≅ B])
     : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ set ] :=
+    LRbuild (LRPROP (LogRelRec l) H).
+
+  Definition LRne_@{i j k l} l {Γ A B s} (neA : [Γ ||-ne A ≅ B @ s])
+    : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ s ] :=
     LRbuild (LRne (LogRelRec l) neA).
 
   Definition LRPi_@{i j k l} l {Γ A B} (ΠA : PiRedTyPack@{k} Γ A B)
@@ -129,7 +135,7 @@ Section LogRelRecFoldLemmas.
     `{!ConvType ta} `{!ConvTerm ta} `{!ConvNeuConv ta}
     `{!RedType ta} `{!RedTerm ta}.
 
-  Lemma redTyRecFwd@{i j k l} {l Γ U0 U1 A B s} (h : [Γ ||-U<l> U0 ≅ U1]) :
+  Lemma redTyRecFwd@{i j k l} {l Γ U0 U1 s0 A B s} (h : URedTy l Γ s0 U0 U1) :
     [LogRelRec@{j k l} l (URedTy.level h) (URedTy.lt h) | Γ ||- A ≅ B @ s] ->
     [LogRel@{i j k l} (URedTy.level h) | Γ ||- A ≅ B @ s].
   Proof.
@@ -140,7 +146,7 @@ Section LogRelRecFoldLemmas.
     cbn. easy.
   Defined.
 
-  Lemma redTyRecBwd@{i j k l} {l Γ U0 U1 A B s} (h : [Γ ||-U<l> U0 ≅ U1]) :
+  Lemma redTyRecBwd@{i j k l} {l Γ U0 U1 s0 A B s} (h : URedTy l Γ s0 U0 U1) :
     [LogRel@{i j k l} (URedTy.level h) | Γ ||- A ≅ B @ s] ->
     [LogRelRec@{j k l} l (URedTy.level h) (URedTy.lt h) | Γ ||- A ≅ B @ s].
   Proof.
@@ -150,14 +156,14 @@ Section LogRelRecFoldLemmas.
     cbn. easy.
   Defined.
 
-  Lemma redTmRecFwd@{i j k l} {l Γ U0 U1 A B s t u} (h : [Γ ||-U<l> U0 ≅ U1])
+  Lemma redTmRecFwd@{i j k l} {l Γ U0 U1 s0 A B s t u} (h : URedTy l Γ s0 U0 U1)
     (RAB : [LogRelRec@{j k l} l (URedTy.level h) (URedTy.lt h) | Γ ||- A ≅ B @ s]) :
     [RAB | _ ||- t ≅ u : _ @ _] -> [redTyRecFwd@{i j k l} h RAB | _ ||- t ≅ u : _ @ _].
   Proof.
     destruct h as [? []]; now cbn.
   Defined.
 
-  Lemma redTmRecBwd@{i j k l} {l Γ U0 U1 A B s t u} (h : [Γ ||-U<l> U0 ≅ U1])
+  Lemma redTmRecBwd@{i j k l} {l Γ U0 U1 s0 A B s t u} (h : URedTy l Γ s0 U0 U1)
     (RAB : [LogRel@{i j k l} (URedTy.level h) | Γ ||- A ≅ B @ s]) :
     [RAB | _ ||- t ≅ u : _ @ _] -> [redTyRecBwd h RAB | _ ||- t ≅ u : _ @ _].
   Proof.

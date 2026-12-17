@@ -55,7 +55,7 @@ Module ParamRedTyPack.
     {Γ : context} {A dom cod : term} {sdom scod : sort} := {
       red : [Γ |- A :⤳*: T dom cod @ scod];
       domTy : [Γ |- dom @ sdom] ;
-      codTy : [Γ,, dom |- cod @ scod] ;
+      codTy : [Γ,, dom @ sdom |- cod @ scod] ;
   }.
 
   Arguments ParamTy {_ _ _ _ _ _}.

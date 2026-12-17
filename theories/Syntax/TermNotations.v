@@ -13,7 +13,7 @@ Notation "'⟪ctx' e ⟫" := e (e custom mlttctx at level 2, only parsing).
 Notation "'⟪tm' e ⟫" := e (e custom mltt at level 2, only parsing).
 
 Notation "'ε'" := ε (in custom mlttctx at level 0).
-Notation "Γ , A" := (Γ ,, A) (in custom mlttctx at level 1, A custom mltt at level 2, left associativity).
+Notation "Γ , A" := (Γ ,, A @ set) (in custom mlttctx at level 1, A custom mltt at level 2, left associativity).
 
 (* Parentheses *)
 Notation "( x )" := x (in custom mltt, x at level 2).

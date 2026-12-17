@@ -4,7 +4,7 @@ From LogRel Require Import Utils Syntax.All GenericTyping.
 
 Set Primitive Projections.
 
-Lemma wf_in_ctx : forall Γ n decl, in_ctx Γ n decl -> n < #|Γ|.
+Lemma wf_in_ctx : forall Γ n decl s, in_ctx Γ n decl s -> n < #|Γ|.
 Proof.
 induction 1; cbn; auto with arith.
 Qed.
@@ -29,10 +29,10 @@ Qed.
 Lemma scoped_shift : forall k t, scoped k t -> scoped (S k) t⟨↑⟩.
 Proof.
 intros k t Ht.
-pose (Γ := List.repeat U k).
-rewrite <- wk1_ren_on with (Γ := Γ) (F := U).
+pose (Γ := List.repeat (mk_decl U set) k).
+rewrite <- wk1_ren_on with (Γ := Γ) (s := set) (F := U).
 replace k with (length Γ) in * by now apply List.repeat_length.
-change (well_scoped (cons U Γ) t⟨@wk1 Γ U⟩).
+change (well_scoped (cons (mk_decl U set) Γ) t⟨@wk1 Γ set U⟩).
 now eapply well_scoped_ren.
 Qed.
 
@@ -108,8 +108,8 @@ eapply scoped_subs; [apply Ht|].
 intros [|]; cbn; eauto with arith.
 Qed.
 
-Lemma well_scoped_subst1 : forall Γ A t u,
-  well_scoped (Γ,, A) t -> well_scoped Γ u -> well_scoped Γ t[u..].
+Lemma well_scoped_subst1 : forall Γ A s t u,
+  well_scoped (Γ,, A @ s) t -> well_scoped Γ u -> well_scoped Γ t[u..].
 Proof.
 intros * Ht Hu.
 eapply scoped_subs; [apply Ht|].
@@ -127,12 +127,12 @@ Create HintDb rzbltyping.
 
 Inductive WfContextRzbl : context -> Set :=
 | wf_ctx_nil : WfContextRzbl nil
-| wf_ctx_cons : forall Γ A, WfContextRzbl Γ -> well_scoped Γ A -> WfContextRzbl (Γ,, A).
+| wf_ctx_cons : forall Γ A s, WfContextRzbl Γ -> well_scoped Γ A -> WfContextRzbl (Γ,, A @ s).
 
-Lemma wf_in_ctx_scoped : forall Γ n decl, WfContextRzbl Γ -> in_ctx Γ n decl -> well_scoped Γ decl.
+Lemma wf_in_ctx_scoped : forall Γ n decl s, WfContextRzbl Γ -> in_ctx Γ n decl s -> well_scoped Γ decl.
 Proof.
-intros * HΓ; revert n decl.
-induction HΓ; intros n decl H; inversion H; subst.
+intros * HΓ; revert n decl s.
+induction HΓ; intros n decl s' H; inversion H; subst.
 + unfold well_scoped; cbn; now apply scoped_shift.
 + unfold well_scoped; cbn.
   now eapply scoped_shift, IHHΓ.
@@ -157,14 +157,14 @@ prod_splitter; eauto.
 all: try (
   apply scoped_S_up;
   unshelve eapply (IHHr (cons _ Γ));
-  cbn; eauto using scoped_up_S, term
+  cbn; eauto using scoped_up_S, mk_decl, term, sort
 ).
 + apply scoped_subst1; cbn; tea.
   now apply scoped_up_S.
 + apply well_scoped_qNat.
 + apply scoped_SS_up.
   unshelve eapply (IHHr (cons _ (cons _ Γ)));
-  cbn; eauto using scoped_up_SS, term.
+  cbn; eauto using scoped_up_SS, mk_decl, term, sort.
 Qed.
 
 Lemma redalg_well_scoped : forall deep Γ t u, @RedClosureAlg deep t u -> well_scoped Γ t -> well_scoped Γ u.
@@ -319,6 +319,7 @@ all: intros; case_rzbl; split; cbn; auto using well_scoped_ren, scoped_S_up.
   now etransitivity.
 + now apply eqNf_wk.
 + now eapply eqNf_exp.
++ eauto using isNf_eqNf, dnf_isNf, dnf, dne.
 + eauto using isNf_eqNf, dnf_isNf, dnf, dne.
 + now eapply eqNf_tProd.
 + now eapply eqNf_tSig.

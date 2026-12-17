@@ -15,7 +15,7 @@ Proof.
   escape; gtyping.
 Qed.
 
-Lemma redΣcod {Γ F F' G G' l} : [Γ ||-<l> tSig F G ≅ tSig F' G' @ set] -> [Γ,, F ||-<l> G ≅ G' @ set].
+Lemma redΣcod {Γ F F' G G' l} : [Γ ||-<l> tSig F G ≅ tSig F' G' @ set] -> [Γ,, F @ set ||-<l> G ≅ G' @ set].
 Proof.
   intros RΣ0; unshelve eapply (instKripkeFam _ (normRedΣ RΣ0).(PolyRed.posRed)).
   escape; gtyping.
@@ -38,14 +38,14 @@ Proof.
 intros * hab; eapply LRSig'.
 escape.
 assert [|- Γ] by gen_typing.
-assert (RGL : [Γ,, F ||-<l> G ≅ G' @ set]).
-{ rewrite <- (@var0_wk1_id Γ F G), <- (@var0_wk1_id Γ F G').
+assert (RGL : [Γ,, F @ set ||-<l> G ≅ G' @ set]).
+{ rewrite <- (@var0_wk1_id Γ set F G), <- (@var0_wk1_id Γ set F G').
   unshelve eapply hab, var0; eauto using wk1_ren_on.
   gen_typing. }
-assert (RGR : [Γ,, F' ||-<l> G ≅ G' @ set]).
-{ rewrite <- (@var0_wk1_id Γ F' G), <- (@var0_wk1_id Γ F' G').
+assert (RGR : [Γ,, F' @ set ||-<l> G ≅ G' @ set]).
+{ rewrite <- (@var0_wk1_id Γ set F' G), <- (@var0_wk1_id Γ set F' G').
   unshelve eapply hab, var0conv; eauto using wk1_ren_on; [gen_typing|].
-  rewrite <- (@wk1_ren_on Γ F'); apply convty_wk.
+  rewrite <- (@wk1_ren_on Γ set F'); apply convty_wk.
   + gen_typing.
   + now symmetry. }
 escape.
@@ -71,16 +71,16 @@ Proof.
 intros * rGG'; escape.
 assert (rΓ : [|- Γ]) by gen_typing.
 unshelve eapply irrLR;[..|now apply LRU_, redUOneCtx|].
-assert (rΓF : [|- Γ,, F]) by gen_typing.
-assert (rΓF' : [|- Γ,, F']) by gen_typing.
+assert (rΓF : [|- Γ,, F @ set]) by gen_typing.
+assert (rΓF' : [|- Γ,, F' @ set]) by gen_typing.
 assert [Γ |- F ≅ F' @ set] by gen_typing.
-assert (RGL : [LRU_ (redUOneCtx rΓF) | Γ,, F ||- G ≅ G' : U @ _]).
-{ rewrite <- (@var0_wk1_id Γ F G), <- (@var0_wk1_id Γ F G').
+assert (RGL : [LRU_ (redUOneCtx rΓF) | Γ,, F @ set ||- G ≅ G' : U @ _]).
+{ rewrite <- (@var0_wk1_id Γ set F G), <- (@var0_wk1_id Γ set F G').
   unshelve eapply irrLR, rGG', var0; eauto using wk1_ren_on; gen_typing. }
-assert (RGR : [LRU_ (redUOneCtx rΓF') | Γ,, F' ||- G ≅ G' : U @ _]).
-{ rewrite <- (@var0_wk1_id Γ F' G), <- (@var0_wk1_id Γ F' G').
+assert (RGR : [LRU_ (redUOneCtx rΓF') | Γ,, F' @ set ||- G ≅ G' : U @ _]).
+{ rewrite <- (@var0_wk1_id Γ set F' G), <- (@var0_wk1_id Γ set F' G').
   unshelve eapply irrLR, rGG', var0conv; eauto using wk1_ren_on; [|gen_typing].
-  rewrite <- (@wk1_ren_on Γ F'); apply convty_wk; tea; now symmetry. }
+  rewrite <- (@wk1_ren_on Γ set F'); apply convty_wk; tea; now symmetry. }
 escape.
 unshelve econstructor; cbn.
 + econstructor.
@@ -112,7 +112,7 @@ Proof.
   cbn -[wk_id] in *.
   escape; rewrite <-eq_subst_scons,wk_id_ren_on in EscLhb, Eschb.
   econstructor; tea.
-  rewrite <- (@var0_wk1_id Γ A B), <- (@var0_wk1_id Γ A Bp).
+  rewrite <- (@var0_wk1_id Γ set A B), <- (@var0_wk1_id Γ set A Bp).
   assert [Γ |- A @ set].
   { eapply escape, redΣdom; tea. }
   unshelve eapply rcod, var0.
@@ -218,8 +218,8 @@ Qed.
 
 Lemma pairFstRed {Γ A A' B B' a a' b b' l}
   (RA : [Γ ||-<l> A ≅ A' @ set])
-  (RB : [Γ ,, A ||-<l> B ≅ B' @ set])
-  (WtB' : [Γ ,, A' |- B' @ set])
+  (RB : [Γ ,, A @ set ||-<l> B ≅ B' @ set])
+  (WtB' : [Γ ,, A' @ set |- B' @ set])
   (RBa : [Γ ||-<l> B[a..] ≅ B'[a'..] @ set ])
   (Ra : [Γ ||-<l> a ≅ a' : A | RA])
   (Rb : [Γ ||-<l> b ≅ b' : _ | RBa ]) :
@@ -232,8 +232,8 @@ Qed.
 
 Lemma pairFstRed' {Γ A A' B B' a a' b b' l}
   (RA : [Γ ||-<l> A ≅ A' @ set])
-  (RB : [Γ ,, A ||-<l> B ≅ B' @ set])
-  (WtB' : [Γ ,, A' |- B' @ set])
+  (RB : [Γ ,, A @ set ||-<l> B ≅ B' @ set])
+  (WtB' : [Γ ,, A' @ set |- B' @ set])
   (RBa : [Γ ||-<l> B[a..] ≅ B'[a'..] @ set ])
   (Ra : [Γ ||-<l> a ≅ a' : A | RA])
   (Rb : [Γ ||-<l> b ≅ b' : _ | RBa ]) :
@@ -248,8 +248,8 @@ Qed.
 
 Lemma pairSndRed {Γ A A' B B' a a' b b' l}
   (RA : [Γ ||-<l> A ≅ A' @ set])
-  (RB : [Γ ,, A ||-<l> B ≅ B' @ set])
-  (WtB' : [Γ ,, A' |- B' @ set])
+  (RB : [Γ ,, A @ set ||-<l> B ≅ B' @ set])
+  (WtB' : [Γ ,, A' @ set |- B' @ set])
   (RBa : [Γ ||-<l> B[a..] ≅ B'[a'..] @ set ])
   (RBfst : [Γ ||-<l> B[(tFst (tPair A B a b))..] ≅ B'[(tFst (tPair A' B' a' b'))..] @ set])
   (RBfsta : [Γ ||-<l> B[a..] ≅ B[(tFst (tPair A B a b))..] @ set])

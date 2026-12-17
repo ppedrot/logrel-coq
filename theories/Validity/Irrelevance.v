@@ -20,14 +20,12 @@ Proof.
   revert veqsubst' vr'.  pattern Γ, Γ', veqsubst, vr.
   apply VR_rect; clear Γ Γ' veqsubst vr.
   - intros ? h; inversion h; intros; split; intros; constructor.
-  - intros ????? s ?? VA ih ? h; inversion h as [|????? s' ? VΓad' VA' ]; subst.
+  - intros ????? s ?? VA ih ? h; inversion h as [|??????? VΓad' VA' ]; subst.
     specialize (ih _ VΓad').
     intros Δ σ σ' wfΔ wfΔ'; split; intros [tl hd].
     + destruct (ih _ (↑ >> σ) (↑ >> σ') wfΔ wfΔ') as [ihl _]; pose proof (tl' := ihl tl).
-      destruct (LR_sort_unique (validTyExt VA _ tl) (validTyExt VA' _ tl')).
       exists tl'; now eapply irrLR.
     + destruct (ih _ (↑ >> σ) (↑ >> σ') wfΔ wfΔ') as [_ ihr]; pose proof (tl' := ihr tl).
-      destruct (LR_sort_unique (validTyExt VA _ tl') (validTyExt VA' _ tl)).
       exists tl'; now eapply irrLR.
 Qed.
 
@@ -60,10 +58,9 @@ Proof.
   revert VΓ'; induction Γ, Γ', VΓ using validity_rect; intros VΓ'.
   - rewrite (invValidityEmpty VΓ'). constructor.
   - pose proof (x := invValiditySnoc VΓ').
-    destruct x as [lA' [s' [VΓ'' [VA' ->]]]].
+    destruct x as [lA' [VΓ'' [VA' ->]]].
     intros ????? [tleq hdeq].
     pose (tleq' := IHVΓ VΓ'' _ _ _ wfΔ wfΔ' tleq).
-    destruct (LR_sort_unique (symmetry (validTyExt VA _ tleq)) (validTyExt VA' _ tleq')).
     exists tleq'; now eapply symLR, irrLR.
 Qed.
 
@@ -90,9 +87,8 @@ Lemma convSubst {Γ Γ' Γ''}
 Proof.
   revert Γ' VΓ; indValid VΓ'.
   - constructor.
-  - intros ????? s ? VA ih ? VΓ0 *; pose proof (invValidity VΓ0) as (?&s'&?&?&?&VA'&e&h); subst; cbn in h; subst.
+  - intros ????? s ? VA ih ? VΓ0 *; pose proof (invValidity VΓ0) as (?&?&?&?&VA'&e&h); subst; cbn in h; subst.
     intros [tl hd]; pose proof (tl' := ih _ _ _ _ _ _ tl).
-    destruct (LR_sort_unique (validTyExt VA _ tl') (validTyExt VA' _ tl)).
     exists tl'; now eapply irrLREqCum.
 Qed.
 
@@ -110,17 +106,6 @@ Lemma convValidTy {Γ Γ' Γ''}
   (VΓ : [||-v Γ ≅ Γ']) (VΓ' : [||-v Γ ≅ Γ'']) {l s A B} :
   [_ ||-v<l> A ≅ B @ s | VΓ] -> [_ ||-v<l> A ≅ B @ s | VΓ'].
 Proof. intros VA; constructor; intros; eapply validTyExt; tea; now eapply convSubst. Qed.
-
-(** A type valid at two sorts can be transported from one to the other, since its sort is unique. *)
-Lemma convValidTySort {Γ Γ' Γ''}
-  (VΓ : [||-v Γ ≅ Γ']) (VΓ' : [||-v Γ ≅ Γ'']) {l l' s s' A B B'} :
-  [_ ||-v<l> A ≅ B @ s | VΓ] -> [_ ||-v<l'> A ≅ B' @ s' | VΓ'] -> [_ ||-v<l'> A ≅ B' @ s | VΓ'].
-Proof.
-  intros VA VA'; constructor; intros.
-  pose proof (Vσ := convSubst VΓ' VΓ wfΔ vσσ').
-  destruct (LR_sort_unique (validTyExt VA' _ vσσ') (validTyExt VA _ Vσ)).
-  now eapply validTyExt.
-Qed.
 
 Lemma convValidTy' {Γ Γ' Γ''}
   (VΓ : [||-v Γ ≅ Γ']) (VΓ' : [||-v Γ'' ≅ Γ']) {l s A B} :
@@ -142,12 +127,10 @@ Proof.
   revert  Γ' VΓ VΓ'; indValid VΓ''.
   - constructor.
   - intros ????? s VΓ VA ih ? VΓ0'.
-    pose proof (invValidity VΓ0') as (?&s'&?&?&?&VA'&e&?); subst; cbn in *.
-    intros VΓ'; pose proof (invValiditySnoc VΓ') as (?&s''&?&VA''&?); subst.
+    pose proof (invValidity VΓ0') as (?&?&?&?&VA'&e&?); subst; cbn in *.
+    intros VΓ'; pose proof (invValiditySnoc VΓ') as (?&?&VA''&?); subst.
     intros ???? wfΔ [tl hd] [tl' hd'].
     pose (tl'' := ih _ _ _ _ _ _ _ _ tl tl').
-    destruct (LR_sort_unique (validTyExt VA _ tl'') (validTyExt VA' _ tl)).
-    destruct (LR_sort_unique (symmetry (validTyExt VA' _ tl)) (validTyExt VA'' _ tl')).
     exists tl''; etransitivity; [now eapply irrLR|].
     eapply irrLRCum; tea; symmetry; now eapply validTyExt.
 Qed.
@@ -196,8 +179,7 @@ Proof.
   intros VΓ; revert Γ''; indValid VΓ.
   - easy.
   - intros ????? s ? VA ih ? VΓ0.
-    pose proof (invValidity VΓ0) as (?&s'&?&?&VΓ'&VA'&e&?); subst; cbn in *; subst.
-    pose proof (convValidTySort _ VΓ' (symValidTy (symValid VΓ) VA) VA').
+    pose proof (invValidity VΓ0) as (?&?&?&VΓ'&VA'&e&?); subst; cbn in *; subst.
     eapply (validSnoc (ih _ VΓ')), transValidTy; tea.
 Qed.
 
@@ -267,10 +249,30 @@ Proof. eapply symValidTy. Qed.
 (* Still useful ?*)
 Lemma irrelevanceLift {l s s' A F G Γ} (VΓ : [||-v Γ])
   (VFG : [Γ ||-v<l> F ≅ G @ s' | VΓ]) :
-  [Γ ,, F ||-v<l> A @ s | validSnoc VΓ VFG] ->
-  [Γ ,, G ||-v<l> A @ s | validSnoc VΓ (symmetry VFG)].
+  [Γ ,, F @ s' ||-v<l> A @ s | validSnoc VΓ VFG] ->
+  [Γ ,, G @ s' ||-v<l> A @ s | validSnoc VΓ (symmetry VFG)].
 Proof.
   intros; eapply irrValidTy; tea; now eapply validSnoc.
+Qed.
+
+(** Validity of terms does not depend on the sort at which their type is valid. *)
+Lemma irrValidTmSort {Γ0 Γ0' Γ1 Γ1' l l0 l1 s s0 s1 A0 A0' A1 A1' t u}
+  {VΓ0 : [||-v Γ0 ≅ Γ0']}
+  {VΓ1 : [||-v Γ1 ≅ Γ1']}
+  (VΓ01 : [||-v Γ0 ≅ Γ1])
+  (VA0 : [_ ||-v<l0> A0 ≅ A0' @ s0 | VΓ0])
+  (VA1 : [_ ||-v<l1> A1 ≅ A1' @ s1 | VΓ1]) :
+  [_ ||-v<l> A0 ≅ A1 @ s | VΓ01] ->
+  [_ ||-v<l0> t ≅ u : _ | _ | VA0] ->
+  [_ ||-v<l1> t ≅ u :  _ | _ | VA1].
+Proof.
+  intros VA Vt; constructor; intros.
+  assert [VΓ0 | _ ||-v σ ≅ σ' : _ | wfΔ]
+  by (eapply irrSubst; tea; now symmetry).
+  eapply irrLRSortConv.
+  2: now unshelve now eapply validTmExt.
+  eapply validTyExt; tea.
+  now eapply lrefl, convSubst.
 Qed.
 
 Lemma irrValidTm {Γ0 Γ0' Γ1 Γ1' l l0 l1 s A0 A0' A1 A1' t u}
@@ -282,15 +284,7 @@ Lemma irrValidTm {Γ0 Γ0' Γ1 Γ1' l l0 l1 s A0 A0' A1 A1' t u}
   [_ ||-v<l> A0 ≅ A1 @ s | VΓ01] ->
   [_ ||-v<l0> t ≅ u : _ | _ | VA0] ->
   [_ ||-v<l1> t ≅ u :  _ | _ | VA1].
-Proof.
-  intros VA Vt; constructor; intros.
-  assert [VΓ0 | _ ||-v σ ≅ σ' : _ | wfΔ]
-  by (eapply irrSubst; tea; now symmetry).
-  eapply irrLRCum.
-  2: now unshelve now eapply validTmExt.
-  eapply validTyExt; tea.
-  now eapply lrefl, convSubst.
-Qed.
+Proof. apply irrValidTmSort. Qed.
 
 Lemma irrValidTmRfl {Γ Γ' l s A A' B B' t u}
   {VΓ VΓ' : [||-v Γ ≅ Γ']}

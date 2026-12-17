@@ -25,7 +25,7 @@ Section PiValidity.
   Lemma validΠcod {Γ Γ' F F' G G' l}
     {VΓ : [||-v Γ ≅ Γ']}
     (VΠ : [Γ ||-v<l> tProd F G ≅ tProd F' G' @ set | VΓ]) :
-    [Γ,, F ||-v<l> G ≅ G' @ set | validSnoc VΓ (validΠdom VΠ)].
+    [Γ,, F @ set ||-v<l> G ≅ G' @ set | validSnoc VΓ (validΠdom VΠ)].
   Proof.
     constructor; intros ? wfΔ ?? [Vσ hd].
     pose proof (RΠ := validTyExt VΠ wfΔ Vσ).
@@ -43,7 +43,7 @@ Section PiValidity.
 
   Definition PiValid {l Γ Γ' F F' G G'} (VΓ : [||-v Γ ≅ Γ'])
     (VF : [Γ ||-v< l > F ≅ F' @ set | VΓ ])
-    (VG : [Γ ,, F ||-v< l > G ≅ G' @ set | validSnoc VΓ VF]) :
+    (VG : [Γ ,, F @ set ||-v< l > G ≅ G' @ set | validSnoc VΓ VF]) :
     [Γ ||-v< l > tProd F G ≅ tProd F' G' @ set | VΓ].
   Proof.
     constructor; intros; rewrite 2!subst_prod.
@@ -56,9 +56,9 @@ Section PiValidity.
     (VF : [ Γ ||-v< one > F ≅ F' @ set | VΓ ])
     (VΓF := validSnoc VΓ VF)
     (VU : [ Γ ||-v< one > U @ set | VΓ ])
-    (VU' : [ Γ ,, F ||-v< one > U @ set | VΓF ])
+    (VU' : [ Γ ,, F @ set ||-v< one > U @ set | VΓF ])
     (VFU : [ Γ ||-v< one > F ≅ F' : U | VΓ | VU ])
-    (VGU : [ Γ ,, F ||-v< one > G ≅ G' : U | VΓF | VU' ]) :
+    (VGU : [ Γ ,, F @ set ||-v< one > G ≅ G' : U | VΓF | VU' ]) :
     [ Γ ||-v< one > tProd F G ≅ tProd F' G' : U | VΓ | UValid VΓ ].
   Proof.
     constructor; intros ? wfΔ0 ?? Vσ.

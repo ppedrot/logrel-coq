@@ -34,6 +34,7 @@ Notation "↑" := (shift) : asubst_scope.
 #[global] Open Scope asubst_scope.
 
 Notation U := (tSort set).
+Notation PROP := (tSort prop).
 Notation "'eta_expand' f" := (tApp f⟨↑⟩ (tRel 0)) (at level 40, only parsing).
 
 #[global] Instance Ren1_subst {Y Z : Type} `{Ren1 (nat -> nat) Y Z} :

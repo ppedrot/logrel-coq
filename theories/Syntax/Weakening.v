@@ -85,10 +85,10 @@ using indexed weakenings. *)
 
 Inductive well_weakening : weakening -> context -> context -> Type :=
   | well_empty : well_weakening _wk_empty ε ε
-  | well_step {Γ Δ : context} (A : term) (ρ : weakening) :
-    well_weakening ρ Γ Δ -> well_weakening (_wk_step ρ) (Γ,, A) Δ
-  | well_up {Γ Δ : context} (A : term) (ρ : weakening) :
-    well_weakening ρ Γ Δ -> well_weakening (_wk_up ρ) (Γ,, A⟨ρ⟩) (Δ,, A).
+  | well_step {Γ Δ : context} (s : sort) (A : term) (ρ : weakening) :
+    well_weakening ρ Γ Δ -> well_weakening (_wk_step ρ) (Γ,, A @ s) Δ
+  | well_up {Γ Δ : context} (s : sort) (A : term) (ρ : weakening) :
+    well_weakening ρ Γ Δ -> well_weakening (_wk_up ρ) (Γ,, A⟨ρ⟩ @ s) (Δ,, A @ s).
 
 Derive Signature for well_weakening.
 
@@ -99,14 +99,15 @@ induction w1.
 + now depelim w2; now f_equal.
 + depelim w2.
   replace e' with (@eq_refl _ (A⟨ρ⟩)) in H by apply eqdec_uip, term_EqDec.
+  replace e with (@eq_refl _ s) in H by apply eqdec_uip, sort_EqDec.
   cbn in H; rewrite H; now f_equal.
 Qed.
 
 Lemma well_wk_id (Γ : context) : well_weakening (_wk_id Γ) Γ Γ.
 Proof.
-  induction Γ as [|d].
+  induction Γ as [|[A s]].
   1: econstructor.
-  replace d with (d⟨wk_to_ren (_wk_id Γ)⟩) at 2.
+  replace A with (A⟨wk_to_ren (_wk_id Γ)⟩) at 2.
   1: now econstructor.
   cbn.
   f_equal.
@@ -118,11 +119,11 @@ Lemma well_wk_compose {ρ ρ' : weakening} {Δ Δ' Δ'' : context} :
   well_weakening ρ Δ Δ' -> well_weakening ρ' Δ' Δ'' -> well_weakening (wk_compose ρ ρ') Δ Δ''.
 Proof.
   intros H H'.
-  induction H as [| | ? ? ? ν] in ρ', Δ'', H' |- *.
+  induction H as [| | ? ? ? ? ν] in ρ', Δ'', H' |- *.
   all: cbn.
   - eassumption.
   - econstructor. auto.
-  - inversion H' as [| | ? ? A' ν']; subst ; clear H'.
+  - inversion H' as [| | ? ? ? A' ν']; subst ; clear H'.
     1: now econstructor ; auto.
     asimpl ; refold.
     erewrite extRen_term ; refold.
@@ -170,11 +171,11 @@ Smpl Add 10 change_well_wk : refold.
 
 Definition wk_empty : (ε ≤ ε) := {| wk := _wk_empty ; well_wk := well_empty |}.
 
-Definition wk_step {Γ Δ} A (ρ : Γ ≤ Δ) : (Γ,,A) ≤ Δ :=
-  {| wk := _wk_step ρ ; well_wk := well_step A ρ ρ |}.
+Definition wk_step {Γ Δ} s A (ρ : Γ ≤ Δ) : (Γ,, A @ s) ≤ Δ :=
+  {| wk := _wk_step ρ ; well_wk := well_step s A ρ ρ |}.
 
-Definition wk_up {Γ Δ} A (ρ : Γ ≤ Δ) : (Γ,,  A⟨ρ⟩) ≤ (Δ ,, A) :=
-  {| wk := _wk_up ρ ; well_wk := well_up A ρ ρ |}.
+Definition wk_up {Γ Δ} s A (ρ : Γ ≤ Δ) : (Γ,, A⟨ρ⟩ @ s) ≤ (Δ ,, A @ s) :=
+  {| wk := _wk_up ρ ; well_wk := well_up s A ρ ρ |}.
 
 Definition wk_id {Γ} : Γ ≤ Γ :=
   {| wk := _wk_id Γ ; well_wk := well_wk_id Γ |}.
@@ -185,7 +186,7 @@ Notation "ρ ∘w ρ'" := (wk_well_wk_compose ρ ρ').
 
 (** ** The ubiquitous operation of adding one variable at the end of a context *)
 
-Definition wk1 {Γ} A : Γ,, A ≤ Γ := wk_step A (wk_id (Γ := Γ)).
+Definition wk1 {Γ} s A : Γ,, A @ s ≤ Γ := wk_step s A (wk_id (Γ := Γ)).
 
 Lemma well_length {Γ Δ : context} (ρ : Γ ≤ Δ) : #|Δ| <= #|Γ|.
 Proof.
@@ -211,14 +212,14 @@ Proof.
     reflexivity.
 Qed.
 
-Lemma wk1_ren {Γ A} : @wk1 Γ A =1 ↑.
+Lemma wk1_ren {Γ s A} : @wk1 Γ s A =1 ↑.
 Proof.
   intros ? ; cbv -[wk_to_ren _wk_id]. cbn.
   now rewrite wk_to_ren_id.
 Qed.
 
-Lemma wk_up_ren {Γ Δ A} (ρ : Δ ≤ Γ) :
-  wk_up A ρ =1 upRen_term_term ρ.
+Lemma wk_up_ren {Γ Δ s A} (ρ : Δ ≤ Γ) :
+  wk_up s A ρ =1 upRen_term_term ρ.
 Proof.
   intros; cbn; now asimpl.
 Qed.
@@ -307,9 +308,9 @@ Ltac bsimpl := check_no_evars;
 
 (** ** Weakenings play well with context access *)
 
-Lemma in_ctx_wk (Γ Δ : context) n decl (ρ : Δ ≤ Γ) :
-in_ctx Γ n decl ->
-in_ctx Δ (ρ n) (decl⟨ρ⟩).
+Lemma in_ctx_wk (Γ Δ : context) n decl s (ρ : Δ ≤ Γ) :
+in_ctx Γ n decl s ->
+in_ctx Δ (ρ n) (decl⟨ρ⟩) s.
 Proof.
 intros Hdecl.
 destruct ρ as [ρ wfρ] ; cbn in *.
@@ -323,13 +324,13 @@ induction wfρ in n, decl, Hdecl |- *.
     replace (A⟨↑⟩⟨_⟩) with (A⟨ρ⟩⟨↑⟩) by now asimpl.
     now constructor.
   + inversion Hdecl ; subst ; cbn in * ; refold.
-    replace (d⟨_⟩⟨_⟩) with (d⟨ρ⟩⟨↑⟩) by now asimpl.
+    replace (A0⟨_⟩⟨_⟩) with (A0⟨ρ⟩⟨↑⟩) by now asimpl.
     now econstructor.
 Qed.
 
-Lemma in_ctx_str (Γ Δ : context) n decl (ρ : Δ ≤ Γ) :
-in_ctx Δ (ρ n) decl ->
-∑ decl', decl = decl'⟨ρ⟩ × in_ctx Γ n decl'.
+Lemma in_ctx_str (Γ Δ : context) n decl s (ρ : Δ ≤ Γ) :
+in_ctx Δ (ρ n) decl s ->
+∑ decl', decl = decl'⟨ρ⟩ × in_ctx Γ n decl' s.
 Proof.
 intros Hdecl.
 destruct ρ as [ρ wfρ] ; cbn in *.
@@ -358,14 +359,14 @@ Qed.
 Lemma upren_subst_rel0 t : t[(tRel 0)]⇑ = t.
 Proof. now bsimpl. Qed.
 
-Lemma subst_ren_wk_up {Γ Δ P A n} (ρ : Γ ≤ Δ): P[n..]⟨ρ⟩ = P⟨wk_up A ρ⟩[n⟨ρ⟩..].
+Lemma subst_ren_wk_up {Γ Δ P s A n} (ρ : Γ ≤ Δ): P[n..]⟨ρ⟩ = P⟨wk_up s A ρ⟩[n⟨ρ⟩..].
 Proof. now bsimpl. Qed.
 
-Lemma subst1_ren_wk_up {Γ Δ P A n} (ρ : Γ ≤ Δ) : P[n .: ρ >> tRel] = P⟨wk_up A ρ⟩[n..].
+Lemma subst1_ren_wk_up {Γ Δ P s A n} (ρ : Γ ≤ Δ) : P[n .: ρ >> tRel] = P⟨wk_up s A ρ⟩[n..].
 Proof. now bsimpl. Qed.
 
-Lemma subst_ren_wk_up2 {Γ Δ P A B a b} (ρ : Γ ≤ Δ):
-  P[a .: b..]⟨ρ⟩ = P⟨wk_up A (wk_up B ρ)⟩[a⟨ρ⟩ .: b⟨ρ⟩..].
+Lemma subst_ren_wk_up2 {Γ Δ P s s' A B a b} (ρ : Γ ≤ Δ):
+  P[a .: b..]⟨ρ⟩ = P⟨wk_up s A (wk_up s' B ρ)⟩[a⟨ρ⟩ .: b⟨ρ⟩..].
 Proof. now bsimpl. Qed.
 
 Lemma subst_ren_subst_mixed {Γ Δ P n} (ρ : Γ ≤ Δ): P[n..]⟨ρ⟩ = P[n⟨ρ⟩ .: ρ >> tRel].
@@ -375,8 +376,8 @@ Lemma subst_ren_subst_mixed2 {Γ Δ P a b} (ρ : Γ ≤ Δ): P[a .: b..]⟨ρ⟩
 Proof. now bsimpl. Qed.
 
 
-Lemma wk_up_ren_subst {Γ Δ Ξ P A n}  (ρ : Γ ≤ Δ) (ρ' : Δ ≤ Ξ) :
-  P[n .: ρ ∘w ρ' >> tRel] = P⟨wk_up A ρ'⟩[n .: ρ >> tRel].
+Lemma wk_up_ren_subst {Γ Δ Ξ P s A n}  (ρ : Γ ≤ Δ) (ρ' : Δ ≤ Ξ) :
+  P[n .: ρ ∘w ρ' >> tRel] = P⟨wk_up s A ρ'⟩[n .: ρ >> tRel].
 Proof. now bsimpl. Qed.
 
 Lemma shift_subst_scons {B a Γ Δ} (ρ : Δ ≤ Γ) : B⟨↑⟩[a .: ρ >> tRel] = B⟨ρ⟩.
@@ -395,34 +396,34 @@ Proof. now bsimpl. Qed.
 Lemma wk_id_ren_on Γ (H : term) : H⟨@wk_id Γ⟩ = H.
 Proof. now bsimpl. Qed.
 
-Lemma wk1_ren_on Γ F (H : term) : H⟨@wk1 Γ F⟩ = H⟨↑⟩.
+Lemma wk1_ren_on Γ s F (H : term) : H⟨@wk1 Γ s F⟩ = H⟨↑⟩.
 Proof. now bsimpl. Qed.
 
-Lemma wk_up_ren_on Γ Δ (ρ : Γ ≤ Δ) F (H : term) : H⟨wk_up F ρ⟩ = H⟨upRen_term_term ρ⟩.
+Lemma wk_up_ren_on Γ Δ (ρ : Γ ≤ Δ) s F (H : term) : H⟨wk_up s F ρ⟩ = H⟨upRen_term_term ρ⟩.
 Proof. now bsimpl. Qed.
 
-Lemma wk_up_wk1_ren_on Γ F G (H : term) : H⟨wk_up F (@wk1 Γ G)⟩ = H⟨upRen_term_term ↑⟩.
+Lemma wk_up_wk1_ren_on Γ s F s' G (H : term) : H⟨wk_up s F (@wk1 Γ s' G)⟩ = H⟨upRen_term_term ↑⟩.
 Proof. now bsimpl. Qed.
 
 Lemma wk_arr {A B Γ Δ} (ρ : Δ ≤ Γ) : arr A⟨ρ⟩ B⟨ρ⟩ = (arr A B)⟨ρ⟩.
 Proof. now bsimpl. Qed.
 
-Lemma wk_elimSuccHypTy {P Γ Δ} A (ρ : Δ ≤ Γ) :
-  elimSuccHypTy P⟨wk_up A ρ⟩ = (elimSuccHypTy P)⟨ρ⟩.
+Lemma wk_elimSuccHypTy {P Γ Δ} s A (ρ : Δ ≤ Γ) :
+  elimSuccHypTy P⟨wk_up s A ρ⟩ = (elimSuccHypTy P)⟨ρ⟩.
 Proof.
   unfold elimSuccHypTy; cbn; f_equal; now bsimpl.
 Qed.
 
-Lemma wk_prod {A B Γ Δ} (ρ : Δ ≤ Γ) : tProd A⟨ρ⟩ B⟨wk_up A ρ⟩ = (tProd A B)⟨ρ⟩.
+Lemma wk_prod {A B Γ Δ} (ρ : Δ ≤ Γ) : tProd A⟨ρ⟩ B⟨wk_up set A ρ⟩ = (tProd A B)⟨ρ⟩.
 Proof. now bsimpl. Qed.
 
-Lemma wk_lam {A t Γ Δ} (ρ : Δ ≤ Γ) : tLambda A⟨ρ⟩ t⟨wk_up A ρ⟩ = (tLambda A t)⟨ρ⟩.
+Lemma wk_lam {A t Γ Δ} (ρ : Δ ≤ Γ) : tLambda A⟨ρ⟩ t⟨wk_up set A ρ⟩ = (tLambda A t)⟨ρ⟩.
 Proof. now bsimpl. Qed.
 
-Lemma wk_sig {A B Γ Δ} (ρ : Δ ≤ Γ) : tSig A⟨ρ⟩ B⟨wk_up A ρ⟩ = (tSig A B)⟨ρ⟩.
+Lemma wk_sig {A B Γ Δ} (ρ : Δ ≤ Γ) : tSig A⟨ρ⟩ B⟨wk_up set A ρ⟩ = (tSig A B)⟨ρ⟩.
 Proof. now bsimpl. Qed.
 
-Lemma wk_pair {A B a b Γ Δ} (ρ : Δ ≤ Γ) : tPair A⟨ρ⟩ B⟨wk_up A ρ⟩ a⟨ρ⟩ b⟨ρ⟩ = (tPair A B a b)⟨ρ⟩.
+Lemma wk_pair {A B a b Γ Δ} (ρ : Δ ≤ Γ) : tPair A⟨ρ⟩ B⟨wk_up set A ρ⟩ a⟨ρ⟩ b⟨ρ⟩ = (tPair A B a b)⟨ρ⟩.
 Proof. now bsimpl. Qed.
 
 Lemma wk_fst {p Γ Δ} (ρ : Δ ≤ Γ) : tFst p⟨ρ⟩ = (tFst p)⟨ρ⟩.
@@ -441,15 +442,15 @@ Lemma wk_refl {A x Γ Δ} (ρ : Δ ≤ Γ) : tRefl A⟨ρ⟩ x⟨ρ⟩ = (tRefl 
 Proof. now cbn. Qed.
 
 
-Lemma wk_step_wk1 {A t Γ Δ} (ρ : Δ ≤ Γ) :  t⟨ρ⟩⟨@wk1 Δ A⟩ = t⟨wk_step A ρ⟩.
+Lemma wk_step_wk1 {s A t Γ Δ} (ρ : Δ ≤ Γ) :  t⟨ρ⟩⟨@wk1 Δ s A⟩ = t⟨wk_step s A ρ⟩.
 Proof. now bsimpl. Qed.
 
-Lemma wk_up_wk1 {A t Γ Δ} (ρ : Δ ≤ Γ) :  t⟨ρ⟩⟨@wk1 Δ A⟨ρ⟩⟩ = t⟨@wk1 Γ A⟩⟨wk_up A ρ⟩.
+Lemma wk_up_wk1 {s A t Γ Δ} (ρ : Δ ≤ Γ) :  t⟨ρ⟩⟨@wk1 Δ s A⟨ρ⟩⟩ = t⟨@wk1 Γ s A⟩⟨wk_up s A ρ⟩.
 Proof. now bsimpl. Qed.
 
 
 Lemma wk_idElim {A x P hr y e Δ Γ} (ρ : Δ ≤ Γ) :
-  tIdElim A⟨ρ⟩ x⟨ρ⟩ P⟨wk_up (tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0)) (wk_up A ρ)⟩ hr⟨ρ⟩ y⟨ρ⟩ e⟨ρ⟩ = (tIdElim A x P hr y e)⟨ρ⟩.
+  tIdElim A⟨ρ⟩ x⟨ρ⟩ P⟨wk_up set (tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0)) (wk_up set A ρ)⟩ hr⟨ρ⟩ y⟨ρ⟩ e⟨ρ⟩ = (tIdElim A x P hr y e)⟨ρ⟩.
 Proof.  now cbn. Qed.
 
 Lemma wk_comp_lunit {Γ Δ} (ρ : Δ ≤ Γ) : wk_id ∘w ρ =1 ρ.
@@ -462,7 +463,7 @@ Lemma wk_comp_assoc {Γ Δ Ξ ζ} (ρ : Δ ≤ Γ) (ρ' : Ξ ≤ Δ) (ρ'' : ζ 
   (ρ'' ∘w ρ') ∘w ρ =1 ρ'' ∘w (ρ' ∘w ρ).
 Proof. now bsimpl. Qed.
 
-Lemma wk1_irr {Γ Γ' A A' t} : t⟨@wk1 Γ A⟩ = t⟨@wk1 Γ' A'⟩.
+Lemma wk1_irr {Γ Γ' s s' A A' t} : t⟨@wk1 Γ s A⟩ = t⟨@wk1 Γ' s' A'⟩.
 Proof. intros; now rewrite 2!wk1_ren_on. Qed.
 
 Lemma wk0_inj (ρ : weakening) : ren_inj ρ.
@@ -478,17 +479,17 @@ Proof.
 apply wk0_inj.
 Qed.
 
-Lemma var0_wk1_id {Γ A t} : t[tRel 0 .: @wk1 Γ A >> tRel] = t.
+Lemma var0_wk1_id {Γ s A t} : t[tRel 0 .: @wk1 Γ s A >> tRel] = t.
 Proof. now bsimpl. Qed.
 
 Lemma eq_subst_scons {Γ} a B : B[a..] = B[a⟨@wk_id Γ⟩ .: @wk_id Γ >> tRel].
 Proof. now bsimpl. Qed.
 
-Lemma wk1_subst A Γ F σ : (A ⟨@wk1 Γ F⟩)[σ] = A[↑ >> σ].
+Lemma wk1_subst A Γ s F σ : (A ⟨@wk1 Γ s F⟩)[σ] = A[↑ >> σ].
 Proof. asimpl; now rewrite wk1_ren. Qed.
 
 Lemma ren_subst  {Γ Δ} A (ρ : Γ ≤ Δ) σ : A⟨ρ⟩[σ] = A[ ρ >> σ].
 Proof. now asimpl. Qed.
 
-Lemma liftSubstComm Γ F G t σ : G[t]⇑[σ] = G[t[σ] .: @wk1 Γ F >> σ].
+Lemma liftSubstComm Γ s F G t σ : G[t]⇑[σ] = G[t[σ] .: @wk1 Γ s F >> σ].
 Proof. now bsimpl. Qed.

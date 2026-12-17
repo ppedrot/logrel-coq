@@ -356,12 +356,9 @@ Instance URedTmEqWhRedRel  `{GenericTypingProperties} {Γ l A B} (UA : [Γ ||-U<
      whredtmR := fun t u Rtu => URedTm.whredR Rtu ; |}.
 Next Obligation. now destruct h. Qed.
 
-
-
-
-
-
-
-
-
-
+#[program]
+Instance PROPRedTmEqWhRedRel  `{GenericTypingProperties} {Γ l A B} (PA : [Γ ||-PROP<l> A ≅ B])
+  : WhRedTmRel Γ PROP (PROPRedTmEq (LogRelRec l) Γ _ _ PA) :=
+  {| whredtmL := fun t u Rtu => PROPRedTm.whredL Rtu ;
+     whredtmR := fun t u Rtu => PROPRedTm.whredR Rtu ; |}.
+Next Obligation. now destruct h. Qed.

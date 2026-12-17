@@ -23,7 +23,7 @@ Qed.
 Lemma validΣcod {Γ Γ' F F' G G' l}
   {VΓ : [||-v Γ ≅ Γ']}
   (VΣ : [Γ ||-v<l> tSig F G ≅ tSig F' G' @ set | VΓ]) :
-  [Γ,, F ||-v<l> G ≅ G' @ set | validSnoc VΓ (validΣdom VΣ)].
+  [Γ,, F @ set ||-v<l> G ≅ G' @ set | validSnoc VΓ (validΣdom VΣ)].
 Proof.
   constructor; intros ? wfΔ ?? [Vσ hd].
   pose proof (RΠ := validTyExt VΣ wfΔ Vσ).
@@ -42,7 +42,7 @@ Proof. eapply substS ; tea; eapply validΣcod. Qed.
 Lemma SigRed {Γ Γ' F G F' G' l}
   (VΓ : [||-v Γ ≅ Γ'])
   (VF : [ Γ ||-v< l > F ≅ F' @ set | VΓ ])
-  (VG : [ Γ ,, F ||-v< l > G ≅ G' @ set | validSnoc VΓ VF ])
+  (VG : [ Γ ,, F @ set ||-v< l > G ≅ G' @ set | validSnoc VΓ VF ])
   {Δ σ σ'} (wfΔ : [ |-[ ta ] Δ]) (Vσ : [VΓ | Δ ||-v σ ≅ σ' : _ | wfΔ])
   : [ Δ ||-< l > (tSig F G)[σ] ≅ (tSig F' G')[σ'] @ set ].
 Proof.
@@ -52,7 +52,7 @@ Qed.
 Lemma SigValid {Γ Γ' F G F' G' l}
   (VΓ : [||-v Γ ≅ Γ'])
   (VF : [ Γ ||-v< l > F ≅ F' @ set | VΓ ])
-  (VG : [ Γ ,, F ||-v< l > G ≅ G' @ set | validSnoc VΓ VF ])
+  (VG : [ Γ ,, F @ set ||-v< l > G ≅ G' @ set | validSnoc VΓ VF ])
   : [Γ ||-v< l > tSig F G ≅ tSig F' G' @ set | VΓ].
 Proof. constructor; intros; now eapply SigRed. Qed.
 End SigmaCongRed.
@@ -64,9 +64,9 @@ Section SigTmValidity.
   Section Lemmas.
   Context {Γ Γ' F  F' G  G'} {VΓ : [||-v Γ ≅ Γ']}
     {VF : [ Γ ||-v< one > F ≅ F' @ set | VΓ ]}
-    (VU : [ Γ ,, F ||-v< one > U @ set | validSnoc VΓ VF ])
+    (VU : [ Γ ,, F @ set ||-v< one > U @ set | validSnoc VΓ VF ])
     (VFeqU : [ Γ ||-v< one > F ≅ F' : U | VΓ | UValid VΓ ])
-    (VGeqU : [ Γ ,, F ||-v< one > G ≅ G' : U | validSnoc VΓ VF | VU ]).
+    (VGeqU : [ Γ ,, F @ set ||-v< one > G ≅ G' : U | validSnoc VΓ VF | VU ]).
 
 
   Lemma sigTmEq {Δ σ σ'} (tΔ : [ |-[ ta ] Δ])
@@ -91,9 +91,9 @@ Section SigTmValidity.
 
   Context {Γ Γ' F  F' G  G'} {VΓ : [||-v Γ ≅ Γ']}
     {VF : [ Γ ||-v< one > F ≅ F' @ set | VΓ ]}
-    {VU : [ Γ ,, F ||-v< one > U @ set | validSnoc VΓ VF ]}
+    {VU : [ Γ ,, F @ set ||-v< one > U @ set | validSnoc VΓ VF ]}
     (VFU : [ Γ ||-v< one > F ≅ F' : U | VΓ | UValid VΓ ])
-    (VGU : [ Γ ,, F ||-v< one > G ≅ G' : U | validSnoc VΓ VF | VU ]).
+    (VGU : [ Γ ,, F @ set ||-v< one > G ≅ G' : U | validSnoc VΓ VF | VU ]).
 
   Lemma SigRedU {Δ σ σ'} (tΔ : [ |-[ ta ] Δ]) (Vσ : [VΓ | Δ ||-v σ ≅ σ' : _ | tΔ])
     : [ Δ ||-< one > (tSig F G)[σ] ≅ (tSig F' G')[σ'] : U | validTyExt (UValid VΓ) tΔ Vσ ].
@@ -120,7 +120,7 @@ Section ProjRed.
 
   Context {l Γ Γ' F F' G G' } (VΓ : [||-v Γ ≅ Γ'])
     (VF : [Γ ||-v< l > F ≅ F' @ set | VΓ ])
-    (VG : [Γ ,, F ||-v< l > G ≅ G' @ set | validSnoc VΓ VF])
+    (VG : [Γ ,, F @ set ||-v< l > G ≅ G' @ set | validSnoc VΓ VF])
     (VΣ := SigValid VΓ VF VG).
 
   Lemma fstValid {p p'} (Vp : [Γ ||-v<l> p ≅ p' : _ | VΓ | VΣ]):
@@ -166,7 +166,7 @@ Section PairRed.
   Lemma pairFstValid {Γ Γ' A B a b l}
     (VΓ : [||-v Γ ≅ Γ'])
     (VA : [ Γ ||-v<l> A @ set | VΓ ])
-    (VB : [ Γ ,, A ||-v<l> B @ set | validSnoc VΓ VA])
+    (VB : [ Γ ,, A @ set ||-v<l> B @ set | validSnoc VΓ VA])
     (VΣ := SigValid VΓ VA VB)
     (Va : [Γ ||-v<l> a : A | VΓ | VA])
     (VBa := substS VB Va)
@@ -183,7 +183,7 @@ Section PairRed.
   Lemma pairSndValid {Γ Γ' A B a b l}
     (VΓ : [||-v Γ ≅ Γ'])
     (VA : [ Γ ||-v<l> A @ set | VΓ ])
-    (VB : [ Γ ,, A ||-v<l> B @ set | validSnoc VΓ VA])
+    (VB : [ Γ ,, A @ set ||-v<l> B @ set | validSnoc VΓ VA])
     (VΣ := SigValid VΓ VA VB)
     (Va : [Γ ||-v<l> a : A | VΓ | VA])
     (VBa := substS VB Va)
@@ -205,7 +205,7 @@ Section PairRed.
   Lemma pairCongValid {Γ Γ' A A' B B' a a' b b' l}
     (VΓ : [||-v Γ ≅ Γ'])
     (VA : [ Γ ||-v<l> A ≅ A' @ set | VΓ ])
-    (VB : [ Γ ,, A ||-v<l> B ≅ B' @ set | validSnoc VΓ VA])
+    (VB : [ Γ ,, A @ set ||-v<l> B ≅ B' @ set | validSnoc VΓ VA])
     (VΣ := SigValid VΓ VA VB)
     (Va : [Γ ||-v<l> a ≅ a' : A | VΓ | VA])
     (VBa := substS VB Va)
@@ -225,7 +225,7 @@ Section PairRed.
   Lemma pairValid {Γ Γ' A A' B B' a a' b b' l}
     (VΓ : [||-v Γ ≅ Γ'])
     (VA : [ Γ ||-v<l> A ≅ A' @ set | VΓ ])
-    (VB : [ Γ ,, A ||-v<l> B ≅ B' @ set | validSnoc VΓ VA])
+    (VB : [ Γ ,, A @ set ||-v<l> B ≅ B' @ set | validSnoc VΓ VA])
     (VΣ := SigValid VΓ VA VB)
     (Va : [Γ ||-v<l> a ≅ a' : A | VΓ | VA])
     (VBa := substS VB Va)
@@ -236,7 +236,7 @@ Section PairRed.
   Lemma sigEtaEqValid {Γ A B p p' l}
     (VΓ : [||-v Γ])
     (VA : [ Γ ||-v<l> A @ set | VΓ ])
-    (VB : [ Γ ,, A ||-v<l> B @ set | validSnoc VΓ VA])
+    (VB : [ Γ ,, A @ set ||-v<l> B @ set | validSnoc VΓ VA])
     (VΣ := SigValid VΓ VA VB)
     (Vp : [Γ ||-v<l> p : _ | VΓ | VΣ])
     (Vp' : [Γ ||-v<l> p' : _ | VΓ | VΣ])
@@ -265,7 +265,7 @@ Section PairRed.
   Lemma sigEtaValid {Γ A B p l}
     (VΓ : [||-v Γ])
     (VA : [ Γ ||-v<l> A @ set | VΓ ])
-    (VB : [ Γ ,, A ||-v<l> B @ set | validSnoc VΓ VA])
+    (VB : [ Γ ,, A @ set ||-v<l> B @ set | validSnoc VΓ VA])
     (VΣ := SigValid VΓ VA VB)
     (Vp : [Γ ||-v<l> p : _ | VΓ | VΣ]) :
     [Γ ||-v<l> tPair A B (tFst p) (tSnd p) ≅ p : _ | VΓ | VΣ].

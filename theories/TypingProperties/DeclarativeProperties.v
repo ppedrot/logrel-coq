@@ -28,10 +28,12 @@ Section TypingWk.
     - trivial.
     - intros ? ? IH.
       now econstructor.
+    - intros ? ? IH.
+      now econstructor.
     - intros Γ A B HA IHA HB IHB Δ ρ HΔ.
       econstructor ; fold ren_term.
       1: now eapply IHA.
-      eapply IHB with (ρ := wk_up _ ρ).
+      eapply IHB with (ρ := wk_up _ _ ρ).
       now econstructor.
     - intros; now econstructor.
     - intros; now econstructor.
@@ -52,14 +54,15 @@ Section TypingWk.
       cbn.
       econstructor.
       1: now eapply IHA.
-      eapply IHB with (ρ := wk_up _ ρ).
+      eapply IHB with (ρ := wk_up _ _ ρ).
       econstructor ; tea.
       econstructor.
       now eapply IHA.
-    - intros * _ IHA _ IHt ? ρ ?.
+    - intros * _ IHA _ IHB _ IHt ? ρ ?.
       econstructor.
       1: now eapply IHA.
-      eapply IHt with (ρ := wk_up _ ρ).
+      1: eapply IHB with (ρ := wk_up _ _ ρ); econstructor; tea; now eapply IHA.
+      eapply IHt with (ρ := wk_up _ _ ρ).
       econstructor ; tea.
       now eapply IHA.
     - intros * _ IHf _ IHu ? ρ ?.
@@ -75,7 +78,7 @@ Section TypingWk.
     - intros; now econstructor.
     - intros; cbn; econstructor; eauto.
     - intros * ? ihP ? ihhz ? ihhs ? ihn **; cbn.
-      erewrite subst_ren_wk_up; eapply wfTermNatElim.
+      erewrite (subst_ren_wk_up (s := set)); eapply wfTermNatElim.
       * eapply ihP; econstructor; tea; now econstructor.
       * eapply typing_meta_conv.
         1: now eapply ihhz.
@@ -85,7 +88,7 @@ Section TypingWk.
       * now eapply ihn.
     - intros; now econstructor.
     - intros * ? ihP ? ihe **; cbn.
-      erewrite subst_ren_wk_up; eapply wfTermEmptyElim.
+      erewrite (subst_ren_wk_up (s := set)); eapply wfTermEmptyElim.
       * eapply ihP; econstructor; tea; now econstructor.
       * now eapply ihe.
     - intros ???? ih1 ? ih2 ** ; rewrite <- wk_sig; cbn.
@@ -101,7 +104,7 @@ Section TypingWk.
       now eapply ihb.
     - intros; cbn; econstructor; eauto.
     - intros ????? ih **.
-      unshelve erewrite subst_ren_wk_up; tea.
+      unshelve erewrite (subst_ren_wk_up (s := set)); tea.
       econstructor; now eapply ih.
     - intros * _ IHA _ IHx _ IHy **; rewrite <- wk_Id.
       econstructor; eauto.
@@ -109,8 +112,8 @@ Section TypingWk.
       econstructor; eauto.
     - intros * _ IHA _ IHx _ IHP _ IHhr _ IHy _ IHe **.
       rewrite <- wk_idElim.
-      erewrite subst_ren_wk_up2.
-      assert [|- Δ ,, A⟨ρ⟩] by (econstructor; tea; eauto).
+      erewrite (subst_ren_wk_up2 (s := set) (s' := set)).
+      assert [|- Δ ,, A⟨ρ⟩ @ set] by (econstructor; tea; eauto).
       econstructor; eauto.
       + rewrite 2!(wk_up_wk1 ρ).
         eapply IHP; econstructor; tea.
@@ -143,7 +146,7 @@ Section TypingWk.
       econstructor.
       + now eapply IHA.
       + now eapply IHAA'.
-      + eapply IHBB' with (ρ := wk_up _ ρ).
+      + eapply IHBB' with (ρ := wk_up _ _ ρ).
         econstructor ; tea.
         now eapply IHA.
     - intros ?????????? ih **.
@@ -163,12 +166,15 @@ Section TypingWk.
       eapply TypeTrans.
       + now eapply IHA.
       + now eapply IHB.
-    - intros Γ u t A B _ IHA _ IHt _ IHu ? ρ ?.
+    - intros Γ u t A B _ IHA _ IHB _ IHt _ IHu ? ρ ?.
       cbn.
       eapply convtm_meta_conv.
       1: econstructor.
       + now eapply IHA.
-      + eapply IHt with (ρ := wk_up _ ρ).
+      + eapply IHB with (ρ := wk_up _ _ ρ).
+        econstructor ; tea.
+        now eapply IHA.
+      + eapply IHt with (ρ := wk_up _ _ ρ).
         econstructor ; tea.
         now eapply IHA.
       + now eapply IHu.
@@ -238,7 +244,7 @@ Section TypingWk.
       econstructor.
       + now eapply IHA.
       + now eapply IHAA'.
-      + eapply IHBB' with (ρ := wk_up _ ρ).
+      + eapply IHBB' with (ρ := wk_up _ _ ρ).
         pose (IHA _ ρ H).
         econstructor; tea; now econstructor.
     - intros Γ u u' f f' A B _ IHf _ IHu ? ρ ?.
@@ -251,9 +257,10 @@ Section TypingWk.
       + now eapply IHu.
       + now asimpl.
       + now asimpl.
-    - intros * _ IHA _ IHA' _ IHA'' _ IHe ? ρ ?.
+    - intros * _ IHA _ IHA' _ IHA'' _ IHB _ IHe ? ρ ?.
       cbn; econstructor; try easy.
-      apply (IHe _ (wk_up _ ρ)).
+      1: apply (IHB _ (wk_up _ _ ρ)); now econstructor.
+      apply (IHe _ (wk_up _ _ ρ)).
       now econstructor.
     - intros * _ IHf ? ρ ?.
       cbn.
@@ -261,7 +268,7 @@ Section TypingWk.
       now apply TermFunEta, IHf.
     - intros * ? ih **; cbn; econstructor; now apply ih.
     - intros * ? ihP ? ihhz ? ihhs ? ihn **; cbn.
-      erewrite subst_ren_wk_up.
+      erewrite (subst_ren_wk_up (s := set)).
       eapply TermNatElimCong.
       * eapply ihP; econstructor; tea; now econstructor.
       * eapply convtm_meta_conv.
@@ -272,7 +279,7 @@ Section TypingWk.
         now eapply ihhs.
       * now eapply ihn.
     - intros * ? ihP ? ihhz ? ihhs **.
-      erewrite subst_ren_wk_up.
+      erewrite (subst_ren_wk_up (s := set)).
       eapply TermNatElimZero; fold ren_term.
       * eapply ihP; econstructor; tea; now econstructor.
       * eapply typing_meta_conv.
@@ -281,7 +288,7 @@ Section TypingWk.
       * rewrite wk_elimSuccHypTy.
         now eapply ihhs.
     - intros * ? ihP ? ihhz ? ihhs ? ihn **.
-      erewrite subst_ren_wk_up.
+      erewrite (subst_ren_wk_up (s := set)).
       eapply TermNatElimSucc; fold ren_term.
       * eapply ihP; econstructor; tea; now econstructor.
       * eapply typing_meta_conv.
@@ -291,7 +298,7 @@ Section TypingWk.
         now eapply ihhs.
       * now eapply ihn.
     - intros * ? ihP ? ihe **; cbn.
-      erewrite subst_ren_wk_up.
+      erewrite (subst_ren_wk_up (s := set)).
       eapply TermEmptyElimCong.
       * eapply ihP; econstructor; tea; now econstructor.
       * now eapply ihe.
@@ -300,7 +307,7 @@ Section TypingWk.
       eapply ih; econstructor; tea; econstructor; eauto.
     - intros * ? ihA₀ ? ihA ? ihA' ? ihB ? ihB' ? iha ? ihb Δ ρ **.
       rewrite <- wk_sig, <- !wk_pair.
-      assert [|-[de] Δ,, A⟨ρ⟩] by now econstructor.
+      assert [|-[de] Δ,, A⟨ρ⟩ @ set] by now econstructor.
       econstructor; eauto.
       rewrite <- subst_ren_wk_up; now apply ihb.
     - intros * ? ihp Δ ρ **.
@@ -311,11 +318,11 @@ Section TypingWk.
       1: eapply ihB; econstructor; eauto.
       rewrite <- subst_ren_wk_up; eauto.
     - intros * ? ih **.
-      unshelve erewrite subst_ren_wk_up; tea; cbn.
+      unshelve erewrite (subst_ren_wk_up (s := set)); tea; cbn.
       econstructor; now eapply ih.
     - intros * ??? ihB **.
       rewrite <- wk_snd; rewrite <- wk_pair.
-      unshelve erewrite subst_ren_wk_up.
+      unshelve erewrite (subst_ren_wk_up (s := set)).
       2:econstructor; eauto.
       1: eapply ihB; econstructor; eauto.
       rewrite <- subst_ren_wk_up; eauto.
@@ -324,8 +331,8 @@ Section TypingWk.
     - intros * _ IHA _ IHx **.
       rewrite <- 2!wk_refl, <- wk_Id; econstructor; eauto.
     - intros * _ IHA0 _ IHx0 _ IHA _ IHx _ IHP _ IHhr _ IHy _ IHe **.
-      rewrite <- 2!wk_idElim; erewrite subst_ren_wk_up2.
-      assert [|- Δ ,, A⟨ρ⟩] by (econstructor; tea; eauto).
+      rewrite <- 2!wk_idElim; erewrite (subst_ren_wk_up2 (s := set) (s' := set)).
+      assert [|- Δ ,, A⟨ρ⟩ @ set] by (econstructor; tea; eauto).
       econstructor; eauto.
       + rewrite 2!(wk_up_wk1 ρ).
         eapply IHP; econstructor; tea.
@@ -335,8 +342,8 @@ Section TypingWk.
         * rewrite <- wk_up_wk1, wk1_ren_on; cbn; econstructor; tea; econstructor.
       + rewrite wk_refl, <- subst_ren_wk_up2; eauto.
     - intros * _ IHA _ IHx _ IHP _ IHhr _ IHy _ IHA' _ IHz _ IHAA' _ IHxy _ IHxz **.
-      rewrite <- wk_idElim; erewrite subst_ren_wk_up2.
-      assert [|- Δ ,, A⟨ρ⟩] by (econstructor; tea; eauto).
+      rewrite <- wk_idElim; erewrite (subst_ren_wk_up2 (s := set) (s' := set)).
+      assert [|- Δ ,, A⟨ρ⟩ @ set] by (econstructor; tea; eauto).
       econstructor; eauto.
       + rewrite 2!(wk_up_wk1 ρ).
         eapply IHP; econstructor; tea.
@@ -385,12 +392,12 @@ Section Boundaries.
 
   End TypingBoundaries.
 
-  Definition boundary_ctx_ctx {Γ A} : [|- Γ,, A] -> [|- Γ].
+  Definition boundary_ctx_ctx {Γ A} : [|- Γ,, A @ set] -> [|- Γ].
   Proof.
     now inversion 1.
   Qed.
 
-  Definition boundary_ctx_tip {Γ A} : [|- Γ,, A] -> ∑ s, [Γ |- A @ s].
+  Definition boundary_ctx_tip {Γ A} : [|- Γ,, A @ set] -> ∑ s, [Γ |- A @ s].
   Proof.
     now inversion 1.
   Qed.
@@ -518,7 +525,8 @@ Qed.
 
 Lemma simple_TermLambdaCong : forall Γ A B t t',
   [Γ |- A @ set] ->
-  [Γ,, A |- t ≅ t' : B⟨↑⟩] -> [Γ |- tLambda A t ≅ tLambda A t' : arr A B].
+  [Γ,, A @ set |- B⟨↑⟩ @ set] ->
+  [Γ,, A @ set |- t ≅ t' : B⟨↑⟩] -> [Γ |- tLambda A t ≅ tLambda A t' : arr A B].
 Proof.
 intros; eapply TermLambdaCong; tea; now apply TypeRefl.
 Qed.
@@ -528,8 +536,8 @@ Lemma wfTermAnd : forall Γ A B,
 Proof.
 intros.
 apply wfTermSig; [tea|].
-rewrite <- (@wk1_ren_on Γ A).
-change U with U⟨@wk1 Γ A⟩.
+rewrite <- (@wk1_ren_on Γ set A).
+change U with U⟨@wk1 Γ set A⟩.
 apply typing_wk; [tea|].
 econstructor; [|now econstructor].
 now eapply boundary_tm_ctx.
@@ -550,8 +558,8 @@ Lemma tEval_decl_cong : forall Γ t t' k k' v v',
 Proof.
 intros.
 assert [|- Γ] by now eapply boundary_tm_conv_ctx.
-assert [|- Γ,, tNat] by (econstructor; [tea|now econstructor]).
-assert [Γ,, tNat |- tNat @ set] by now econstructor.
+assert [|- Γ,, tNat @ set] by (econstructor; [tea|now econstructor]).
+assert [Γ,, tNat @ set |- tNat @ set] by now econstructor.
 assert [Γ |- arr tNat tNat @ set].
 { eapply wfTypeProd; tea. now econstructor. }
 eapply simple_TermAppCong; tea.
@@ -562,37 +570,37 @@ eapply TermNatElimCong.
   - do 2 econstructor; [tea|now econstructor].
   - do 2 econstructor; [tea|eapply wfTypeProd]; cbn; auto_type.
 + change (arr (arr tNat tNat) U)[tZero..] with (arr (arr tNat tNat) U).
-  eapply simple_TermLambdaCong; tea.
+  eapply simple_TermLambdaCong; tea; [cbn; repeat econstructor; tea|].
   apply TermIdCong.
   - apply TermRefl; auto_type.
   - apply TermRefl.
     change tNat with tNat[tZero..].
     eapply wfTermApp; [|auto_type].
-    apply wfVar; [|econstructor].
+    eapply wfVar; [|econstructor].
     auto_type.
   - apply TermSuccCong.
-    repeat rewrite <- (@wk1_ren_on Γ tPNat).
-    change tNat with tNat⟨@wk1 Γ tPNat⟩.
+    repeat rewrite <- (@wk1_ren_on Γ set tPNat).
+    change tNat with tNat⟨@wk1 Γ set tPNat⟩.
     eapply typing_wk; [tea|].
     auto_type.
 + apply TermRefl.
   change (elimSuccHypTy (arr (arr tNat tNat) U)) with (arr tNat (arr (arr (arr tNat tNat) U) (arr (arr tNat tNat) U))).
-  eapply wfTermLam; [auto_type|cbn].
-  eapply wfTermLam; [eauto 10 using WfContextDecl, TypingDecl, WfTypeDecl|].
-  eapply wfTermLam; [repeat econstructor; tea|].
+  eapply wfTermLam; [auto_type|cbn; repeat econstructor; tea|cbn].
+  eapply wfTermLam; [eauto 10 using WfContextDecl, TypingDecl, WfTypeDecl|repeat econstructor; tea|].
+  eapply wfTermLam; [repeat econstructor; tea|repeat econstructor; tea|].
   match goal with |- TypingDecl ?Γ _ _ => assert [|- Γ] end.
   { repeat econstructor; tea. }
   apply wfTermAnd.
   - apply wfTermId; auto_type.
-    eapply simple_TermApp with tNat; first [apply wfVar|apply wfTermZero]; tea.
+    eapply simple_TermApp with tNat; first [eapply wfVar|apply wfTermZero]; tea.
     econstructor.
   - change U with U[(tShift (tRel 0))..]; eapply (wfTermApp (A := tPNat)).
-    * apply wfVar; [auto_type|].
+    * eapply wfVar; [auto_type|].
       change (tProd tPNat U) with (tProd tPNat U)⟨↑⟩⟨↑⟩ at 1.
       do 2 econstructor.
-    * eapply wfTermLam; [auto_type|].
+    * eapply wfTermLam; [auto_type|cbn; repeat econstructor; tea|].
       match goal with |- TypingDecl ?Γ _ _ => assert [|- Γ] by auto_type end.
-      apply simple_TermApp with tNat; [|econstructor]; apply wfVar; tea.
+      apply simple_TermApp with tNat; [|econstructor]; eapply wfVar; tea.
       { change (arr tNat tNat⟨↑⟩) with (arr tNat tNat)⟨↑⟩⟨↑⟩; do 2 econstructor. }
       { change tNat with tNat⟨↑⟩ at 7; econstructor. }
 + tea.
@@ -607,7 +615,7 @@ Lemma tTotal_decl_cong : forall Γ t t' u u',
 Proof.
 intros.
 assert [|- Γ] by now eapply boundary_tm_conv_ctx.
-assert [|- Γ,, tNat] by (constructor; [tea|now constructor]).
+assert [|- Γ,, tNat @ set] by (constructor; [tea|now constructor]).
 apply tEval_decl_cong.
 - eapply simple_TermAppCong with tNat; tea.
   eapply simple_TermAppCong with tNat.
@@ -662,8 +670,8 @@ Proof.
   + now econstructor.
 Qed.
 
-Lemma redtydecl_term Γ A B :
-  [ Γ |- A ⤳* B : U] -> [Γ |- A ⤳* B @ set ].
+Lemma redtydecl_term Γ A B s :
+  [ Γ |- A ⤳* B : tSort s] -> [Γ |- A ⤳* B @ s ].
 Proof.
   intros []; split.
   + now econstructor.
@@ -736,6 +744,8 @@ Module WeakDeclarativeTypingProperties.
     2: eassumption.
     2: eapply TypeSym.
     all: now eapply RedConvTyC.
+  - econstructor.
+    now econstructor.
   - econstructor.
     now econstructor.
   - now econstructor.

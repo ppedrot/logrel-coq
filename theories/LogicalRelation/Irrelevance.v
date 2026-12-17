@@ -10,7 +10,9 @@ Set Printing Primitive Projection Parameters.
 (** We show a general version of irrelevance, saying that the relation associated to
   two witnesses of reducibility of A (Γ ||-<l1> A ≅ B1 and Γ ||-<l2> A ≅ B2) coincide. *)
 (** Interestingly, we also show irrelevance with respect to universe levels, which is crucial
-in later parts of the development, where this avoids creating spurious constraints on universe levels.*)
+in later parts of the development, where this avoids creating spurious constraints on universe levels.
+Finally, the relation does not depend either on the sort at which A is reducible. This matters because
+neutral types can be reducible at several sorts. *)
 
 Section Irrelevance.
   Context `{GenericTypingProperties}.
@@ -24,7 +26,7 @@ Section Irrelevance.
   Definition cumImpl l := forall Γ A B s, [LogRel@{i j k l} l | Γ ||- A ≅ B @ s] -> [LogRel@{i' j' k' l'} l | Γ ||- A ≅ B @ s].
   Definition cum l := forall Γ A B s, [LogRel@{i j k l} l | Γ ||- A ≅ B @ s] <≈> [LogRel@{i' j' k' l'} l | Γ ||- A ≅ B @ s].
 
-  Definition irr {Γ l1 l2 s A B1 B2} (RA1 : [Γ ||-<l1> A ≅ B1 @ s]) (RA2 : [Γ ||-<l2> A ≅ B2 @ s]) :=
+  Definition irr {Γ l1 l2 s1 s2 A B1 B2} (RA1 : [Γ ||-<l1> A ≅ B1 @ s1]) (RA2 : [Γ ||-<l2> A ≅ B2 @ s2]) :=
     forall t u, [LogRel@{i j k l} l1 | Γ ||- t ≅ u : _ | RA1] <≈> [LogRel@{i' j' k' l'} l2 | Γ ||- t ≅ u : _ | RA2].
 
   End Defs.
@@ -44,10 +46,25 @@ Section Irrelevance.
     all: rewrite <-eq; tea; eapply URedTy.lt.
   Qed.
 
+  Lemma irrImplPROP@{h i j k l h' i' j' k' l' } {l1 l2}
+    (ih : forall l, l << l1 -> l << l2 -> cumImpl@{h i j k h' i' j' k'} l)
+    {Γ A B1 B2} (h : [Γ ||-PROP<l1> A ≅ B1]) (h' : [Γ ||-PROP<l2> A ≅ B2]) {t u} :
+    [LogRel@{i j k l} l1 | _ ||- t ≅ u : _ | LRPROP_ h] -> [LogRel@{i' j' k' l'} l2 | _ ||- t ≅ u : _| LRPROP_ h'].
+  Proof.
+    assert (eq : h.(URedTy.level) = h'.(URedTy.level)) by now destruct h.(URedTy.lt), h'.(URedTy.lt).
+    cbn ; intros [].
+    eapply redTyRecFwd in relEq.
+    unshelve econstructor.
+    4: eapply redTyRecBwd.
+    1-3: destruct h, h'; cbn in *; subst; tea; cbn.
+    eapply ih ; [|eapply URedTy.lt|].
+    all: rewrite <-eq; tea; eapply URedTy.lt.
+  Qed.
+
 
   Universe i j k l i' j' k' l'.
 
-  Let irr {Γ l1 l2 s A B1 B2} (RA1 : [Γ ||-<l1> A ≅ B1 @ s]) (RA2 : [Γ ||-<l2> A ≅ B2 @ s]) :=
+  Let irr {Γ l1 l2 s1 s2 A B1 B2} (RA1 : [Γ ||-<l1> A ≅ B1 @ s1]) (RA2 : [Γ ||-<l2> A ≅ B2 @ s2]) :=
     Eval unfold irr in irr@{i j k l i' j' k' l'} RA1 RA2.
 
   Lemma irrU@{h h'} {l1 l2}
@@ -55,6 +72,14 @@ Section Irrelevance.
     {Γ A B1 B2} (h : [Γ ||-U<l1> A ≅ B1]) (h' : [Γ ||-U<l2> A ≅ B2]) : irr (LRU_ h) (LRU_ h').
   Proof.
     intros ??; split; eapply irrImplU;
+    intros ? lt1 lt2 ????; [apply (fst (ih _ lt1 lt2 _ _ _ _) ) | apply (snd (ih _ lt2 lt1 _ _ _ _) )].
+  Qed.
+
+  Lemma irrPROP@{h h'} {l1 l2}
+    (ih : forall l, l << l1 -> l << l2 -> cum@{h i j k h' i' j' k'} l)
+    {Γ A B1 B2} (h : [Γ ||-PROP<l1> A ≅ B1]) (h' : [Γ ||-PROP<l2> A ≅ B2]) : irr (LRPROP_ h) (LRPROP_ h').
+  Proof.
+    intros ??; split; eapply irrImplPROP;
     intros ? lt1 lt2 ????; [apply (fst (ih _ lt1 lt2 _ _ _ _) ) | apply (snd (ih _ lt2 lt1 _ _ _ _) )].
   Qed.
 
@@ -159,23 +184,27 @@ Section Irrelevance.
 
 
   Lemma irrLR_rec@{h h'}
-    {l1 l2 s}
+    {l1 l2 s1 s2}
     (ih : forall l, l << l1 -> l << l2 -> cum@{h i j k h' i' j' k'} l)
-    {Γ A B1 B2} (R1 : [Γ ||-<l1> A ≅ B1 @ s]) (R2 : [Γ ||-<l2> A ≅ B2 @ s]) : irr R1 R2.
+    {Γ A B1 B2} (R1 : [Γ ||-<l1> A ≅ B1 @ s1]) (R2 : [Γ ||-<l2> A ≅ B2 @ s2]) : irr R1 R2.
   Proof.
     pose (i := invLREqL_whred R1 R2).
-    revert B2 R2 i ih; indLR R1.
-    - intros h B2 R2 [h'] ih; subst; now eapply irrU.
-    - intros neA ?? [neB [? eq]] _; subst; intros ??; split; cbn.
+    revert s2 B2 R2 i ih; indLR R1.
+    - intros h [] B2 R2 i ?; [destruct i as [h']|destruct i]; subst; now eapply irrU.
+    - intros h [] B2 R2 i ?; [destruct i as [h']|destruct i]; subst; now eapply irrPROP.
+    - intros s neA s2 ?? i _.
+      assert (∑ neB, R2 = LRne_ l2 neB × neB.(neRedTy.tyL) = neA.(neRedTy.tyL)) as [neB [? eq]]
+        by now destruct s2, i.
+      subst; intros ??; split; cbn.
       + intros []; econstructor; now rewrite eq.
       + intros [??]; econstructor; now rewrite eq in *.
-    - intros ΠA ihdom ihcod ?? [ΠA' [? eqdom eqcod]] ?; subst; cbn in *.
+    - intros ΠA ihdom ihcod [] ?? i ?; [destruct i as [ΠA' [? eqdom eqcod]]|destruct i]; subst; cbn in *.
       now eapply irrΠ.
-    - intros NA ?? [NA' ?] ?; subst; intros ??; split; now cbn.
-    - intros EA ?? [EA' ?] ?; subst; intros ??; split; now cbn.
-    - intros ΣA ihdom ihcod ?? [ΣA' [? eqdom eqcod]] ?; subst; cbn in *.
+    - intros NA [] ?? i ?; [destruct i as [NA' ?]|destruct i]; subst; intros ??; split; now cbn.
+    - intros EA [] ?? i ?; [destruct i as [EA' ?]|destruct i]; subst; intros ??; split; now cbn.
+    - intros ΣA ihdom ihcod [] ?? i ?; [destruct i as [ΣA' [? eqdom eqcod]]|destruct i]; subst; cbn in *.
       now eapply irrΣ.
-    - intros IA ih ?? [IA' [? eqty eqlhs eqrhs]] ?; subst.
+    - intros IA ih [] ?? i ?; [destruct i as [IA' [? eqty eqlhs eqrhs]]|destruct i]; subst.
       now eapply irrId.
   Qed.
 
@@ -205,6 +234,7 @@ Lemma cumLR_rec@{h h'} {lA}
 Proof.
   revert ih; indLR lr.
   - intros [] ? ; eapply LRU_; now econstructor.
+  - intros [] ? ; eapply LRPROP_; now econstructor.
   - intros; now eapply LRne_.
   - intros [] IHdom IHcod ?; cbn in *.
     eapply LRPi'; econstructor.
@@ -239,11 +269,19 @@ Qed.
 
 
 
+(** Irrelevance, including with respect to the sort of the type. *)
+Theorem irrLRSort@{i j k l i' j' k' l' v} `{GenericTypingProperties} {l1 l2 s1 s2}
+  {Γ A B1 B2} (R1 : [Γ ||-<l1> A ≅ B1 @ s1]) (R2 : [Γ ||-<l2> A ≅ B2 @ s2]) :
+    irr@{v i j k l i' j' k' l'} R1 R2.
+Proof.
+  split; eapply irrLR_rec; intros l [] ?; exact cumLR0.
+Qed.
+
 Theorem irrLR@{i j k l i' j' k' l' v} `{GenericTypingProperties} {l1 l2 s}
   {Γ A B1 B2} (R1 : [Γ ||-<l1> A ≅ B1 @ s]) (R2 : [Γ ||-<l2> A ≅ B2 @ s]) :
     irr@{v i j k l i' j' k' l'} R1 R2.
 Proof.
-  split; eapply irrLR_rec; intros l [] ?; exact cumLR0.
+  apply irrLRSort.
 Qed.
 
 Theorem cumLR@{i j k l i' j' k' l'} `{GenericTypingProperties} {lA}

@@ -60,7 +60,7 @@ Context `{GenericTypingProperties}.
     (VΓ : [||-v Γ ≅ Γ' ])
     (VA : [_ ||-v<l> A ≅ A' @ set | VΓ])
     (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA]) :
-    [Γ,, A ||-v< l > tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) ≅ tId A'⟨@wk1 Γ' A'⟩ x'⟨@wk1 Γ' A'⟩ (tRel 0) @ set | validSnoc VΓ VA].
+    [Γ,, A @ set ||-v< l > tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) ≅ tId A'⟨@wk1 Γ' set A'⟩ x'⟨@wk1 Γ' set A'⟩ (tRel 0) @ set | validSnoc VΓ VA].
   Proof.
     unshelve eapply IdValid.
     3: eapply var0Valid.
@@ -69,7 +69,7 @@ Context `{GenericTypingProperties}.
 
 
   Definition idElimMotiveCtxEqStmt Γ Γ' A A' x x' :=
-    [||-v (Γ,, A ,, tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0)) ≅ (Γ',, A' ,, tId A'⟨@wk1 Γ' A'⟩ x'⟨@wk1 Γ' A'⟩ (tRel 0))].
+    [||-v (Γ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set) ≅ (Γ',, A' @ set ,, tId A'⟨@wk1 Γ' set A'⟩ x'⟨@wk1 Γ' set A'⟩ (tRel 0) @ set)].
 
   Lemma idElimMotiveCtxEq {Γ Γ' l A A' x x'}
     (VΓ : [||-v Γ ≅ Γ'])
@@ -120,7 +120,7 @@ Context `{GenericTypingProperties}.
   Proof. now bsimpl. Qed.
 
   Lemma idElimMotive_Idsubst_eq {Γ Δ A x σ} :
-    tId A[σ]⟨@wk1 Δ A[σ]⟩ x[σ]⟨@wk1 Δ A[σ]⟩ (tRel 0) = (tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0))[up_term_term σ].
+    tId A[σ]⟨@wk1 Δ set A[σ]⟩ x[σ]⟨@wk1 Δ set A[σ]⟩ (tRel 0) = (tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0))[up_term_term σ].
   Proof. now bsimpl. Qed.
 
   Lemma idElimMotiveScons2Red {Γ Γ' l A A' x x' y y' e e'}
@@ -136,9 +136,8 @@ Context `{GenericTypingProperties}.
     (Re : [RId | _ ||- e ≅ e' : _ @ _]) :
       [VΓext | Δ ||-v (e .: (y .: σ)) ≅ (e' .: (y' .: σ')) : _ | wfΔ].
   Proof.
-    pose proof (invValiditySnoc VΓext) as (?&s&VΓA& VIdA &->).
-    pose proof (invValiditySnoc VΓA) as (?&s'&?& VA' &->).
-    pose proof (validTy_sort_set VIdA); pose proof (validTy_sort_set VA'); subst.
+    pose proof (invValiditySnoc VΓext) as (?&VΓA& VIdA &->).
+    pose proof (invValiditySnoc VΓA) as (?&?& VA' &->).
     unshelve eapply consSubst.
     1: unshelve eapply consSubst; [now eapply irrelevanceSubst|now eapply irrLR].
     eapply irrLREqCum; tea; now bsimpl.

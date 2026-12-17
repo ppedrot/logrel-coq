@@ -16,12 +16,12 @@ Proof.
   epose proof (instKripkeFamTm wfΓ eqt).
   escape; econstructor; tea.
 
-  replace t with t[tRel 0 .: @wk1 Γ A' >> tRel] by now bsimpl.
-  replace G with G[tRel 0 .: @wk1 Γ A' >> tRel] by now bsimpl.
-  assert [ |- Γ,, A'] by gen_typing.
+  replace t with t[tRel 0 .: @wk1 Γ set A' >> tRel] by now bsimpl.
+  replace G with G[tRel 0 .: @wk1 Γ set A' >> tRel] by now bsimpl.
+  assert [ |- Γ,, A' @ set] by gen_typing.
   unshelve eapply escapeTm, eqt; tea.
   eapply reflect_var0; [apply reflectLR|..]; tea.
-  rewrite <- wk1_ren_on with (Γ := Γ) (F := A').
+  rewrite <- wk1_ren_on with (Γ := Γ) (s := set) (F := A').
   apply convty_wk; tea; now symmetry.
 Qed.
 
@@ -59,8 +59,8 @@ Lemma lamPiRedTm
   {VΓ : [||-v Γ ≅ Γ']}
   {VF : [Γ ||-v<l> F ≅ F' @ set | VΓ]}
   (VΓF := validSnoc VΓ VF)
-  {VG : [Γ ,, F ||-v<l> G ≅ G' @ set | VΓF]}
-  {t t'} (Vtt' : [Γ ,, F ||-v<l> t ≅ t' : G | VΓF | VG])
+  {VG : [Γ ,, F @ set ||-v<l> G ≅ G' @ set | VΓF]}
+  {t t'} (Vtt' : [Γ ,, F @ set ||-v<l> t ≅ t' : G | VΓF | VG])
   {Δ} {wfΔ : [|-Δ]} {σ σ'} (Vσσ' : [VΓ | Δ ||-v σ ≅ σ' : Γ | wfΔ])
   (R0 : [Δ ||-<l> (tProd F G)[σ] ≅ (tProd F' G')[σ'] @ set])
   (R := normRedΠ R0)
@@ -82,9 +82,9 @@ Lemma lamPiRedTm'
   {VΓ : [||-v Γ ≅ Γ']}
   {VF : [Γ ||-v<l> F ≅ F' @ set | VΓ]}
   (VΓF := validSnoc VΓ VF)
-  {VG : [Γ ,, F ||-v<l> G ≅ G' @ set | VΓF]}
+  {VG : [Γ ,, F @ set ||-v<l> G ≅ G' @ set | VΓF]}
   (VΠFG := PiValid VΓ VF VG)
-  {t t'} (Vtt' : [Γ ,, F ||-v<l> t ≅ t' : G | VΓF | VG])
+  {t t'} (Vtt' : [Γ ,, F @ set ||-v<l> t ≅ t' : G | VΓF | VG])
   {Δ} {wfΔ : [|-Δ]} {σ σ'} (Vσσ' : [VΓ | Δ ||-v σ ≅ σ' : Γ | wfΔ])
   (R0 : [Δ ||-<l> (tProd F G)[σ] ≅ (tProd F' G')[σ'] @ set])
   (R := normRedΠ R0)
@@ -99,7 +99,7 @@ Proof.
   tea.
 Defined.
 
-Lemma consWkEq {Δ Ξ F} σ (ρ : Δ ≤ Ξ) a Z : Z[up_term_term σ]⟨wk_up F[σ] ρ⟩[a..] = Z[a .: σ⟨ρ⟩].
+Lemma consWkEq {Δ Ξ F} σ (ρ : Δ ≤ Ξ) a Z : Z[up_term_term σ]⟨wk_up set F[σ] ρ⟩[a..] = Z[a .: σ⟨ρ⟩].
 Proof. bsimpl; cbn; now rewrite rinstInst'_term_pointwise. Qed.
 
 Lemma eq_subst_3 t a ρ σ : t[up_term_term σ][a .: ρ >> tRel] = t[up_term_term σ⟨ρ⟩][a..].
@@ -122,10 +122,10 @@ Context {Γ Γ' F F' G G' l}
   {VΓ : [||-v Γ ≅ Γ']}
   (VF : [Γ ||-v<l> F ≅ F' @ set | VΓ])
   (VΓF := validSnoc VΓ VF)
-  (VG : [Γ ,, F ||-v<l> G ≅ G' @ set | VΓF])
+  (VG : [Γ ,, F @ set ||-v<l> G ≅ G' @ set | VΓF])
   (VΠFG := PiValid VΓ VF VG).
 
-Lemma lamCongValid {t t'} (Vtt' : [Γ ,, F ||-v<l> t ≅ t' : G | VΓF | VG]) :
+Lemma lamCongValid {t t'} (Vtt' : [Γ ,, F @ set ||-v<l> t ≅ t' : G | VΓF | VG]) :
   [Γ ||-v<l> tLambda F t ≅ tLambda F' t' : tProd F G | VΓ | VΠFG ].
 Proof.
   constructor; intros.
@@ -141,24 +141,24 @@ Proof.
   + cbn; intros.
     set (RF := PolyRed.shpRed _ _ _) in hab.
     pose proof (Vσρ := wkSubst VΓ wfΔ h ρ Vσσ').
-    pose proof (symValidTm' Vtt').
+    pose proof (symValidTm' Vtt'); pose proof (symValidTy' VG).
     instValid Vσρ; instValid (liftSubst' VF Vσρ); instValid (liftSubstSym' VF Vσρ).
     instValid (consWkSubstEq VF Vσσ' ρ h hab).
     escape. eapply irrLREq.
     1: now rewrite eq_subst_3.
     eapply redSubstTmEq; cycle 1.
     * eapply redtm_beta; tea.
-      now rewrite eq_upren, eq_substren.
-    * eapply redtm_beta.
-      1,3: rewrite eq_substren; tea.
-      1: eapply ty_conv; tea; cbn; now rewrite eq_substren.
+      all: now rewrite ?eq_upren, eq_substren.
+    * eapply (redtm_beta (B := G'[up_term_term σ'⟨ρ⟩])).
+      1,2: now rewrite eq_substren.
+      2: eapply ty_conv; tea; cbn; now rewrite eq_substren.
       now rewrite eq_upren, eq_substren.
       Unshelve. now rewrite 2!eq_subst_4.
     * now rewrite !eq_upren, !eq_subst_4.
   Qed.
 
 
-Lemma lamValid {t t'} (Vtt' : [Γ ,, F ||-v<l> t ≅ t' : G | VΓF | VG]) :
+Lemma lamValid {t t'} (Vtt' : [Γ ,, F @ set ||-v<l> t ≅ t' : G | VΓF | VG]) :
   [Γ ||-v<l> tLambda F t : tProd F G | VΓ | VΠFG ].
 Proof.
   now eapply lrefl, lamCongValid.
@@ -171,7 +171,7 @@ Proof. now bsimpl. Qed.
 Lemma singleSubst_subst_eq' t a σ : t[a..][σ] = t[a[σ] .: σ].
 Proof. now bsimpl. Qed.
 
-Lemma betaValid {t t' a a'} (Vt : [Γ ,, F ||-v<l> t ≅ t' : G | VΓF | VG])
+Lemma betaValid {t t' a a'} (Vt : [Γ ,, F @ set ||-v<l> t ≅ t' : G | VΓF | VG])
   (Va : [Γ ||-v<l> a ≅ a' : F | VΓ | VF]) :
   [Γ ||-v<l> tApp (tLambda F t) a ≅ t[a..] : G[a..] | VΓ | substS VG Va].
 Proof.
@@ -198,24 +198,24 @@ Proof.
 Qed.
 
 
-Lemma ηeqEqTermNf {σ Δ f} (ρ := @wk1 Γ F)
+Lemma ηeqEqTermNf {σ Δ f} (ρ := @wk1 Γ set F)
   (wfΔ : [|- Δ]) (Vσ : [Δ ||-v σ : Γ | VΓ| wfΔ])
   (RΠFG := normRedΠ (validTyExt VΠFG wfΔ Vσ))
-  (RGσ : [Δ ,, F[σ] ||-<l> G[up_term_term σ] @ set])
+  (RGσ : [Δ ,, F[σ] @ set ||-<l> G[up_term_term σ] @ set])
   (Rf : [Δ ||-<l> f[σ] : (tProd F G)[σ] | LRPi' RΠFG ]) :
-  [RGσ | Δ ,, F[σ] ||- tApp f⟨ρ⟩[up_term_term σ] (tRel 0) ≅ tApp Rf.(PiRedTmEq.redR).(PiRedTmEq.nf)⟨↑⟩ (tRel 0) : G[up_term_term σ] @ _].
+  [RGσ | Δ ,, F[σ] @ set ||- tApp f⟨ρ⟩[up_term_term σ] (tRel 0) ≅ tApp Rf.(PiRedTmEq.redR).(PiRedTmEq.nf)⟨↑⟩ (tRel 0) : G[up_term_term σ] @ _].
 Proof.
   refold.
   pose (VσUp :=  liftSubst' VF Vσ).
   instValid Vσ; instValid VσUp; escape.
-  assert (wfΔF : [|- Δ,, F[σ]]) by gen_typing.
-  unshelve epose proof (r := PiRedTmEq.eqApp Rf (@wk1 Δ F[σ]) wfΔF (var0 _ _ _)); tea.
+  assert (wfΔF : [|- Δ,, F[σ] @ set]) by gen_typing.
+  unshelve epose proof (r := PiRedTmEq.eqApp Rf (@wk1 Δ set F[σ]) wfΔF (var0 _ _ _)); tea.
   1: now rewrite wk1_ren_on.
   eapply irrLREq; [ erewrite <-(var0_wk1_id (t:=G[_])); reflexivity|].
   eapply redSubstLeftTmEq.
   + erewrite <- wk1_ren_on; now eapply irrLREq.
   + clear r; destruct Rf.(PiRedTmEq.redL) as [? [? red] ?]; cbn -[wk1] in *.
-    replace f⟨ρ⟩[up_term_term σ] with f[σ]⟨@wk1 Δ F[σ]⟩.
+    replace f⟨ρ⟩[up_term_term σ] with f[σ]⟨@wk1 Δ set F[σ]⟩.
     eapply redtm_app_helper; tea.
     1: rewrite wk1_ren_on; now eapply ty_var0.
     unfold ρ; now bsimpl.
@@ -223,11 +223,11 @@ Proof.
 Qed.
 
 
-Lemma ηeqEqTermConvNf {σ Δ f} (ρ := @wk1 Γ F)
+Lemma ηeqEqTermConvNf {σ Δ f} (ρ := @wk1 Γ set F)
   (wfΔ : [|- Δ]) (Vσ : [Δ ||-v σ : Γ | VΓ| wfΔ])
   (RΠFG := normRedΠ (validTyExt VΠFG wfΔ Vσ))
   (Rf : [Δ ||-<l> f[σ] : (tProd F G)[σ] | LRPi' RΠFG ]) :
-  [Δ ,, F[σ] |- tApp f⟨ρ⟩[up_term_term σ] (tRel 0) ≅ tApp Rf.(PiRedTmEq.redR).(PiRedTmEq.nf)⟨↑⟩ (tRel 0) : G[up_term_term σ]].
+  [Δ ,, F[σ] @ set |- tApp f⟨ρ⟩[up_term_term σ] (tRel 0) ≅ tApp Rf.(PiRedTmEq.redR).(PiRedTmEq.nf)⟨↑⟩ (tRel 0) : G[up_term_term σ]].
 Proof.
   refold.
   pose (VσUp :=  liftSubst' VF Vσ); instValid VσUp.
@@ -241,8 +241,8 @@ Ltac normRedΠin Rt :=
   end; refold.
 
 
-Lemma ηeqEqTerm {σ Δ f g} (ρ := @wk1 Γ F)
-  (Vfg : [Γ ,, F ||-v<l> tApp f⟨ρ⟩ (tRel 0) ≅ tApp g⟨ρ⟩ (tRel 0) : G | VΓF | VG ])
+Lemma ηeqEqTerm {σ Δ f g} (ρ := @wk1 Γ set F)
+  (Vfg : [Γ ,, F @ set ||-v<l> tApp f⟨ρ⟩ (tRel 0) ≅ tApp g⟨ρ⟩ (tRel 0) : G | VΓF | VG ])
   (wfΔ : [|- Δ]) (Vσ : [Δ ||-v σ : Γ | VΓ| wfΔ])
   (RΠFG := validTyExt VΠFG wfΔ Vσ)
   (Rf : [Δ ||-<l> f[σ] : (tProd F G)[σ] | RΠFG ])
@@ -276,10 +276,10 @@ Proof.
       now destruct (PiRedTmEq.redL Rg) as [? []].
 Qed.
 
-Lemma etaeqValid {f g} (ρ := @wk1 Γ F)
+Lemma etaeqValid {f g} (ρ := @wk1 Γ set F)
   (Vf : [Γ ||-v<l> f : tProd F G | VΓ | VΠFG ])
   (Vg : [Γ ||-v<l> g : tProd F G | VΓ | VΠFG ])
-  (Vfg : [Γ ,, F ||-v<l> tApp f⟨ρ⟩ (tRel 0) ≅ tApp g⟨ρ⟩ (tRel 0) : G | VΓF | VG ]) :
+  (Vfg : [Γ ,, F @ set ||-v<l> tApp f⟨ρ⟩ (tRel 0) ≅ tApp g⟨ρ⟩ (tRel 0) : G | VΓF | VG ]) :
   [Γ ||-v<l> f ≅ g : tProd F G | VΓ | VΠFG].
 Proof.
   constructor; intros ???? Vσ; instValid Vσ; instValid (lrefl Vσ).
@@ -288,9 +288,9 @@ Proof.
   + now eapply irrLREq.
 Qed.
 
-Lemma etaExpandValid {f} (ρ := @wk1 Γ F)
+Lemma etaExpandValid {f} (ρ := @wk1 Γ set F)
   (Vf : [Γ ||-v<l> f : tProd F G | VΓ | VΠFG ]) :
-  [Γ ,, F ||-v<l> eta_expand f : G | VΓF | VG].
+  [Γ ,, F @ set ||-v<l> eta_expand f : G | VΓF | VG].
 Proof.
   unshelve epose (VF' := wkValidTy ρ _ _ VF); [|tea|].
   unshelve epose (wkValidTy ρ _ _ VΠFG); [|tea|].
@@ -298,7 +298,7 @@ Proof.
   eapply irrValidTmRfl; cycle 1.
   + eapply appcongValid; erewrite <-wk1_ren_on.
     eapply irrValidTmRfl; tea; reflexivity.
-  + refold; unfold ρ; now erewrite <-wk_up_ren_on, <-subst1_ren_wk_up, var0_wk1_id.
+  + refold; unfold ρ; now erewrite <-(wk_up_ren_on _ _ _ set), <-subst1_ren_wk_up, var0_wk1_id.
   Unshelve.
   1: tea.
   3: tea.
@@ -316,21 +316,21 @@ Context {Γ F G l}
   {VΓ : [||-v Γ]}
   (VF : [Γ ||-v<l> F @ set | VΓ])
   (VΓF := validSnoc VΓ VF)
-  (VG : [Γ ,, F ||-v<l> G @ set | VΓF])
+  (VG : [Γ ,, F @ set ||-v<l> G @ set | VΓF])
   (VΠFG := PiValid VΓ VF VG).
 
 
 Lemma subst_rel0 t : t⟨↑⟩[(tRel 0)..] = t.
 Proof. now bsimpl. Qed.
 
-Lemma etaValid {f} (ρ := @wk1 Γ F)
+Lemma etaValid {f} (ρ := @wk1 Γ set F)
   (Vf : [Γ ||-v<l> f : tProd F G | VΓ | VΠFG ]) :
   [Γ ||-v<l> (tLambda F (eta_expand f)) ≅ f : tProd F G | VΓ | VΠFG].
 Proof.
-  assert [||-v Γ,, F] by now eapply validSnoc.
+  assert [||-v Γ,, F @ set] by now eapply validSnoc.
   unshelve epose (wkValidTm ρ _ _ _ Vf); [|tea|].
   unshelve epose (VF' := wkValidTy ρ _ _ VF); [|tea|].
-  unshelve epose (VG' := wkValidTy (wk_up F ρ) _ _ VG).
+  unshelve epose (VG' := wkValidTy (wk_up set F ρ) _ _ VG).
   2:now eapply validSnoc.
   unshelve epose (wkValidTy ρ _ _ VΠFG); [|tea|].
   eapply etaeqValid; tea.
@@ -341,7 +341,7 @@ Proof.
   + pose (var0Valid _ VF); now eapply irrValidTmRfl.
   + cbn -[wk1] in x |- *.
     rewrite subst_rel0 in x.
-    replace f⟨↑⟩⟨upRen_term_term (wk1 F)⟩ with f⟨ρ⟩⟨↑⟩.
+    replace f⟨↑⟩⟨upRen_term_term (wk1 set F)⟩ with f⟨ρ⟩⟨↑⟩.
     2: clear; unfold ρ; now bsimpl.
     apply x.
   + rewrite wk_up_wk1_ren_on; now bsimpl.

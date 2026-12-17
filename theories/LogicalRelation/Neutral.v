@@ -8,7 +8,7 @@ Set Printing Primitive Projection Parameters.
 Section Neutral.
 Context `{GenericTypingProperties}.
 
-Definition neu {l Γ A B} : [Γ |- A @ set] -> [Γ |- B @ set] -> [ Γ |- A ~ B : U] -> [Γ ||-<l> A ≅ B @ set].
+Definition neu {l s Γ A B} : [Γ |- A @ s] -> [Γ |- B @ s] -> [ Γ |- A ~ B : tSort s] -> [Γ ||-<l> A ≅ B @ s].
 Proof.
   intros; apply LRne_.
   exists A B ; tea; gtyping.
@@ -19,6 +19,16 @@ Lemma neU {l l' Γ A B n n'} (h : [Γ ||-U<l> A ≅ B]) :
   [Γ |- n ~ n' : A] ->  URedTm l' Γ n.
 Proof.
   assert [Γ |- A ≅ U @ set] by (destruct h; gen_typing).
+  intros; exists n.
+  * eapply redtmwf_conv; tea; now eapply redtmwf_refl.
+  * now eapply NeType, convneu_whne.
+Defined.
+
+Lemma nePROP {l l' Γ A B n n'} (h : [Γ ||-PROP<l> A ≅ B]) :
+  [Γ |- n : A] ->
+  [Γ |- n ~ n' : A] ->  PROPRedTm l' Γ n.
+Proof.
+  assert [Γ |- A ≅ PROP @ set] by (destruct h; gen_typing).
   intros; exists n.
   * eapply redtmwf_conv; tea; now eapply redtmwf_refl.
   * now eapply NeType, convneu_whne.
@@ -39,17 +49,17 @@ Proof.
   all: eassumption.
 Qed.
 
-Lemma reflect_var0 {l s Γ A A' B'} (RA : [Γ ,, A ||-<l> A' ≅ B' @ s]) :
+Lemma reflect_var0 {l s Γ A A' B'} (RA : [Γ ,, A @ s ||-<l> A' ≅ B' @ s]) :
   reflect RA ->
-  [Γ ,, A |- A⟨↑⟩ ≅ A' @ s] ->
+  [Γ ,, A @ s |- A⟨↑⟩ ≅ A' @ s] ->
   [Γ |- A @ s] ->
-  [Γ ,, A ||-<l> tRel 0 : A' | RA].
+  [Γ ,, A @ s ||-<l> tRel 0 : A' | RA].
 Proof.
   intros cRA conv HA.
-  assert [Γ ,, A |- tRel 0 : A'].
+  assert [Γ ,, A @ s |- tRel 0 : A'].
   1:{
     eapply ty_conv; tea; escape.
-    unshelve eapply (ty_var _ (in_here _ _)).
+    unshelve eapply (ty_var _ (in_here _ _ _)).
     now eapply wfc_wft.
   }
   eapply reflect_diag; tea.
@@ -69,7 +79,19 @@ Proof.
 Qed.
 
 
-Lemma reflect_ne {l Γ A B} (RA : [Γ ||-ne A ≅ B]) : reflect (LRne_ l RA).
+Lemma reflect_PROP {l Γ A B} (h : [Γ ||-PROP<l> A ≅ B]) : reflect (LRPROP_ h).
+Proof.
+  assert [Γ |- A ≅ PROP @ set] by (destruct h; gen_typing).
+  intros n n' tyn tyn' conv.
+  exists (nePROP h tyn conv) (nePROP h tyn' (symmetry conv)).
+  * cbn; eapply convtm_convneu; [constructor|]; now eapply convneu_conv.
+  * eapply redTyRecBwd, neu.
+    1,2: gtyping.
+    now eapply convneu_conv.
+Qed.
+
+
+Lemma reflect_ne {l s Γ A B} (RA : [Γ ||-ne A ≅ B @ s]) : reflect (LRne_ l RA).
 Proof.
   intros ? **. pose proof (h := whredL_conv (LRne_ l RA)); cbn in h.
   exists n n'; cbn.
@@ -106,8 +128,8 @@ Proof.
   1,2: now apply funred.
   * cbn; eapply convtm_eta ; tea.
     1-4: first [now eapply ty_conv| constructor; now eapply convneu_conv].
-    rewrite <-(@var0_wk1_id Γ RA.(ParamRedTy.domL) RA.(ParamRedTy.codL)).
-    assert [Γ,, PiRedTy.domL RA |-[ ta ] tRel 0 : (PiRedTy.domL RA)⟨@wk1 Γ (PiRedTy.domL RA)⟩]
+    rewrite <-(@var0_wk1_id Γ set RA.(ParamRedTy.domL) RA.(ParamRedTy.codL)).
+    assert [Γ,, PiRedTy.domL RA @ set |-[ ta ] tRel 0 : (PiRedTy.domL RA)⟨@wk1 Γ set (PiRedTy.domL RA)⟩]
     by (rewrite wk1_ren_on; eapply ty_var0; now destruct RA as [???? []]).
     unshelve eapply escapeTm, ihcod.
     2: gtyping.
@@ -245,6 +267,7 @@ Lemma reflectLR {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) : reflect RA.
 Proof.
   indLR RA; intros.
   - now apply reflect_U.
+  - now apply reflect_PROP.
   - now apply reflect_ne.
   - now apply reflect_Pi.
   - now apply reflect_Nat.
@@ -260,18 +283,18 @@ Lemma neNfTermEq {Γ l s A n n'} (RA : [Γ ||-<l> A @ s]) : [Γ ||-NeNf n ≅ n'
 Proof. intros []; now eapply reflectLR. Qed.
 
 
-Lemma var0conv {l s Γ A A' B'} (RA : [Γ ,, A ||-<l> A' ≅ B' @ s]) :
-  [Γ,, A |- A⟨↑⟩ ≅ A' @ s] ->
+Lemma var0conv {l s Γ A A' B'} (RA : [Γ ,, A @ s ||-<l> A' ≅ B' @ s]) :
+  [Γ,, A @ s |- A⟨↑⟩ ≅ A' @ s] ->
   [Γ |- A @ s] ->
-  [Γ ,, A ||-<l> tRel 0 : A' | RA].
+  [Γ ,, A @ s ||-<l> tRel 0 : A' | RA].
 Proof.
   apply reflect_var0 ; now eapply reflectLR.
 Qed.
 
-Lemma var0 {l s Γ A A' B'} (RA : [Γ ,, A ||-<l> A' ≅ B' @ s]) :
+Lemma var0 {l s Γ A A' B'} (RA : [Γ ,, A @ s ||-<l> A' ≅ B' @ s]) :
   A⟨↑⟩ = A' ->
   [Γ |- A @ s] ->
-  [Γ ,, A ||-<l> tRel 0 : A' | RA].
+  [Γ ,, A @ s ||-<l> tRel 0 : A' | RA].
 Proof.
   intros; subst; apply var0conv; tea.
   eapply lrefl; now escape.

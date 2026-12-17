@@ -116,7 +116,7 @@ Section snocValid.
       eqHead : [ Δ ||-< l > σ var_zero ≅ σ' var_zero : A[↑ >> σ] | validTyExt vA wfΔ eqTail ]
     }.
 
-  Definition snocVPack := Build_VPack@{u (* max(u,k) *)} (Γ ,, A) (Γ',,A') (@snocEqSubst).
+  Definition snocVPack := Build_VPack@{u (* max(u,k) *)} (Γ ,, A @ s) (Γ',, A' @ s) (@snocEqSubst).
 End snocValid.
 
 Arguments snocEqSubst : clear implicits.
@@ -136,7 +136,7 @@ Inductive VR@{i j k l} `{ta : tag}
     (VΓ : VPack@{k} Γ Γ')
     (VΓad : VPackAdequate@{k l} VR VΓ)
     (VA : typeValidity@{k i j k l} Γ Γ' VΓ l s A A' (*[ VΓ | Γ ||-v< l > A @ s ]*)),
-    VR (Γ ,, A) (Γ',,A') (snocEqSubst Γ Γ' VΓ A A' l s VA).
+    VR (Γ ,, A @ s) (Γ',, A' @ s) (snocEqSubst Γ Γ' VΓ A A' l s VA).
 
 
 Set Elimination Schemes.
@@ -157,7 +157,7 @@ Section MoreDefs.
 
   Definition validSnoc@{i j k l} {Γ Γ'} {A A' l s}
     (VΓ : [VR@{i j k l}| ||-v Γ ≅ Γ']) (VA : [Γ ||-v< l > A ≅ A' @ s | VΓ])
-    : [||-v Γ ,, A ≅ Γ' ,, A'] :=
+    : [||-v Γ ,, A @ s ≅ Γ' ,, A' @ s] :=
     Build_VAdequate (snocVPack Γ Γ' VΓ A A' l s VA) (VRSnoc VΓ VΓ VA).
 
   Record termEqValidity@{i j k l} {Γ Γ' l s} {A A' : term}
@@ -235,14 +235,14 @@ Section Inductions.
     match Γ as Γ return forall Γ', [||-v Γ ≅ Γ'] -> Type with
     | nil => fun Γ₀ VΓ₀ => ∑ (e : Γ₀ = ε),
         rew [fun Γ₀ => [||-v ε ≅ Γ₀]] e in VΓ₀ = validEmpty
-    | (A :: Γ)%list => fun Γ₀ VΓ₀ =>
-      ∑ l s A' Γ' (VΓ : [||-v Γ ≅ Γ']) (VA : [Γ ||-v< l > A ≅ A' @ s | VΓ]) (e : Γ₀ = (Γ' ,, A')),
-        rew [fun Γ₀ => [||-v Γ,,A ≅ Γ₀]] e in VΓ₀ = validSnoc VΓ VA
+    | (mk_decl A s :: Γ)%list => fun Γ₀ VΓ₀ =>
+      ∑ l A' Γ' (VΓ : [||-v Γ ≅ Γ']) (VA : [Γ ||-v< l > A ≅ A' @ s | VΓ]) (e : Γ₀ = (Γ' ,, A' @ s)),
+        rew [fun Γ₀ => [||-v Γ,,A @ s ≅ Γ₀]] e in VΓ₀ = validSnoc VΓ VA
     end Γ' VΓ.
   Proof.
     pattern Γ, Γ', VΓ; apply validity_rect.
     - exists eq_refl; reflexivity.
-    - intros; do 6 eexists; exists eq_refl; reflexivity.
+    - intros; do 5 eexists; exists eq_refl; reflexivity.
   Defined.
 
   Lemma invValidityEmpty (VΓ : [||-v ε]) : VΓ = validEmpty.
@@ -252,12 +252,13 @@ Section Inductions.
     apply h.
   Qed.
 
-  Lemma invValiditySnoc {Γ Γ' A A'} (VΓ₀ : [||-v Γ ,, A ≅ Γ',, A' ]) :
-      ∑ l s (VΓ : [||-v Γ ≅ Γ']) (VA : [Γ ||-v< l > A ≅ A' @ s| VΓ]), VΓ₀ = validSnoc VΓ VA.
+  Lemma invValiditySnoc {Γ Γ' A A' s} (VΓ₀ : [||-v Γ ,, A @ s ≅ Γ',, A' @ s ]) :
+      ∑ l (VΓ : [||-v Γ ≅ Γ']) (VA : [Γ ||-v< l > A ≅ A' @ s| VΓ]), VΓ₀ = validSnoc VΓ VA.
   Proof.
-    destruct (invValidity VΓ₀) as (l&s&?&?&VΓ&VA&e&h).
+    destruct (invValidity VΓ₀) as (l&?&?&VΓ&VA&e&h).
     depelim e.
-    now do 4 eexists.
+    rewrite (uip e0 eq_refl) in h.
+    now do 3 eexists.
   Qed.
 
 End Inductions.

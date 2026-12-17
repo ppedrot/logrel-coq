@@ -9,7 +9,7 @@ Import Allfv.
 
 Section TypingFv.
 
-  Fixpoint mem_ctx (Γ : list term) n {struct n} : Prop := match Γ with
+  Fixpoint mem_ctx (Γ : context) n {struct n} : Prop := match Γ with
   | nil => False
   | cons _ Γ =>
     match n with
@@ -18,12 +18,12 @@ Section TypingFv.
     end
   end.
 
-  Lemma in_ctx_mem_ctx : forall Γ n decl, in_ctx Γ n decl -> mem_ctx Γ n.
+  Lemma in_ctx_mem_ctx : forall Γ n decl s, in_ctx Γ n decl s -> mem_ctx Γ n.
   Proof.
   induction 1; cbn; eauto.
   Qed.
 
-  Lemma allfv_memctx {Γ A t} : allfv_term (mem_ctx (Γ,, A)) t -> allfv_term (upAllfv_term_term (mem_ctx Γ)) t.
+  Lemma allfv_memctx {Γ A t} : allfv_term (mem_ctx (Γ,, A @ set)) t -> allfv_term (upAllfv_term_term (mem_ctx Γ)) t.
   Proof.
   intros.
   eapply allfvImpl_term; [|tea].
@@ -95,7 +95,7 @@ Section TypingFv.
   intros []; cbn; eauto.
   Qed.
 
-  Let PCon (Γ : context) := (forall n decl, in_ctx Γ n decl -> allfv_term (mem_ctx Γ) decl).
+  Let PCon (Γ : context) := (forall n decl s, in_ctx Γ n decl s -> allfv_term (mem_ctx Γ) decl).
   Let PTy (Γ : context) (A : term) (s : sort) := allfv_term (mem_ctx Γ) A.
   Let PTm (Γ : context) (A t : term) := allfv_term (mem_ctx Γ) A × allfv_term (mem_ctx Γ) t.
   Let PTyEq (Γ : context) (s : sort) (A B : term) :=  allfv_term (mem_ctx Γ) A × allfv_term (mem_ctx Γ) B.
@@ -138,17 +138,17 @@ repeat (apply andb_true_intro; split); eauto.
   apply <- PeanoNat.Nat.ltb_lt; revert Γ H.
   induction n; intros [] H; cbn in *; try contradiction; try Lia.lia.
   enough (n < #|l|) by Lia.lia; eauto.
-+ eapply (IHt2 (cons U Γ)), allfvImpl_term; [|tea].
++ eapply (IHt2 (Γ ,, U @ set)), allfvImpl_term; [|tea].
   intros [|]; cbn; eauto.
-+ eapply (IHt2 (cons U Γ)), allfvImpl_term; [|tea].
++ eapply (IHt2 (Γ ,, U @ set)), allfvImpl_term; [|tea].
   intros [|]; cbn; eauto.
-+ eapply (IHt1 (cons U Γ)), allfvImpl_term; [|tea].
++ eapply (IHt1 (Γ ,, U @ set)), allfvImpl_term; [|tea].
   intros [|]; cbn; eauto.
-+ eapply (IHt1 (cons U Γ)), allfvImpl_term; [|tea].
++ eapply (IHt1 (Γ ,, U @ set)), allfvImpl_term; [|tea].
   intros [|]; cbn; eauto.
-+ eapply (IHt2 (cons U Γ)), allfvImpl_term; [|tea].
++ eapply (IHt2 (Γ ,, U @ set)), allfvImpl_term; [|tea].
   intros [|]; cbn; eauto.
-+ eapply (IHt3 (cons U (cons U Γ))), allfvImpl_term; [|tea].
++ eapply (IHt3 (Γ ,, U @ set ,, U @ set)), allfvImpl_term; [|tea].
   intros [|[|]]; cbn; eauto.
 Qed.
 
@@ -187,7 +187,7 @@ Proof.
   intros H.
   assert (Ht : [LREmpty_ one red_empty_empty | ε ||- t : tEmpty set @ _]).
   {
-    eapply Fundamental in H as [?? Vt].
+    eapply Fundamental in H as [??? Vt].
     eapply Properties.redValidTm', Vt.
   }
   destruct Ht, eq.
@@ -247,7 +247,7 @@ Section NatCanonicityInduction.
     assert (rε : [ |- ε]) by gen_typing.
     assert [ Nat.natRed (l := one) rε | ε ||- t : tNat @ _] as ?%nat_red_empty_ind.
     {
-      apply Fundamental in Ht as [?? Vt].
+      apply Fundamental in Ht as [??? Vt].
       eapply Properties.redValidTm', Vt.
     }
     now assumption.
@@ -268,7 +268,7 @@ Proof.
 
   assert (rt : [Nat.natRed (l := one) rε  | ε ||- t : tNat]).
   {
-    apply Fundamental in Ht as [?? Vt].
+    apply Fundamental in Ht as [??? Vt].
     eapply Properties.redValidTm', Vt.
   }
   assert (Htt : [ε |-[nf] t ≅ t : tNat]).

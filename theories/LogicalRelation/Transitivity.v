@@ -82,7 +82,7 @@ Section Transitivity.
 
   Context {Γ : context} {l1 l2 : TypeLevel} {A B C : term}.
 
-  Definition transLRne (neAB : [Γ ||-ne A ≅ B]) (neBC : [Γ ||-ne B ≅ C]) :
+  Definition transLRne {s} (neAB : [Γ ||-ne A ≅ B @ s]) (neBC : [Γ ||-ne B ≅ C @ s]) :
     neRedTy.tyL neBC = neRedTy.tyR neAB ->
     trans (LRne_ l1 neAB) (LRne_ l2 neBC).
   Proof.
@@ -92,7 +92,7 @@ Section Transitivity.
       cbn in *; subst; now etransitivity.
     + cbn; intros ??? rtu ruv.
       pose proof (whredtm_det (whredtmR rtu) (whredtmL ruv)).
-      assert [Γ |- neRedTy.tyL neBC ≅ neRedTy.tyL neAB @ set].
+      assert [Γ |- neRedTy.tyL neBC ≅ neRedTy.tyL neAB @ s].
       1:{ symmetry; destruct neBC, neAB; cbn in *; subst;
         eapply convty_term, convtm_convneu; tea; constructor. }
       destruct rtu, ruv; cbn in *; subst.
@@ -376,6 +376,27 @@ Section Transitivity.
         all: now eapply redTyRecFwd.
   Qed.
 
+  Definition transLRPROP@{h i j k l h' i' j' k' l' v} {l1}
+    (ih : forall l', l' << l1 ->
+      forall Γ l2 A B C s (RAB : [Γ ||-<l'> A ≅ B @ s]) (RBC : [Γ ||-<l2> B ≅ C @ s]),
+        trans@{h i j k h' i' j' k' v} RAB RBC)
+    {Γ l2 A B C}
+    (h : [Γ ||-PROP<l1> A ≅ B]) (h' : [Γ ||-PROP<l2> B ≅ C]) :
+    trans@{i j k l i' j' k' l' v} (LRPROP_ h) (LRPROP_ h').
+  Proof.
+    unshelve econstructor.
+    + apply LRPROP_; destruct h, h'; now econstructor.
+    + assert (eq : h.(URedTy.level) = h'.(URedTy.level)) by now destruct h.(URedTy.lt), h'.(URedTy.lt).
+      cbn; intros ??? [? ru] [ru' rv]; unshelve econstructor; tea; cbn.
+      * destruct rv; now econstructor.
+      * cbn; etransitivity; tea.
+        replace (PROPRedTm.te ru) with (PROPRedTm.te ru'); tea.
+        refine (whredtm_det (whredtm ru') (whredtm ru)).
+      * eapply redTyRecBwd; eapply ih.
+        1: apply URedTy.lt.
+        all: now eapply redTyRecFwd.
+  Qed.
+
   Lemma transLR_rec@{h i j k l h' i' j' k' l' v} {l}
     (ih : forall l', l' << l ->
       forall Γ l2 A B C s (RAB : [Γ ||-<l'> A ≅ B @ s]) (RBC : [Γ ||-<l2> B ≅ C @ s]),
@@ -386,7 +407,8 @@ Section Transitivity.
     pose (i := invLREqL_whred' RAB RBC).
     revert ih l2 C RBC i; indLR RAB.
     - intros h ih ? ? ? [h']; subst; now eapply transLRU.
-    - intros neAB _ ??? [neBC []]; subst; now eapply transLRne.
+    - intros h ih ? ? ? [h']; subst; now eapply transLRPROP.
+    - intros s neAB _ ??? i; destruct s, i as [neBC []]; subst; now eapply transLRne.
     - intros ΠAB ? ihdom ihcod ??? [ΠBC []]; cbn in *; subst; eapply transLRΠ; eauto.
     - intros NAB _ ??? [NBC]; subst; unshelve econstructor.
       + apply LRNat_; destruct NAB, NBC; now econstructor.
@@ -456,6 +478,14 @@ Proof.
   intros Rtu%(irrLR _ RAB)%((symLR _).(symRedTm))%symRedTm'; now eapply irrLR.
 Qed.
 
+
+(** The sort at which the types are reducible is irrelevant *)
+Lemma irrLRSortConv {Γ l0 s l l' s1 s2 A A' B B'} (RAB : [Γ ||-<l0> A ≅ B @ s])
+  (RA : [Γ ||-<l> A ≅ A' @ s1]) (RB : [Γ ||-<l'> B ≅ B' @ s2]) {t u} :
+  [Γ ||-<l> t ≅ u : _ | RA ] -> [Γ ||-<l'> t ≅ u : _ | RB ].
+Proof.
+  intros Rtu%(irrLRSort _ RAB)%((symLR _).(symRedTm))%symRedTm'; now eapply irrLRSort.
+Qed.
 
 Lemma irrLRSym {Γ l s A B} (RAB : [Γ ||-<l> A ≅ B @ s]) (RBA : [Γ ||-<l> B ≅ A @ s]) {t u} :
   [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l> t ≅ u : _ | RBA].

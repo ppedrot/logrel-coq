@@ -26,7 +26,9 @@ Proof.
   intros lr; revert A; indLR lr.
   - intros [] **; apply LRU_.
     econstructor; tea; now eapply red_redtywf_trans.
-  - intros [] **; apply LRne_.
+  - intros [] **; apply LRPROP_.
+    econstructor; tea; now eapply red_redtywf_trans.
+  - intros s [] **; apply LRne_.
     econstructor; tea; now eapply red_redtywf_trans.
   - intros [???? []] **; cbn in *; apply LRPi'.
     econstructor; tea; constructor; tea; now eapply red_redtywf_trans.
@@ -56,6 +58,17 @@ Lemma redURedTm {Γ l l' A B t u} {h : [Γ ||-U<l> A ≅ B]} :
 Proof.
   intros redtu ru; pose proof (whredL_conv (LRU_ h)).
   assert [Γ |- t : U] by (eapply ty_conv; [gen_typing| now escape]).
+  destruct ru as [nf]; exists nf; tea.
+  now eapply red_redtmwf_trans.
+Defined.
+
+Lemma redPROPRedTm {Γ l l' A B t u} {h : [Γ ||-PROP<l> A ≅ B]} :
+  [Γ |- t ⤳* u : A] ->
+  PROPRedTm l' Γ u ->
+  PROPRedTm l' Γ t.
+Proof.
+  intros redtu ru; pose proof (whredL_conv (LRPROP_ h)).
+  assert [Γ |- t : PROP] by (eapply ty_conv; [gen_typing| now escape]).
   destruct ru as [nf]; exists nf; tea.
   now eapply red_redtmwf_trans.
 Defined.
@@ -90,6 +103,11 @@ Proof.
   revert t u v Ruv conv redtu ; indLR RA.
   - intros * [] **; unshelve econstructor; tea.
     1: (unshelve now eapply redURedTm); [| |tea].
+    1: tea.
+    assert (redtytu : [Γ |-[ ta ] t ⤳* u @ _]) by (eapply redty_term; cbn in *; gtyping).
+    eapply redTyRecBwd, redSubst; tea; now eapply redTyRecFwd.
+  - intros * [] **; unshelve econstructor; tea.
+    1: (unshelve now eapply redPROPRedTm); [| |tea].
     1: tea.
     assert (redtytu : [Γ |-[ ta ] t ⤳* u @ _]) by (eapply redty_term; cbn in *; gtyping).
     eapply redTyRecBwd, redSubst; tea; now eapply redTyRecFwd.
@@ -151,7 +169,8 @@ Lemma redFwd {Γ l s A B} (lr : [Γ ||-<l> A ≅ B @ s]) :
 Proof.
   indLR lr.
   - intros []; cbn in *; apply LRU_; econstructor; tea; gtyping.
-  - intros []; cbn in *; apply LRne_; econstructor.
+  - intros []; cbn in *; apply LRPROP_; econstructor; tea; gtyping.
+  - intros s []; cbn in *; apply LRne_; econstructor.
     1,2: eapply redtywf_refl; gtyping.
     tea.
   - intros [???? [] []] _ _; cbn in *; apply LRPi'; econstructor.
@@ -184,6 +203,13 @@ Proof.
   eapply redtmwf_refl; gtyping.
 Defined.
 
+Lemma redFwdPROPRedTm {Γ l l' A B t} {h : [Γ ||-PROP<l> A ≅ B]}
+  (Rt : PROPRedTm l' Γ t) : PROPRedTm l' Γ (PROPRedTm.te Rt).
+Proof.
+  destruct Rt; econstructor; cbn; tea.
+  eapply redtmwf_refl; gtyping.
+Defined.
+
 Lemma redFwdPiRedTm {Γ l A B t} {ΠA : [Γ ||-Π<l> A ≅ B]}
   (Rt : PiRedTm ΠA t) : PiRedTm ΠA (PiRedTmEq.nf Rt).
 Proof.
@@ -202,18 +228,19 @@ Lemma redTmFwd {Γ l s A B t u} {RA : [Γ ||-<l> A ≅ B @ s]}
   (Rtu : [Γ ||-<l> t ≅ u : A | RA]) :
   [Γ ||-<l> (whredtmL Rtu).(tmred_whnf) ≅ (whredtmR Rtu).(tmred_whnf) : _  | RA].
 Proof.
-  revert Rtu; caseLR RA; intros h []; cbn in *; unshelve econstructor.
+  revert Rtu; caseLR RA; [| |intros s|..]; intros h []; cbn in *; unshelve econstructor.
   all: try match goal with
     | [|- URedTm _ _ _] => tea ; (unshelve now eapply redFwdURedTm) ; [| | | tea]
+    | [|- PROPRedTm _ _ _] => tea ; (unshelve now eapply redFwdPROPRedTm) ; [| | | tea]
     | [|- PiRedTm _ _] => tea ; now eapply redFwdPiRedTm
     | [|- SigRedTm _ _] => tea; now eapply redFwdSigRedTm
     | [|- [_ |-[ _ ] _ :⤳*: _ : _]] => apply redtmwf_refl ; cbn; gtyping end.
   all: tea.
-  pose proof (Rtu := redTyRecFwd _ relEq).
-  pose proof (eql := whredtm_ty_det (whredtyL Rtu) (whredtm redL)).
-  pose proof (eqr := whredtm_ty_det (whredtyR Rtu) (whredtm redR)).
-  cbn in eql, eqr; rewrite <-eql, <-eqr.
-  eapply redTyRecBwd, redFwd.
+  all: pose proof (Rtu := redTyRecFwd _ relEq).
+  all: pose proof (eql := whredtm_ty_det (whredtyL Rtu) (whredtm redL)).
+  all: pose proof (eqr := whredtm_ty_det (whredtyR Rtu) (whredtm redR)).
+  all: cbn in eql, eqr; rewrite <-eql, <-eqr.
+  all: eapply redTyRecBwd, redFwd.
 Qed.
 
 Lemma redTmFwd' {Γ l s A B t u} {RA : [Γ ||-<l> A ≅ B @ s]}

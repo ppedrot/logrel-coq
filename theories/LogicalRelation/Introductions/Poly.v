@@ -10,8 +10,8 @@ Section PolyValidity.
   Context `{GenericTypingProperties}.
 
   Lemma mkParamRedTy {T sdom scod}
-    (wtyT : forall Γ A B, [Γ |- A @ sdom] -> [Γ,, A |- B @ scod] -> [Γ |- T A B @ scod])
-    (convT : forall Γ A A' B B', [Γ |- A @ sdom] -> [Γ |- A ≅ A' @ sdom] -> [Γ,, A |- B ≅ B' @ scod] -> [Γ |- T A B ≅ T A' B' @ scod])
+    (wtyT : forall Γ A B, [Γ |- A @ sdom] -> [Γ,, A @ sdom |- B @ scod] -> [Γ |- T A B @ scod])
+    (convT : forall Γ A A' B B', [Γ |- A @ sdom] -> [Γ |- A ≅ A' @ sdom] -> [Γ,, A @ sdom |- B ≅ B' @ scod] -> [Γ |- T A B ≅ T A' B' @ scod])
     {Γ l A A' B B'} (wfΓ : [|-Γ]) (PA : PolyRed Γ l A A' B B' sdom scod) :
     ParamRedTy T Γ l (T A B) (T A' B') sdom scod.
   Proof.
