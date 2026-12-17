@@ -149,31 +149,27 @@ Qed.
 
 #[global] Hint Resolve neSort nePi neLambda : gen_typing.
 
-(** Terms that never eliminate an inhabitant of the empty proposition. *)
-Fixpoint no_prop_elim (t : term) {struct t} : bool :=
+(** The irrelevant argument blocking a neutral term, if there is one at its head. *)
+Fixpoint prop_head (t : term) : option term :=
 match t with
-| tRel _ | tSort _ | tNat | tZero | tEmpty _ => true
-| tProd A B | tSig A B => no_prop_elim A && no_prop_elim B
-| tLambda A t => no_prop_elim A && no_prop_elim t
-| tApp t u => no_prop_elim t && no_prop_elim u
-| tSucc t | tFst t | tSnd t => no_prop_elim t
-| tNatElim P hz hs t => no_prop_elim P && no_prop_elim hz && no_prop_elim hs && no_prop_elim t
-| tEmptyElim set P t => no_prop_elim P && no_prop_elim t
-| tEmptyElim prop _ _ => false
-| tPair A B a b => no_prop_elim A && no_prop_elim B && no_prop_elim a && no_prop_elim b
-| tId A t u => no_prop_elim A && no_prop_elim t && no_prop_elim u
-| tRefl A t | tQuote A t => no_prop_elim A && no_prop_elim t
-| tIdElim A x P hr y e =>
-  no_prop_elim A && no_prop_elim x && no_prop_elim P && no_prop_elim hr && no_prop_elim y && no_prop_elim e
-| tInject A t u e => no_prop_elim A && no_prop_elim t && no_prop_elim u && no_prop_elim e
+| tApp t _ | tNatElim _ _ _ t | tEmptyElim set _ t | tFst t | tSnd t
+| tIdElim _ _ _ _ _ t | tInject _ _ _ t => prop_head t
+| tEmptyElim prop _ t => Some t
+| _ => None
 end.
 
 (** The scrutinee of [tEmptyElim prop] is irrelevant, so that this term is neutral whatever it is
   applied to, including when it is closed. This is the only way to build a closed neutral term. *)
-Lemma closed0_dne : forall t, no_prop_elim t -> closed0 t -> dne t -> False.
+Lemma closed0_dne : forall t, prop_head t = None -> closed0 t -> dne t -> False.
 Proof.
 unfold closed0; induction t; intros Hp Hc Ht; inversion Ht; subst; cbn in *; eauto.
-all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end; eauto.
+all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end; try discriminate; eauto.
+Qed.
+
+Lemma prop_head_ren : forall t ρ, prop_head t⟨ρ⟩ = option_map (ren_term ρ) (prop_head t).
+Proof.
+induction t; intros ρ; cbn; eauto.
+destruct s; cbn; eauto.
 Qed.
 
 Section RenDnf.

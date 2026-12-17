@@ -468,3 +468,130 @@ Proof.
 intros [] * ?? HA Hx HP Hhr Hy He; cbn in *; [now apply eqNf_tIdElim|destruct Hhr].
 split; apply eqNf_tIdElim; eauto using eqNf_refl_l, eqNf_refl_r.
 Qed.
+
+(** ** Hereditarily neutral terms *)
+
+(** A term is hereditarily neutral when its normal form is neutral and, if the latter is blocked
+  on an elimination of the empty proposition, then the eliminated proof is hereditarily neutral in
+  turn. Reduction never looks at this proof as it is irrelevant, hence its normalization is not a
+  consequence of that of the whole term and must be recorded separately. Being inductive, this
+  predicate ensures that one cannot chase proofs of the empty proposition forever. *)
+
+Inductive HNe (t : term) : Set :=
+| HNe_intro t₀ : isNf t t₀ -> dne t₀ -> (forall u, prop_head t₀ = Some u -> HNe u) -> HNe t.
+
+Lemma HNe_wk : forall {Γ Δ} t (ρ : Δ ≤ Γ), HNe t -> HNe t⟨ρ⟩.
+Proof.
+intros * Ht; induction Ht as [t t₀ ? ? _ IH]; exists t₀⟨ρ⟩.
++ now apply isNf_wk.
++ now apply dne_ren.
++ intros u Hu.
+  change (t₀⟨ρ⟩) with (ren_term ρ t₀) in Hu.
+  assert (Hr := prop_head_ren t₀ ρ); cbn in Hr.
+  unfold ren1, Ren_term in Hr; rewrite Hr in Hu.
+  destruct (prop_head t₀) as [v|]; cbn in Hu; [|discriminate Hu].
+  injection Hu; intros; subst; now apply IH.
+Qed.
+
+Lemma HNe_exp : forall t t', [t ⤳* t'] -> HNe t' -> HNe t.
+Proof.
+intros t t' Hr [t₀]; exists t₀; tea.
+now eapply isNf_exp.
+Qed.
+
+Lemma HNe_isNf : forall t t₀, isNf t t₀ -> HNe t -> HNe t₀.
+Proof.
+intros t t₀ ? [t'₀]; exists t'₀; tea.
+assert (t₀ = t'₀) by (now eapply isNf_irr); subst.
+eapply dnf_isNf, isnf_dnf; tea.
+Qed.
+
+Lemma HNe_tRel : forall n, HNe (tRel n).
+Proof.
+intros n; exists (tRel n); eauto using dnf_isNf, dnf, dne; discriminate.
+Qed.
+
+Lemma HNe_tApp : forall t u, whne t -> HNe t -> eqNf u u -> HNe (tApp t u).
+Proof.
+intros t u ? [t₀] [u₀]; exists (tApp t₀ u₀); eauto using isNf_tApp, dne, isnf_dnf.
+Qed.
+
+Lemma HNe_tNatElim : forall P hz hs t,
+  whne t -> eqNf P P -> eqNf hz hz -> eqNf hs hs -> HNe t -> HNe (tNatElim P hz hs t).
+Proof.
+intros * ? [P₀] [hz₀] [hs₀] [t₀]; exists (tNatElim P₀ hz₀ hs₀ t₀); eauto using isNf_tNatElim, dne, isnf_dnf.
+Qed.
+
+Lemma HNe_tEmptyElim : forall P t, whne t -> eqNf P P -> HNe t -> HNe (tEmptyElim set P t).
+Proof.
+intros * ? [P₀] [t₀]; exists (tEmptyElim set P₀ t₀); eauto using isNf_tEmptyElim, dne, isnf_dnf.
+Qed.
+
+Lemma HNe_tEmptyPropElim : forall P t, eqNf P P -> HNe t -> HNe (tEmptyElim prop P t).
+Proof.
+intros * [P₀] Ht; exists (tEmptyElim prop P₀ t); eauto using isNf_tEmptyPropElim, dne, isnf_dnf.
+cbn; intros u Hu; injection Hu; intros; now subst.
+Qed.
+
+Lemma HNe_tFst : forall t, whne t -> HNe t -> HNe (tFst t).
+Proof.
+intros * ? [t₀]; exists (tFst t₀); eauto using isNf_tFst, dne.
+Qed.
+
+Lemma HNe_tSnd : forall t, whne t -> HNe t -> HNe (tSnd t).
+Proof.
+intros * ? [t₀]; exists (tSnd t₀); eauto using isNf_tSnd, dne.
+Qed.
+
+Lemma HNe_tIdElim : forall A x P hr y e,
+  whne e -> eqNf A A -> eqNf x x -> eqNf P P -> eqNf hr hr -> eqNf y y -> HNe e -> HNe (tIdElim A x P hr y e).
+Proof.
+intros * ? [A₀] [x₀] [P₀] [hr₀] [y₀] [e₀]; exists (tIdElim A₀ x₀ P₀ hr₀ y₀ e₀);
+eauto 10 using isNf_tIdElim, dne, isnf_dnf.
+Qed.
+
+Lemma HNe_tQuote : forall A t, dnf t -> ~ closed0 t -> eqNf A A -> HNe (tQuote A t).
+Proof.
+intros * ?? [A₀]; exists (tQuote A₀ t); eauto using isNf_tQuote, dnf_isNf, dne, isnf_dnf.
+discriminate.
+Qed.
+
+Lemma HNe_tInject : forall A t u e,
+  whne e -> eqNf A A -> eqNf t t -> eqNf u u -> HNe e -> HNe (tInject A t u e).
+Proof.
+intros * ? [A₀] [t₀] [u₀] [e₀]; exists (tInject A₀ t₀ u₀ e₀); eauto 10 using isNf_tInject, dne, isnf_dnf.
+Qed.
+
+(** Normal forms convertible to the empty type *)
+
+Lemma eqnf_tEmpty_inv : forall t s, dnf t -> eqnf t (tEmpty s) -> t = tEmpty s.
+Proof.
+intros t s Ht Heq; unfold eqnf in Heq; cbn in Heq.
+destruct Ht as [| | A t Ht | | | | | | A B a b Ha Hb | | | n Hn]; cbn in Heq; try discriminate Heq.
++ remember (erase t) as t₀ eqn:Ht₀.
+  destruct (eta_fun_intro t₀); [discriminate Heq|subst].
+  apply dnf_erase in Ht; rewrite <- Ht₀ in Ht; cbn in Ht.
+  inversion Ht; subst.
+  match goal with H : dne (tApp _ _) |- _ => inversion H; subst end.
+  match goal with H : dne _ |- _ => now inversion H end.
++ congruence.
++ remember (erase a) as a₀ eqn:Ha₀; remember (erase b) as b₀ eqn:Hb₀.
+  destruct (eta_pair_intro a₀ b₀); [discriminate Heq|subst].
+  apply dnf_erase in Ha; rewrite <- Ha₀ in Ha.
+  inversion Ha; subst.
+  match goal with H : dne (tFst _) |- _ => inversion H; subst end.
+  match goal with H : dne _ |- _ => now inversion H end.
++ exfalso; destruct Hn; cbn in Heq; discriminate Heq.
+Qed.
+
+Lemma eqNf_isNf_tEmpty : forall A A' s, eqNf A A' -> isNf A' (tEmpty s) -> isNf A (tEmpty s).
+Proof.
+intros * [A₀ A'₀ ? ? Heq] ?.
+assert (A'₀ = tEmpty s) by (now eapply isNf_irr); subst.
+apply eqnf_tEmpty_inv in Heq; [now subst|now eapply isnf_dnf].
+Qed.
+
+Lemma isNf_tEmpty_wk_rev : forall {Γ Δ} A s (ρ : Δ ≤ Γ), isNf A⟨ρ⟩ (tEmpty s) -> isNf A (tEmpty s).
+Proof.
+intros * H; now eapply (isNf_wk_rev A (tEmpty s) ρ).
+Qed.

@@ -7,8 +7,6 @@ Import RealizabilityTypingData RealizabilityTypingProperties.
 
 Import Allfv.
 
-#[local] Coercion is_true : bool >-> Sortclass.
-
 Section TypingFv.
 
   Fixpoint mem_ctx (Γ : context) n {struct n} : Prop := match Γ with
@@ -166,89 +164,42 @@ induction Γ; cbn; intros n Hn.
   now apply IHΓ, PeanoNat.lt_S_n.
 Qed.
 
-(** ** Well-typed terms do not eliminate propositions *)
+(** ** There are no closed neutral terms *)
 
 (** Since the argument of [tEmptyElim prop] is irrelevant, this eliminator is always neutral, even
-  in the empty context. Hence, consistency and canonicity only hold for terms where it does not
-  appear. This is the case of all well-typed terms, as there is currently no typing rule for it. *)
+  in the empty context. Hence, being a closed neutral is not contradictory by itself. But the
+  eliminated proof is also closed and hereditarily neutral, so we can conclude by induction. *)
 
-Section NoPropElim.
-
-  #[local] Ltac split_andb :=
-    repeat match goal with H : is_true (_ && _) |- _ => apply andb_prop in H; destruct H end;
-    repeat match goal with H : (_ && _)%bool = true |- _ => apply andb_prop in H; destruct H end.
-
-  #[local] Ltac solve_andb :=
-    unfold is_true in *; cbn in *; split_andb; repeat (apply andb_true_intro; split); eauto.
-
-  Lemma no_prop_elim_ren : forall t ρ, no_prop_elim t⟨ρ⟩ = no_prop_elim t.
-  Proof.
-  induction t; intros ρ; cbn in *; try destruct s; cbn; try reflexivity.
-  all: repeat match goal with H : forall ρ : nat -> nat, _ = _ |- _ => rewrite H; clear H end; reflexivity.
-  Qed.
-
-  Lemma no_prop_elim_subst : forall t σ, no_prop_elim t -> (forall n, no_prop_elim (σ n)) -> no_prop_elim t[σ].
-  Proof.
-  assert (Hup : forall σ, (forall n, no_prop_elim (σ n)) -> forall n, no_prop_elim (up_term_term σ n)).
-  { intros σ Hσ []; cbn; [reflexivity|].
-    unfold funcomp; rewrite no_prop_elim_ren; apply Hσ. }
-  induction t; intros σ Ht Hσ; try destruct s; try now eauto.
-  all: solve_andb.
-  all: first [apply IHt1|apply IHt2|apply IHt3]; eauto; intros; repeat (apply Hup; intros); apply Hσ.
-  Qed.
-
-  Lemma no_prop_elim_subst1 : forall t u, no_prop_elim t -> no_prop_elim u -> no_prop_elim t[u..].
-  Proof.
-  intros; apply no_prop_elim_subst; [tea|]; intros []; cbn; [tea|reflexivity].
-  Qed.
-
-  Lemma no_prop_elim_qNat : forall n, no_prop_elim (qNat n).
-  Proof.
-  induction n; cbn; eauto.
-  Qed.
-
-  Lemma no_prop_elim_ored : forall deep t u, @OneRedAlg deep t u -> no_prop_elim t -> no_prop_elim u.
-  Proof.
-  induction 1; intros; try now solve_andb.
-  + cbn in *; unfold is_true in *; split_andb; now apply no_prop_elim_subst1.
-  + apply no_prop_elim_qNat.
-  Qed.
-
-  Lemma no_prop_elim_red : forall deep t u, @RedClosureAlg deep t u -> no_prop_elim t -> no_prop_elim u.
-  Proof.
-  induction 1; eauto using no_prop_elim_ored.
-  Qed.
-
-  Let PCon (Γ : context) := (forall n decl s, in_ctx Γ n decl s -> no_prop_elim decl).
-  Let PTy (Γ : context) (A : term) (s : sort) := no_prop_elim A.
-  Let PTm (Γ : context) (s : sort) (A t : term) := no_prop_elim A × no_prop_elim t.
-  Let PTyEq (Γ : context) (s : sort) (A B : term) := no_prop_elim A × no_prop_elim B.
-  Let PTmEq (Γ : context) (s : sort) (A t u : term) := no_prop_elim A × no_prop_elim t × no_prop_elim u.
-
-  Theorem typing_no_prop_elim : WfDeclInductionConcl PCon PTy PTm PTyEq PTmEq.
-  Proof.
-    subst PCon PTy PTm PTyEq PTmEq.
-    apply WfDeclInduction; intros; cbn in *; prod_splitter;
-    repeat match goal with H : _ × _ |- _ => destruct H end.
-    all: try now solve_andb.
-    all: try apply no_prop_elim_qNat.
-    all: try (apply no_prop_elim_subst; [now solve_andb|]; intros [|[]]; now solve_andb).
-    + inversion H.
-    + match goal with H : in_ctx _ _ _ _ |- _ => inversion H; subst end; rewrite no_prop_elim_ren; eauto.
-    + solve_andb; now rewrite no_prop_elim_ren.
-  Qed.
-
-End NoPropElim.
-
-Lemma no_neutral_empty_ctx {A t u} : [ε |-[rz] t ~ u : A @ set] -> no_prop_elim t -> False.
+Lemma well_scoped_prop_head : forall Γ t u, prop_head t = Some u -> well_scoped Γ t -> well_scoped Γ u.
 Proof.
-  intros [? ? Hne Ht ? ? [t₀ ? [Hr Hnf]]] Hp.
-  eapply (closed0_dne t₀).
-  - now eapply no_prop_elim_red.
-  - eapply dredalg_closed0; [tea|].
-    now eapply (allfv_closed nil), well_scoped_allfv.
-  - eapply dne_dnf_whne; [tea|].
-    eapply dredalg_whne; eauto.
+unfold well_scoped; intros Γ t u; induction t; cbn; intros Hu Ht; try discriminate Hu.
+all: repeat match goal with H : _ /\ _ |- _ => destruct H end; eauto.
+destruct s; [eauto|].
+injection Hu; intros; now subst.
+Qed.
+
+Lemma closed_HNe : forall t, well_scoped ε t -> HNe t -> False.
+Proof.
+intros t Ht Hne; induction Hne as [t t₀ Hnf Hne _ IH].
+assert (Ht₀ : well_scoped ε t₀) by now eapply isNf_well_scoped.
+destruct (prop_head t₀) as [u|] eqn:Hu.
++ eapply IH; [reflexivity|].
+  now eapply well_scoped_prop_head.
++ eapply closed0_dne; tea.
+  now eapply (allfv_closed nil), well_scoped_allfv.
+Qed.
+
+Lemma no_neutral_empty_ctx {A t u} : [ε |-[rz] t ~ u : A @ set] -> False.
+Proof.
+  intros [??????? Hne]; destruct Hne as [Hne _]; [now left|].
+  now eapply (closed_HNe t).
+Qed.
+
+(** This also rules out closed proofs of the empty proposition in the realizability instance. *)
+Lemma no_empty_prop_empty_ctx {t u} : [ε |-[rz] t ≅ u : tEmpty prop @ prop] -> False.
+Proof.
+  intros [????? Hne]; destruct Hne as [Hne _]; [reflexivity|apply dnf_isNf; constructor|].
+  now eapply (closed_HNe t).
 Qed.
 
 (** *** Consistency: there are no closed proofs of false, i.e. no closed inhabitants of the empty type. *)
@@ -263,15 +214,13 @@ Qed.
 Lemma consistency {t} : [ε |-[de] t : tEmpty set @ set] -> False.
 Proof.
   intros H.
-  assert (Hp : no_prop_elim t) by now apply typing_no_prop_elim in H.
   assert (Ht : [LREmpty_ one red_empty_empty | ε ||- t : tEmpty set @ _]).
   {
     eapply Fundamental in H as [?? Vt].
     eapply Properties.redValidTm', Vt.
   }
-  destruct Ht as [nfL nfR [_ Hred] _ []].
-  eapply no_neutral_empty_ctx; [tea|].
-  eapply no_prop_elim_red; [now eapply redtm_sound|tea].
+  destruct Ht, eq.
+  now eapply no_neutral_empty_ctx.
 Qed.
 
 (** Strong normalization *)
@@ -296,14 +245,12 @@ End SN.
 Section NatCanonicityInduction.
 
   Lemma nat_red_empty_ind :
-    (forall t u, [ε ||-Nat t ≅ u:Nat] -> no_prop_elim t ->
+    (forall t u, [ε ||-Nat t ≅ u:Nat] ->
     ∑ n : nat, [ε |- t ≅ qNat n : tNat @ set]) ×
-    (forall t u, NatPropEq ε t u -> no_prop_elim t -> ∑ n : nat, [ε |- t ≅ qNat n : tNat @ set]).
+    (forall t u, NatPropEq ε t u -> ∑ n : nat, [ε |- t ≅ qNat n : tNat @ set]).
   Proof.
     apply NatRedEqInduction.
-    - intros * redL ? eq ? IH Hp.
-      destruct IH as [n].
-      { eapply no_prop_elim_red; [eapply redtm_sound, redL|tea]. }
+    - intros *  ? ? ? ? [n].
       exists n.
       etransitivity; [|tea].
       eapply convtm_exp; [..|eapply lrefl, eq].
@@ -311,14 +258,13 @@ Section NatCanonicityInduction.
       + apply redtm_refl, redL.
       + apply wft_nat; constructor.
       + apply convty_term, convtm_nat; constructor.
-    - intros _; exists 0 ; cbn.
+    - exists 0 ; cbn.
       eapply convtm_zero.
       now repeat constructor.
-    - intros ? ? _ IH Hp.
-      destruct IH as [k]; [exact Hp|].
-      exists (S k) ; simpl.
+    - intros ? ? _ [n].
+      exists (S n) ; simpl.
       now eapply convtm_succ.
-    - intros ? ? [? ?] ?.
+    - intros ? ? [? ?].
       exfalso.
       now eapply no_neutral_empty_ctx.
   Qed.
@@ -328,8 +274,7 @@ Section NatCanonicityInduction.
   Proof.
     intros Ht.
     assert (rε : [ |- ε]) by gen_typing.
-    assert (Hp : no_prop_elim t) by now apply typing_no_prop_elim in Ht.
-    assert [ Nat.natRed (l := one) rε | ε ||- t : tNat @ _] as ?%nat_red_empty_ind; [|now auto|].
+    assert [ Nat.natRed (l := one) rε | ε ||- t : tNat @ _] as ?%nat_red_empty_ind.
     {
       apply Fundamental in Ht as [?? Vt].
       eapply Properties.redValidTm', Vt.
