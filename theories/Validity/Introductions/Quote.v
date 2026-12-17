@@ -56,7 +56,7 @@ assert [Γ |- A' @ set] by now escape.
 assert [Γ |- A ≅ A' @ set] by now escape.
 assert (re : [Γ |- t ≅ t' : A @ set]) by now escape.
 apply snty_nf in re.
-destruct re as (l₀&r₀&[]&[]&?&?&?).
+destruct re as (l₀&r₀&[]&[]&?&?&e); specialize (e eq_refl).
 remember (is_closedn 0 l₀) as b eqn:Hc; symmetry in Hc.
 assert (Hc' : is_closedn 0 r₀ = b).
 { erewrite eqnf_is_closedn; [tea|now apply Symmetric_eqnf]. }

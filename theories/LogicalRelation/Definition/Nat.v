@@ -86,12 +86,12 @@ Section NatRedTmEq.
 
     Definition whredL {t u} : NatRedTmEq t u -> [Γ |- t ↘ tNat @ set].
     Proof.
-      intros []; econstructor; tea; now eapply whnfL.
+      intros []; econstructor; tea; intros _; now eapply whnfL.
     Defined.
 
     Definition whredR {t u} : NatRedTmEq t u -> [Γ |- u ↘ tNat @ set].
     Proof.
-      intros []; econstructor; tea; now eapply whnfR.
+      intros []; econstructor; tea; intros _; now eapply whnfR.
     Defined.
 
   End Def.

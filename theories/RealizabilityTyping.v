@@ -199,7 +199,8 @@ Record ConvTermRzbl (Γ : context) (s : sort) (A t u : term) := {
   cvtm_typ_scoped : well_scoped Γ A;
   cvtm_lhs_scoped : well_scoped Γ t;
   cvtm_rhs_scoped : well_scoped Γ u;
-  cvtm_eqn : eqNf t u;
+  (* Irrelevant terms only need to be normalizing *)
+  cvtm_eqn : eqNfAt s t u;
 }.
 
 Hint Resolve cvtm_ctx_scoped cvtm_typ_scoped cvtm_lhs_scoped cvtm_rhs_scoped : rzbltyping.
@@ -222,11 +223,11 @@ Record TermRedClosure (Γ : context) (s : sort) (A t u : term) := {
 Record RzblNeutralConversion (Γ : context) (s : sort) (A : term) (m n : term) := {
   cvne_ctx_scoped : WfContextRzbl Γ;
   cvne_typ_scoped : well_scoped Γ A;
-  cvne_lhs_whne   : whne m;
+  cvne_lhs_whne   : s = set -> whne m;
   cvne_lhs_scoped : well_scoped Γ m;
-  cvne_rhs_whne   : whne n;
+  cvne_rhs_whne   : s = set -> whne n;
   cvne_rhs_scoped : well_scoped Γ n;
-  cvne_eqn : eqNf m n;
+  cvne_eqn : eqNfAt s m n;
 }.
 
 Module RealizabilityTypingData.
@@ -329,11 +330,11 @@ Qed.
 #[export, refine] Instance ConvTermRzblProperties : ConvTermProperties (ta := rz) := {}.
 Proof.
 all: intros; case_rzbl; split; cbn in *; prod_splitter;
-auto using well_scoped_ren, scoped_S_up, isNf_eqNf, dnf_isNf, dnf, dne.
+auto using well_scoped_ren, scoped_S_up, eqNf_eqNfAt, isNf_eqNf, dnf_isNf, dnf, dne.
 + now split; case_rzbl.
 + split; case_rzbl; eauto; now etransitivity.
-+ now apply eqNf_wk.
-+ now eapply eqNf_exp.
++ now apply eqNfAt_wk.
++ now eapply eqNfAt_exp.
 + now apply eqNf_tProd.
 + now apply eqNf_tSig.
 + now apply eqNf_tLambda.
@@ -352,12 +353,12 @@ all: intros; case_rzbl; try constructor; cbn in *;
   auto using well_scoped_ren, scoped_S_up, whne, whne_ren_wl.
 + now split; case_rzbl.
 + split; case_rzbl; eauto; now etransitivity.
-+ now apply eqNf_wk.
-+ eauto using isNf_eqNf, dnf_isNf, dnf, dne.
++ now apply eqNfAt_wk.
++ eauto using eqNf_eqNfAt, isNf_eqNf, dnf_isNf, dnf, dne.
 + now apply scoped_up_S.
 + now apply eqNf_tApp.
 + now apply eqNf_tNatElim.
-+ now apply eqNf_tEmptyElim.
++ now apply eqNf_eqNfAt, eqNf_tEmptyElim.
 + now apply eqNf_tFst.
 + now apply scoped_up_S.
 + now apply eqNf_tSnd.
@@ -365,9 +366,11 @@ all: intros; case_rzbl; try constructor; cbn in *;
   intros [|[|]]; cbn; eauto with arith.
 + now apply scoped_SS_up.
 + now apply scoped_SS_up.
-+ now apply eqNf_tIdElim.
++ now apply eqNfAt_tIdElim.
 + now apply eqNf_tQuote.
 + now apply eqNf_tInject.
++ discriminate.
++ discriminate.
 Qed.
 
 #[export, refine] Instance RedTypeRzblProperties : RedTypeProperties (ta := rz) := {}.
@@ -417,20 +420,20 @@ Qed.
 
 #[export, refine] Instance RealizabilitySNTypingProperties : SNTypingProperties rz _ _ _ _ _ := {}.
 Proof.
-+ intros * [???? []].
++ intros * [???? (?&?&?&?&?)%eqNfAt_isNf].
   do 2 eexists; prod_splitter; eauto.
-  - split; tea; [|now apply isNf_eqNf].
+  - split; tea; [|now apply eqNf_eqNfAt, isNf_eqNf].
     now eapply isNf_well_scoped.
-  - split; tea; [|now apply isNf_eqNf].
+  - split; tea; [|now apply eqNf_eqNfAt, isNf_eqNf].
     now eapply isNf_well_scoped.
 Qed.
 
 #[export, refine] Instance RealizabilitySNCompleteTypingProperties : SNCompleteTypingProperties rz _ _ _ _ _ _ := {}.
 Proof.
 + intros * [] [] **; split; tea.
-  econstructor; tea.
+  eapply isNf_eqNfAt; tea; eauto.
 + intros * [] [] **; split; tea.
-  econstructor; tea.
+  eapply isNf_eqNfAt; tea; eauto.
 Qed.
 
 End RealizabilityTypingProperties.

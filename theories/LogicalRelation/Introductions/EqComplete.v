@@ -500,7 +500,7 @@ destruct Hrp as [(A&B&a&b&?&?)|], Hrq as [(A'&B'&a'&b'&?&?)|]; subst.
   now eapply eqnf_tSnd.
 Qed.
 
-Lemma NeNf_whne : forall Γ A t u s, [Γ ||-NeNf t ≅ u : A @ s] -> whne t.
+Lemma NeNf_whne : forall Γ A t u, [Γ ||-NeNf t ≅ u : A @ set] -> whne t.
 Proof.
 intros * []; now eapply convneu_whne.
 Qed.
@@ -573,7 +573,7 @@ Proof.
 intros * e e₀ e' e'₀ re re' ?? Heq.
 cbn in *; destruct re as [v], re' as [w]; cbn in *.
 exists v w; tea.
-eapply sncmp_convneu; eauto using tmr_wf_r; try now eapply convneu_whne.
+eapply sncmp_convneu; tea.
 + now eapply isNf_TermRedWf_red.
 + now eapply isNf_TermRedWf_red.
 Qed.
@@ -762,7 +762,7 @@ unshelve econstructor.
     apply snty_nf in Htab as (r₀&s₀&?&?&?&?&?).
     replace a₀ with r₀ by now eapply isNf_irr.
     replace b₀ with s₀ by now eapply isNf_irr.
-    tea.
+    eauto.
 Qed.
 
 Lemma eqnf_complete_Σ : forall Γ l A A',
@@ -977,7 +977,7 @@ unshelve econstructor.
     apply snty_nf in Htab as (r₀&s₀&?&?&?&?&?).
     replace a₀ with r₀ by now eapply isNf_irr.
     replace b₀ with s₀ by now eapply isNf_irr.
-    tea. }
+    eauto. }
   eapply Hcod.
   - eapply irrLREq; [|tea]; reflexivity.
   - eapply rB.

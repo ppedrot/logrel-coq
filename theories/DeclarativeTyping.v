@@ -368,6 +368,10 @@ Section Definitions.
     [Γ |- t ≅ t' : A @ s] ->
     [Γ |- t' ≅ t'' : A @ s] ->
     [Γ |- t ≅ t'' : A @ s]
+  | TermPropIrrel {Γ} {t t' A} :
+    [Γ |- t : A @ prop] ->
+    [Γ |- t' : A @ prop] ->
+    [Γ |- t ≅ t' : A @ prop]
 
   where "[   |- Γ ]" := (WfContextDecl Γ)
   and   "[ Γ |- T @ s ]" := (WfTypeDecl Γ T s)
@@ -394,8 +398,8 @@ Section Definitions.
   give us strong enough inversion principles. *)
 
   Record WeakDeclNeutralConversion (Γ : context) (s : sort) (A : term) (t u : term) := {
-    convnedecl_whne_l : whne t;
-    convnedecl_whne_r : whne u;
+    convnedecl_whne_l : s = set -> whne t;
+    convnedecl_whne_r : s = set -> whne u;
     convnedecl_conv : [ Γ |- t ≅ u : A @ s ];
   }.
 

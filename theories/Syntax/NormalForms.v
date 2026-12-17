@@ -47,7 +47,8 @@ with dne : term -> Set :=
   | dne_tRel {v} : dne (tRel v)
   | dne_tApp {n t} : dne n -> dnf t -> dne (tApp n t)
   | dne_tNatElim {P hz hs n} : dnf P -> dnf hz -> dnf hs -> dne n -> dne (tNatElim P hz hs n)
-  | dne_tEmptyElim {s P n} : dnf P -> dne n -> dne (tEmptyElim s P n)
+  | dne_tEmptyElim {P n} : dnf P -> dne n -> dne (tEmptyElim set P n)
+  | dne_tEmptyPropElim {P n} : dnf P -> dne (tEmptyElim prop P n) (* irrelevant argument *)
   | dne_tFst {n} : dne n -> dne (tFst n)
   | dne_tSnd {n} : dne n -> dne (tSnd n)
   | dne_tIdElim {A x P hr y e} : dnf A -> dnf x -> dnf P -> dnf hr -> dnf y -> dne e -> dne (tIdElim A x P hr y e)
@@ -61,10 +62,10 @@ Scheme
   Induction for dnf Sort Type with
   Induction for dne Sort Type.
 
-Definition dnf_dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 :=
+Definition dnf_dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 :=
   pair
-    (dnf_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21)
-    (dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21).
+    (dnf_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22)
+    (dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22).
 
 (** ** Weak-head normal forms and neutrals. *)
 
@@ -148,10 +149,30 @@ Qed.
 
 #[global] Hint Resolve neSort nePi neLambda : gen_typing.
 
-(** Weak-head neutrals can be closed due to [whne_tEmptyPropElim], but deep neutrals cannot. *)
-Lemma closed0_dne : forall t, closed0 t -> dne t -> False.
+(** Terms that never eliminate an inhabitant of the empty proposition. *)
+Fixpoint no_prop_elim (t : term) {struct t} : bool :=
+match t with
+| tRel _ | tSort _ | tNat | tZero | tEmpty _ => true
+| tProd A B | tSig A B => no_prop_elim A && no_prop_elim B
+| tLambda A t => no_prop_elim A && no_prop_elim t
+| tApp t u => no_prop_elim t && no_prop_elim u
+| tSucc t | tFst t | tSnd t => no_prop_elim t
+| tNatElim P hz hs t => no_prop_elim P && no_prop_elim hz && no_prop_elim hs && no_prop_elim t
+| tEmptyElim set P t => no_prop_elim P && no_prop_elim t
+| tEmptyElim prop _ _ => false
+| tPair A B a b => no_prop_elim A && no_prop_elim B && no_prop_elim a && no_prop_elim b
+| tId A t u => no_prop_elim A && no_prop_elim t && no_prop_elim u
+| tRefl A t | tQuote A t => no_prop_elim A && no_prop_elim t
+| tIdElim A x P hr y e =>
+  no_prop_elim A && no_prop_elim x && no_prop_elim P && no_prop_elim hr && no_prop_elim y && no_prop_elim e
+| tInject A t u e => no_prop_elim A && no_prop_elim t && no_prop_elim u && no_prop_elim e
+end.
+
+(** The scrutinee of [tEmptyElim prop] is irrelevant, so that this term is neutral whatever it is
+  applied to, including when it is closed. This is the only way to build a closed neutral term. *)
+Lemma closed0_dne : forall t, no_prop_elim t -> closed0 t -> dne t -> False.
 Proof.
-unfold closed0; induction t; intros Hc Ht; inversion Ht; subst; cbn in *; eauto.
+unfold closed0; induction t; intros Hp Hc Ht; inversion Ht; subst; cbn in *; eauto.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end; eauto.
 Qed.
 
@@ -579,7 +600,8 @@ Fixpoint is_nf ne t {struct t} := match t with
 | tRel _ => true
 | tApp t u => is_nf true t && is_nf false u
 | tNatElim P hz hs n => is_nf false P && is_nf false hz && is_nf false hs && is_nf true n
-| tEmptyElim _ P e => is_nf false P && is_nf true e
+| tEmptyElim set P e => is_nf false P && is_nf true e
+| tEmptyElim prop P _ => is_nf false P
 | tFst t => is_nf true t
 | tSnd t => is_nf true t
 | tIdElim A x P hr y e =>
@@ -618,6 +640,7 @@ Definition is_whne t := is_wnf true t.
 Lemma is_nf_incl : forall t, is_dne t -> is_dnf t.
 Proof.
 induction t; cbn; intros.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: repeat (apply andb_true_intro; split); eauto.
 Qed.
@@ -635,6 +658,7 @@ Lemma is_nf_dnf_dne :
   forall t, (is_dnf t = true -> dnf t) × (is_dne t = true -> dne t).
 Proof.
 induction t; split; intros; cbn in *.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
 all: repeat match goal with H : _ × _ |- _ => destruct H end.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: try discriminate.

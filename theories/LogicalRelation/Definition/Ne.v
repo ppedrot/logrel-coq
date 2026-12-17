@@ -66,11 +66,11 @@ Module neRedTmEq.
 
   Definition whredL `{GenericTypingProperties} {Γ : context} {s : sort} {t u A B : term} {R : [ Γ ||-ne A ≅ B @ s]} :
     neRedTmEq R t u -> [Γ |- t ↘  R.(neRedTy.tyL) @ s].
-  Proof.  intros []; econstructor; tea; constructor; now eapply convneu_whne. Defined.
+  Proof.  intros []; econstructor; tea; intros ->; constructor; now eapply convneu_whne. Defined.
 
   Definition whredR `{GenericTypingProperties} {Γ : context} {s : sort} {t u A B : term} {R : [ Γ ||-ne A ≅ B @ s]} :
     neRedTmEq R t u -> [Γ |- u ↘  R.(neRedTy.tyL) @ s].
-  Proof. intros []; econstructor; tea; constructor; eapply convneu_whne; now symmetry. Defined.
+  Proof. intros []; econstructor; tea; intros ->; constructor; eapply convneu_whne; now symmetry. Defined.
 
 End neRedTmEq.
 
@@ -85,6 +85,19 @@ Instance neRedTmWhRedTm `{GenericTypingProperties} {Γ s A B} (R : [Γ ||-ne A �
 Next Obligation.
   destruct h; cbn; eapply convtm_convneu; tea.
   destruct R; cbn in *; constructor; now eapply convneu_whne.
+Qed.
+
+(** Any two well-formed inhabitants of a neutral proposition are convertible as neutrals,
+  since all normal forms at sort [prop] are considered to be neutral. *)
+Lemma convneu_prop `{GenericTypingProperties} {Γ A A' t t' u u'} :
+  [Γ |- A @ prop] -> [Γ |- A ~ A' : tSort prop @ set] ->
+  [Γ |- t : A @ prop] -> [Γ |- u : A @ prop] ->
+  [Γ |- t ~ t' : A @ prop] -> [Γ |- u ~ u' : A @ prop] ->
+  [Γ |- t ~ u : A @ prop].
+Proof.
+  intros ? HA ?? Ht Hu.
+  assert (isPosType A) by (constructor; now eapply convneu_whne).
+  eapply convneu_irrel; tea; eapply convtm_convneu; tea; now eapply lrefl.
 Qed.
 
 (** ** Reducibility of neutrals at an arbitrary type *)
@@ -105,7 +118,7 @@ Module NeNf.
   Proof.
     intros []; econstructor.
     1: now eapply redtmwf_refl.
-    constructor; now eapply convneu_whne.
+    intros ->; constructor; now eapply convneu_whne.
   Defined.
 
   Definition whredR `{GenericTypingProperties} {Γ : context} {s : sort} {t u A : term} :
@@ -113,7 +126,7 @@ Module NeNf.
   Proof.
     intros []; econstructor.
     1: now eapply redtmwf_refl.
-    constructor; eapply convneu_whne; now symmetry.
+    intros ->; constructor; eapply convneu_whne; now symmetry.
   Defined.
 
   Definition conv_ `{GenericTypingProperties} {Γ : context} {t u A B : term} {s} :

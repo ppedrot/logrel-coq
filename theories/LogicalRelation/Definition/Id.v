@@ -100,10 +100,10 @@ Section IdRedTmEq.
     Proof. intros []%IdPropEq_isId ; now eapply isId_whnf. Qed.
 
     Definition whredL {t u} : @IdRedTmEq t u -> [Γ |- t ↘ IdRedTyPack.outTy IA @ set].
-    Proof. intros []; econstructor; tea; now eapply whnfL. Defined.
+    Proof. intros []; econstructor; tea; intros _; now eapply whnfL. Defined.
 
     Definition whredR {t u} : @IdRedTmEq t u -> [Γ |- u ↘ IdRedTyPack.outTy IA @ set].
-    Proof. intros []; econstructor; tea; now eapply whnfR. Defined.
+    Proof. intros []; econstructor; tea; intros _; now eapply whnfR. Defined.
   End Def.
 
 End IdRedTmEq.

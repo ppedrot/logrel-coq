@@ -21,7 +21,8 @@ Inductive pred : term -> term -> Set :=
 | pred_natelimsucc {P P' hz hz' hs hs' t t'} : [P ⇉ P'] -> [hz ⇉ hz'] -> [hs ⇉ hs'] -> [t ⇉ t'] ->
   [tNatElim P hz hs (tSucc t) ⇉ tApp (tApp hs' t') (tNatElim P' hz' hs' t')]
 | pred_empty {s} : [tEmpty s ⇉ tEmpty s]
-| pred_emptyelim {s P P' t t'} : [P ⇉ P'] -> [t ⇉ t'] -> [tEmptyElim s P t ⇉ tEmptyElim s P' t']
+| pred_emptyelim {P P' t t'} : [P ⇉ P'] -> [t ⇉ t'] -> [tEmptyElim set P t ⇉ tEmptyElim set P' t']
+| pred_emptypropelim {P P' t t'} : [P ⇉ P'] -> [tEmptyElim prop P t ⇉ tEmptyElim prop P' t']
 | pred_sig {A A' B B'} : [A ⇉ A'] -> [B ⇉ B'] -> [tSig A B ⇉ tSig A' B']
 | pred_pair {A A' B B' a a' b b'} : [a ⇉ a'] -> [b ⇉ b'] ->
   [tPair A B a b ⇉ tPair A' B' a' b']
@@ -59,6 +60,7 @@ where "[ t ⇉ u ]" := (pred t u).
 Lemma pred_refl : forall t, [t ⇉ t].
 Proof.
 induction t; try eauto using pred.
+destruct s; eauto using pred.
 Qed.
 
 Lemma red_pred : forall t u, [t ⇶ u] -> [t ⇉ u].
@@ -142,7 +144,9 @@ Qed.
 
 Lemma pred_unannot_id : forall t t', dnf (unannot t) -> [t ⇉ t'] -> unannot t = unannot t'.
 Proof.
-induction t; cbn; intros t' Hnf Hr; inversion Hr; subst; cbn; inversion Hnf; subst.
+induction t.
+all: try match goal with s : sort |- _ => destruct s end.
+all: cbn; intros t' Hnf Hr; inversion Hr; subst; cbn; inversion Hnf; subst.
 all: try match goal with H : dne _ |- _ => now inversion H end.
 all: try now eauto using pred.
 all: try now (f_equal; eauto using pred).
@@ -220,14 +224,16 @@ Qed.
 
 Lemma eqannot_qNat_inv : forall t n, eqannot t (qNat n) -> t = qNat n.
 Proof.
-intros t n; revert t; induction n; intros t Ht; cbn in *; destruct t; cbn in Ht; try discriminate Ht.
+intros t n; revert t; induction n; intros t Ht; unfold eqannot in Ht; cbn in *; inv_unannot Ht t.
 + reflexivity.
 + f_equal; apply IHn; unfold eqannot in *; cbn in Ht; congruence.
 Qed.
 
 Lemma pred_diamond : forall t, diamond t.
 Proof.
-intros t; induction t; intros tl lr Hrl Hrr; inversion Hrl; subst; inversion Hrr; subst.
+intros t; induction t.
+all: try match goal with s : sort |- _ => destruct s end.
+all: intros tl lr Hrl Hrr; inversion Hrl; subst; inversion Hrr; subst.
 all: try now (eexists; eauto using pred).
 all: try now saturate_diamond; eauto 10 using pred.
 + inversion H1; subst; clear H1.

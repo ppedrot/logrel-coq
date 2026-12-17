@@ -27,7 +27,8 @@ Inductive sred : red_tag -> term -> term -> Set :=
   [w →w* tNatElim P hz hs t] ->
   [P →s P'] -> [hz →s hz'] -> [hs →s hs'] -> [t →s t'] -> [w →s tNatElim P' hz' hs' t']
 | sred_empty {w s} : [w →w* tEmpty s] -> [w →s tEmpty s]
-| sred_emptyelim {w s P P' t t'} : [w →w* tEmptyElim s P t] -> [P →s P'] -> [t →s t'] -> [w →s tEmptyElim s P' t']
+| sred_emptyelim {w P P' t t'} : [w →w* tEmptyElim set P t] -> [P →s P'] -> [t →s t'] -> [w →s tEmptyElim set P' t']
+| sred_emptypropelim {w P P' t t'} : [w →w* tEmptyElim prop P t] -> [P →s P'] -> [w →s tEmptyElim prop P' t']
 | sred_sig {w A A' B B'} : [w →w* tSig A B] -> [A →s A'] -> [B →s B'] -> [w →s tSig A' B']
 | sred_pair {w A A' B B' a a' b b'} : [w →w* tPair A B a b] -> [a →s a'] -> [b →s b'] ->
   [w →s tPair A' B' a' b']
@@ -103,6 +104,7 @@ Qed.
 Lemma sred_refl : forall t, [t →s t].
 Proof.
 induction t; eauto using sred.
+destruct s; eauto using sred.
 Qed.
 
 Lemma wsred_step : forall t u, [t →w u] -> [t →w* u].
@@ -323,7 +325,9 @@ Qed.
 
 Lemma sred_pred_trans : forall t u u', [t →s u] -> [u ⇉ u'] -> [t →s u'].
 Proof.
-intros t u; revert t; induction u; intros t u' Hst Hred.
+intros t u; revert t; induction u.
+all: try match goal with s : sort |- _ => destruct s end.
+all: intros t u' Hst Hred.
 all: try now inversion Hred.
 all: try now (inversion Hst; subst; inversion Hred; subst; eauto using sred).
 + inversion Hst; subst.
@@ -560,7 +564,7 @@ assert (Hwhne : forall t u, unannot t = unannot u -> whne t -> whne u).
 { intros; now eapply whne_eqannot. }
 unfold eqannot; intros deep t t' u Htt' Hr; revert t' Htt'; induction Hr; intros; cbn in *.
 all: try match goal with H : is_true ?deep |- _ => destruct deep; [|discriminate H] end.
-all: repeat match goal with H : _ = unannot ?t |- _ => destruct t; try discriminate H; []; try (injection H; intros; subst); clear H end.
+all: repeat match goal with H : _ = unannot ?t |- _ => inv_unannot H t; []; try (injection H; intros; subst); clear H end.
 all: repeat match goal with
   | H : forall (t' : term), (unannot ?t = unannot t') -> _, H' : unannot ?t = _ |- _ =>
     specialize (H _ H'); destruct H as (?&?&?)
@@ -649,11 +653,6 @@ all: try now (eapply qred_dqred, IHsred; eauto using whnf, whne; eapply qred_ref
   eexists; split; [now apply eqannot_tNatElim|].
   apply dredalg_natElim; eauto using dne_eqannot, dnf_eqannot.
 + destruct IHsred3 as (t₀&?&Ht); eauto using dne, dnf.
-  destruct s; cycle 1.
-  { eapply qred_trans; [eapply qred_dqred, IHsred1; [|apply qred_refl]|]; eauto using whnf, whne.
-    destruct IHsred2 as (P₀&?&?); tea.
-    eexists; split; [now apply eqannot_tEmptyElim|].
-    apply dredalg_emptyPropElim; eauto using dne_eqannot, dnf_eqannot. }
   apply dredalg_whne_inv in Ht; [|eapply dne_eqannot; tea].
   destruct Ht as (tn&?&?&?).
   assert (qred false (tEmptyElim set P t) (tEmptyElim set P tn)).
@@ -662,6 +661,10 @@ all: try now (eapply qred_dqred, IHsred; eauto using whnf, whne; eapply qred_ref
   destruct IHsred2 as (P₀&?&?); tea.
   eexists; split; [now apply eqannot_tEmptyElim|].
   apply dredalg_emptyElim; eauto using dne_eqannot, dnf_eqannot.
++ eapply qred_trans; [eapply qred_dqred, IHsred1; [|apply qred_refl]|]; eauto using whnf, whne.
+  destruct IHsred2 as (P₀&?&?); tea.
+  eexists; split; [now apply (eqannot_tEmptyPropElim P' P₀ t' t)|].
+  now apply dredalg_emptyPropElim.
 + eapply qred_trans.
   - apply qred_dqred, IHsred1; [|apply qred_refl]; eauto using whnf, whne.
   - destruct IHsred2 as (A₀&?&?); tea.
@@ -745,7 +748,7 @@ all: try now (eapply qred_dqred, IHsred; eauto using whnf, whne; eapply qred_ref
   expandopt; caseval; try casenf.
   - apply eval_dredalg in Hrw, Hr.
     edestruct IHsred as (u₀&Hu₀&?); [|now apply red_qred|]; eauto using whnf, whne.
-    destruct u₀; try discriminate Hu₀; unfold eqannot in Hu₀; cbn in Hu₀; injection Hu₀; intros.
+    unfold eqannot in Hu₀; cbn in Hu₀; inv_unannot Hu₀ u₀; injection Hu₀; intros.
     eapply eqannot_redalg_qred in Hr; [|eapply eqannot_subst1; tea; reflexivity].
     destruct Hr as (v&?&?).
     eexists; split; [etransitivity; tea|].
@@ -766,14 +769,14 @@ all: try now (eapply qred_dqred, IHsred; eauto using whnf, whne; eapply qred_ref
   expandopt; caseval; try casenf.
   - apply eval_dredalg in Hr, Hrw.
     edestruct IHsred as (n₀&Hn₀&?); [|now apply red_qred|]; eauto using whnf, whne.
-    destruct n₀; try discriminate Hn₀.
+    unfold eqannot in Hn₀; cbn in Hn₀; inv_unannot Hn₀ n₀.
     eexists; split; [tea|].
     etransitivity; [|tea].
     etransitivity; [now eapply redalg_natElim|].
     apply redalg_one_step; constructor.
   - apply eval_dredalg in Hr, Hrw.
     edestruct IHsred as (n₀&Hn₀&?); [|now apply red_qred|]; eauto using whnf, whne.
-    destruct n₀; try discriminate Hn₀; unfold eqannot in Hn₀; cbn in Hn₀; injection Hn₀; intros.
+    unfold eqannot in Hn₀; cbn in Hn₀; inv_unannot Hn₀ n₀; injection Hn₀; intros.
     match type of Hr with [tApp (tApp hs ?r) (tNatElim P hz hs ?r) ⤳* _] =>
       assert (eqannot (tApp (tApp hs r) (tNatElim P hz hs r)) (tApp (tApp hs n₀) (tNatElim P hz hs n₀)))
     end.
@@ -816,7 +819,7 @@ all: try now (eapply qred_dqred, IHsred; eauto using whnf, whne; eapply qred_ref
   expandopt; caseval; try casenf.
   - apply eval_dredalg in Hr, Hrw.
     edestruct IHsred as (p₀&Hp₀&?); [|now apply red_qred|]; eauto using whnf, whne.
-    destruct p₀; try discriminate Hp₀; unfold eqannot in Hp₀; cbn in Hp₀; injection Hp₀; intros.
+    unfold eqannot in Hp₀; cbn in Hp₀; inv_unannot Hp₀ p₀; injection Hp₀; intros.
     eapply eqannot_redalg_qred in Hr; [|tea].
     destruct Hr as (r₁&?&?).
     eexists; split; [etransitivity; tea|].
@@ -840,7 +843,7 @@ all: try now (eapply qred_dqred, IHsred; eauto using whnf, whne; eapply qred_ref
   expandopt; caseval; try casenf.
   - apply eval_dredalg in Hr, Hrw.
     edestruct IHsred as (p₀&Hp₀&?); [|now apply red_qred|]; eauto using whnf, whne.
-    destruct p₀; try discriminate Hp₀; unfold eqannot in Hp₀; cbn in Hp₀; injection Hp₀; intros.
+    unfold eqannot in Hp₀; cbn in Hp₀; inv_unannot Hp₀ p₀; injection Hp₀; intros.
     eapply eqannot_redalg_qred in Hr; [|tea].
     destruct Hr as (r₁&?&?).
     eexists; split; [etransitivity; tea|].
@@ -867,7 +870,7 @@ all: try now (eapply qred_dqred, IHsred; eauto using whnf, whne; eapply qred_ref
   expandopt; caseval; try casenf.
   - apply eval_dredalg in Hr, Hrw.
     edestruct IHsred as (e₀&He₀&?); [|now apply red_qred|]; eauto using whnf, whne.
-    destruct e₀; try discriminate He₀; unfold eqannot in He₀; cbn in He₀; injection He₀; intros.
+    unfold eqannot in He₀; cbn in He₀; inv_unannot He₀ e₀; injection He₀; intros.
     eexists; split; [tea|].
     etransitivity; [|tea].
     etransitivity; [now eapply redalg_idElim|].
@@ -897,7 +900,7 @@ all: try now (eapply qred_dqred, IHsred; eauto using whnf, whne; eapply qred_ref
   expandopt; caseval; try casenf.
   - apply eval_dredalg in Hr, Hrw.
     edestruct IHsred as (e₀&He₀&?); [|now apply red_qred|]; eauto using whnf, whne.
-    destruct e₀; try discriminate He₀; unfold eqannot in He₀; cbn in He₀; injection He₀; intros.
+    unfold eqannot in He₀; cbn in He₀; inv_unannot He₀ e₀; injection He₀; intros.
     eexists; split; [tea|].
     etransitivity; [|tea].
     etransitivity; [now eapply redalg_inject|].
@@ -931,8 +934,10 @@ Inductive erased : term -> term -> Set :=
 | erased_tNatElim {P P' hz hz' hs hs' t t'} :
   erased P P' -> erased hz hz' -> erased hs hs' -> erased t t' -> erased (tNatElim P hz hs t) (tNatElim P' hz' hs' t')
 | erased_tEmpty {s} : erased (tEmpty s) (tEmpty s)
-| erased_tEmptyElim {s P P' t t'} :
-  erased P P' -> erased t t' -> erased (tEmptyElim s P t) (tEmptyElim s P' t')
+| erased_tEmptyElim {P P' t t'} :
+  erased P P' -> erased t t' -> erased (tEmptyElim set P t) (tEmptyElim set P' t')
+| erased_tEmptyPropElim {P P' t t'} :
+  erased P P' -> erased (tEmptyElim prop P t) (tEmptyElim prop P' t')
 | erased_tSig {A A' B B'} : erased A A' -> erased B B' -> erased (tSig A B) (tSig A' B')
 | erased_tPair {A A' B B' a a' b b'} :
   erased a a' -> erased b b' -> erased (tPair A B a b) (tPair A' B' a' b')
@@ -953,6 +958,7 @@ Inductive erased : term -> term -> Set :=
 Lemma erase_erased : forall t, erased t (erase t).
 Proof.
 induction t; cbn; try now (constructor; eauto).
+all: try match goal with s : sort |- _ => destruct s; try now (constructor; eauto) end.
 + remember (erase t2) as t2'.
   destruct (eta_fun_intro t2'); subst.
   - now apply erased_tLambda.
@@ -968,7 +974,7 @@ Lemma erased_eqnf : forall t t', erased t t' -> eqnf t t'.
 Proof.
 induction 1; eauto using
   eqnf_tRel, eqnf_tSort, eqnf_tProd, eqnf_tLambda, eqnf_tApp, eqnf_tNat, eqnf_tZero, eqnf_tSucc,
-  eqnf_tNatElim, eqnf_tEmpty, eqnf_tEmptyElim, eqnf_tSig, eqnf_tPair, eqnf_tFst, eqnf_tSnd, eqnf_tId,
+  eqnf_tNatElim, eqnf_tEmpty, eqnf_tEmptyElim, eqnf_tEmptyPropElim, eqnf_tSig, eqnf_tPair, eqnf_tFst, eqnf_tSnd, eqnf_tId,
   eqnf_tRefl, eqnf_tIdElim, eqnf_tQuote, eqnf_tInject, eqnf_tLambda_whne, eqnf_tPair_whne.
 Qed.
 
@@ -1031,6 +1037,7 @@ Qed.
 Lemma erased_refl : forall t, erased t t.
 Proof.
 induction t; eauto using erased.
+destruct s; eauto using erased.
 Qed.
 
 Lemma erased_trans : forall t u r, erased t u -> erased u r -> erased t r.
@@ -1068,7 +1075,8 @@ Qed.
 Lemma eqannot_erased : forall t u, eqannot t u -> erased t u.
 Proof.
 unfold eqannot; induction t; intros u Heq.
-all: destruct u; cbn in Heq; try discriminate Heq; try injection Heq; intros; subst.
+all: try match goal with s : sort |- _ => destruct s end.
+all: cbn in Heq; inv_unannot Heq u; try injection Heq; intros; subst.
 all: eauto 10 using erased.
 Qed.
 
@@ -1107,7 +1115,7 @@ Proof.
 intros t r r' Hr.
 remember RedStd as tag eqn:Htag in *.
 revert r' Htag. induction Hr; intros r' Htag Heq; try discriminate Htag.
-all: try (unfold eqannot in Heq; destruct r'; cbn in Heq; try discriminate Heq; []); try (injection Heq; intros; subst).
+all: try (unfold eqannot in Heq; cbn in Heq; inv_unannot Heq r'; []); try (injection Heq; intros; subst).
 all: eauto 10 using sred.
 Qed.
 
@@ -1146,8 +1154,8 @@ inversion Hrr; subst.
   assert (Hred := H3); apply dredalg_ren_adj in H3; [|apply shift_inj].
   destruct H3; subst.
   apply redalg_ren_inv in Hred; [|apply shift_inj].
-  unfold eqannot in Hr₀; destruct r; cbn in Hr₀; try discriminate Hr₀; injection Hr₀; intros; subst.
-  destruct r2; cbn in H; try discriminate H; injection H; intros; subst.
+  unfold eqannot in Hr₀; inv_unannot Hr₀ r; injection Hr₀; intros; subst.
+  inv_unannot H r2; injection H; intros; subst.
   left; eexists; split; [|now apply eqannot_tApp].
   eapply pred_sred, dredalg_pred_clos.
   etransitivity; [now apply gred_red|tea].
@@ -1178,8 +1186,8 @@ all: match goal with Hl : [?t ↓ ?l], Hr : [?t ↓ ?r] |- _ => assert (l = r) b
 + inv_whne.
 + inv_whne.
 + match goal with Hl : [?t ⇊ ?l], Hr : [?t ⇊ ?r] |- _ => assert (l = r) by now eapply bigstep_det end; subst.
-  unfold eqannot in Hp; cbn in Hp; destruct p; try discriminate Hp; injection Hp; intros; subst.
-  unfold eqannot in Hq; cbn in Hq; destruct q; try discriminate Hq; injection Hq; intros; subst.
+  unfold eqannot in Hp; cbn in Hp; inv_unannot Hp p; injection Hp; intros; subst.
+  unfold eqannot in Hq; cbn in Hq; inv_unannot Hq q; injection Hq; intros; subst.
   left; eexists; split; [|split]; tea.
   eapply pred_sred, dredalg_pred_clos.
   etransitivity; [apply gred_red|]; now apply bigstep_dredalg.
@@ -1224,9 +1232,9 @@ all: eauto using sred, wsred_app, wsred_natElim, wsred_idElim, wsred_emptyElim, 
   - edestruct IHsred2 as (v₀&Hv&Hr); tea.
     eapply sred_eta_fun in Hr; [|eauto using erased_dnf].
     destruct Hr as [(?&?&Heq)|(?&?&?&?)]; subst.
-    * unfold eqannot in Heq; cbn in Heq; destruct v₀; try discriminate Heq.
-      cbn in Heq; injection Heq; intros; subst.
-      destruct v₀2; cbn in H1; try discriminate H1; injection H1; intros; subst.
+    * unfold eqannot in Heq; cbn in Heq; inv_unannot Heq v₀.
+      injection Heq; intros; subst.
+      inv_unannot H1 v₀2; injection H1; intros; subst.
       eexists; split; [apply erased_tLambda_eta|].
       { eapply erased_trans; [tea|]; constructor; [now apply eqannot_erased|constructor]. }
       now eapply redalg_sred_trans.

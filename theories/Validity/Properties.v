@@ -194,6 +194,13 @@ Lemma redValidTm' {Γ Γ' A A' l s t t'} {VΓ : [||-v Γ ≅ Γ']} {VA : [_ ||-v
   (RA : [Γ ||-<l> A ≅ A' @ s]) (Vt : [Γ ||-v<l> t ≅ t' : _ | _ | VA]) :  [Γ ||-<l> t ≅ t' : _ | RA].
 Proof. now eapply irrLR, redValidTm. Qed.
 
+(** Proof irrelevance: any two valid inhabitants of a proposition are related *)
+Lemma irrelValidTmProp {Γ Γ' A A' l t t' u u'} {VΓ : [||-v Γ ≅ Γ']} {VA : [_ ||-v<l> A ≅ A' @ prop | VΓ ]} :
+  [Γ ||-v<l> t ≅ t' : _ | _ | VA] -> [Γ ||-v<l> u ≅ u' : _ | _ | VA] -> [Γ ||-v<l> t ≅ u' : _ | _ | VA].
+Proof.
+  intros Vt Vu; constructor; intros; instValid Vσσ'.
+  eapply irrelRedTmProp; [tea|now eapply ureflRedTm].
+Qed.
 
 Lemma wkrenSubst {Γ Δ} (ρ : Δ ≤ Γ) :
   forall {Γ' Δ'} (VΓ : [||-v Γ ≅ Γ']) (VΔ : [||-v Δ ≅ Δ'])  {Ξ σ σ'} (wfΞ : [|- Ξ]),

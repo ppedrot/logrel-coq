@@ -70,7 +70,8 @@ Section RedDefinitions.
     {
       tmred_whnf : term ;
       tmred_whnf_red :> @TermRedWf Γ s A t tmred_whnf ;
-      tmred_whnf_whnf :> whnf tmred_whnf
+      (* Irrelevant terms are always considered to be in normal form. *)
+      tmred_whnf_whnf :> s = set -> whnf tmred_whnf
     }.
 
   (** *** Lifting of typing and conversion to contexts and substitutions *)
@@ -469,7 +470,8 @@ Section GenericTyping.
     convneu_conv {Γ t u A A' s} : [Γ |- t ~ u : A @ s] -> [Γ |- A ≅ A' @ s] -> [Γ |- t ~ u : A' @ s] ;
     convneu_wk {Γ Δ t u A s} (ρ : Δ ≤ Γ) :
       [|- Δ ] -> [Γ |- t ~ u : A @ s] -> [Δ |- t⟨ρ⟩ ~ u⟨ρ⟩ : A⟨ρ⟩ @ s] ;
-    convneu_whne {Γ A t u s} : [Γ |- t ~ u : A @ s] -> whne t;
+    (* Neutrality is only meaningful for relevant terms, see [convneu_irrel]. *)
+    convneu_whne {Γ A t u} : [Γ |- t ~ u : A @ set] -> whne t;
     convneu_var {Γ n A s} :
       [Γ |- tRel n : A @ s] -> [Γ |- tRel n ~ tRel n : A @ s] ;
     convneu_app {Γ f g t u A B} :
@@ -535,6 +537,16 @@ Section GenericTyping.
 (*       dnf t -> dnf t' -> dnf u -> dnf u' -> *)
 (*       (~ is_closedn 0 t) + (~ is_closedn 0 u) -> (~ is_closedn 0 t') + (~ is_closedn 0 u') -> *)
 (*       [Γ |- tReflect t u ~ tReflect t' u' : tTotal t₀ u₀ @ set]; *)
+    (* Any two well-formed irrelevant terms are convertible. *)
+    convneu_irrel {Γ A t t'} :
+      [Γ |- A @ prop] ->
+      (* Typing: required by declarative instance *)
+      [Γ |- t : A @ prop] ->
+      [Γ |- t' : A @ prop] ->
+      (* Reflexive conversion: required by realizability instance, for normalization *)
+      [Γ |- t ≅ t : A @ prop] ->
+      [Γ |- t' ≅ t' : A @ prop] ->
+      [Γ |- t ~ t' : A @ prop]
   }.
 
   Class RedTypeProperties :=
@@ -715,7 +727,9 @@ Class GenericTypingProperties `(ta : tag)
 Class SNTypingProperties `(ta : tag) `(WfContext ta) `(WfType ta) `(Typing ta) `(ConvType ta) `(ConvTerm ta)
 := {
   snty_nf : forall Γ A t u s, [ Γ |- t ≅ u : A @ s ] ->
-    ∑ (t₀ : term), ∑ (u₀ : term), isNf t t₀ × isNf u u₀ × [Γ |- t ≅ t₀ : A @ s] × [Γ |- u ≅ u₀ : A @ s] × eqnf t₀ u₀;
+    ∑ (t₀ : term), ∑ (u₀ : term), isNf t t₀ × isNf u u₀ × [Γ |- t ≅ t₀ : A @ s] × [Γ |- u ≅ u₀ : A @ s] ×
+    (* Convertible irrelevant terms are normalizing but have unrelated normal forms. *)
+    (s = set -> eqnf t₀ u₀);
 }.
 
 Class SNCompleteTypingProperties `(ta : tag) `(WfContext ta) `(WfType ta) `(Typing ta) `(ConvType ta) `(ConvTerm ta) `(ConvNeuConv ta)
@@ -1507,11 +1521,11 @@ Section GenericConsequences.
     all: now eapply redty_sound.
   Qed.
 
-  Lemma whredtm_det {Γ t A A' s s'} (red1 : [Γ |- t ↘ A @ s]) (red2 : [Γ |- t ↘ A' @ s']) :
+  Lemma whredtm_det {Γ t A A'} (red1 : [Γ |- t ↘ A @ set]) (red2 : [Γ |- t ↘ A' @ set]) :
     red1.(tmred_whnf) = red2.(tmred_whnf).
   Proof.
     destruct red1 as [? []], red2 as [? []]; cbn.
-    eapply whred_det; tea.
+    eapply whred_det; eauto.
     all: now eapply redtm_sound.
   Qed.
 
@@ -1523,7 +1537,7 @@ Section GenericConsequences.
     all: now eapply redty_sound.
   Qed.
 
-  Lemma whredtm_ty_det {Γ t A s s'} (whrty : [Γ |- t ↘ @ s ]) (whrtm : [Γ |- t ↘  A @ s']) : whrty.(tyred_whnf) = whrtm.(tmred_whnf).
+  Lemma whredtm_ty_det {Γ t A s} (whrty : [Γ |- t ↘ @ s ]) (whrtm : [Γ |- t ↘  A @ set]) : whrty.(tyred_whnf) = whrtm.(tmred_whnf).
   Proof. eapply whred_det; gtyping. Qed.
 
   Lemma whredty_whnf {Γ A s} (whA : [Γ |- A ↘ @ s ]) : whnf A -> A = whA.(tyred_whnf).

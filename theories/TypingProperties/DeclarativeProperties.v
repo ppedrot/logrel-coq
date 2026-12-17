@@ -355,6 +355,8 @@ Section TypingWk.
       now econstructor.
     - intros * _ IHt _ IHt' ? ρ ?.
       now econstructor.
+    - intros * _ IHt _ IHt' ? ρ ?.
+      eapply TermPropIrrel; [now eapply IHt|now eapply IHt'].
   Qed.
 
 End TypingWk.
@@ -789,14 +791,14 @@ Module WeakDeclarativeTypingProperties.
   #[export, refine] Instance ConvNeuDeclProperties : ConvNeuProperties (ta := de) := {}.
   Proof.
   - split; red.
-    + intros ?? []; split; tea; now econstructor.
-    + intros ??? [] []; split; tea; now econstructor.
-  - intros ?????? [] ?; split; tea; now econstructor.
+    + intros ?? []; split; tea; now eapply TermSym.
+    + intros ??? [] []; split; tea; now eapply TermTrans.
+  - intros ?????? [] ?; split; tea; now eapply TermConv.
   - intros * ? []; split.
-    + now eapply whne_ren.
-    + now eapply whne_ren.
+    + intros; eapply whne_ren; eauto.
+    + intros; eapply whne_ren; eauto.
     + now eapply typing_wk.
-  - now intros * [].
+  - intros * []; eauto.
   - intros *; split; now econstructor.
   - intros ??????? [] ?; split; now econstructor.
   - intros ???????????? []; split; now econstructor.
@@ -808,6 +810,8 @@ Module WeakDeclarativeTypingProperties.
     econstructor; tea.
   - intros * ???? []; split; eauto using whne.
     econstructor; tea.
+  - intros; split; [discriminate|discriminate|].
+    now eapply TermPropIrrel.
 (*
   - intros; econstructor; now econstructor.
   - intros; econstructor; eauto using whne.

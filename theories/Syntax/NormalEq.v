@@ -147,7 +147,11 @@ Fixpoint erase (t : term) := match t with
 | tApp t u => tApp (erase t) (erase u)
 | tSucc t => tSucc (erase t)
 | tNatElim P hz hs t => tNatElim (erase P) (erase hz) (erase hs) (erase t)
-| tEmptyElim s P t => tEmptyElim s (erase P) (erase t)
+| tEmptyElim s P t =>
+  match s with
+  | set => tEmptyElim set (erase P) (erase t)
+  | prop => tEmptyElim prop (erase P) U
+  end
 | tPair A B a b =>
   let a := erase a in
   let b := erase b in
@@ -242,6 +246,7 @@ Qed.
 Lemma erase_ren : forall t ρ, ren_inj ρ -> (erase t)⟨ρ⟩ = erase t⟨ρ⟩.
 Proof.
 induction t; intros ρ Hρ; cbn.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
 all: repeat match goal with H : forall (ρ : nat -> nat), _ |- _ => rewrite H end; eauto using  upRen_term_term_inj.
 + remember (erase t2) as u.
   destruct (eta_fun_intro u); cbn.
@@ -262,7 +267,9 @@ Qed.
 
 Lemma erase_idempotent : forall t, erase (erase t) = erase t.
 Proof.
-induction t; cbn in *; f_equal; eauto.
+induction t; cbn in *.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
+all: cbn in *; f_equal; eauto.
 + remember (erase t2) as t₀; destruct (eta_fun_intro t₀).
   - cbn; rewrite IHt2, e; reflexivity.
   - cbn in *; injection IHt2; intros Hrw.
@@ -280,6 +287,7 @@ assert (Hup : forall σ (n : nat), erase (up_term_term σ n) = up_term_term (fun
 { intros σ []; cbn; eauto.
   symmetry; apply erase_ren, shift_inj. }
 induction t; intros; cbn in *; try now (f_equal; eauto).
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
 + destruct n; cbn; now rewrite erase_idempotent.
 + f_equal; eauto.
   etransitivity; [eauto|].
@@ -305,6 +313,9 @@ induction t; intros; cbn in *; try now (f_equal; eauto).
   etransitivity; [eapply IHt1|].
   f_equal; now apply ext_term.
 + f_equal; eauto.
+  etransitivity; [eapply IHt1|].
+  f_equal; now apply ext_term.
++ f_equal; eauto.
   etransitivity; [eapply IHt2|].
   f_equal; now apply ext_term.
 + remember (erase t3) as a₀.
@@ -322,6 +333,7 @@ Qed.
 Lemma erase_is_closedn : forall n t, is_closedn n (erase t) = is_closedn n t.
 Proof.
 intros n t; revert n; unfold eqnf; induction t; intros k; cbn in *.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
 all: repeat match goal with |- _ && _ = _ && _ => f_equal end.
 all: try now eauto.
 + destruct (eta_fun_intro (erase t2)).
@@ -341,6 +353,7 @@ assert (Hup : forall n ρ, (forall m, m < n -> ρ m = m) -> (forall m, m < S n -
 { intros n ρ Hρ [] ?; [reflexivity|].
   compute; f_equal; apply Hρ; Lia.lia. }
 intros n t; revert n; induction t; intros k ρ Hρ Ht; cbn in *.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: f_equal; eauto.
 + destruct k; [discriminate|].
@@ -363,6 +376,7 @@ assert (Hup : forall n σ, (forall m, m < n -> σ m = tRel m) -> (forall m, m < 
 { intros n ρ Hρ [] ?; [reflexivity|].
   cbn; unfold funcomp; rewrite Hρ; [reflexivity|Lia.lia]. }
 intros n t; revert n; induction t; intros k σ Hσ Ht; cbn in *.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: f_equal; eauto.
 + destruct k; [discriminate|].
@@ -443,7 +457,8 @@ Fixpoint unannot (t : term) := match t with
 | tApp t u => tApp (unannot t) (unannot u)
 | tSucc t => tSucc (unannot t)
 | tNatElim P hz hs t => tNatElim (unannot P) (unannot hz) (unannot hs) (unannot t)
-| tEmptyElim s P t => tEmptyElim s (unannot P) (unannot t)
+| tEmptyElim set P t => tEmptyElim set (unannot P) (unannot t)
+| tEmptyElim prop P _ => tEmptyElim prop (unannot P) U
 | tPair A B a b => tPair U U (unannot a) (unannot b)
 | tFst t => tFst (unannot t)
 | tSnd t => tSnd (unannot t)
@@ -486,7 +501,9 @@ end.
 
 Lemma erase_unannot_etared : forall t, erase t = etared (unannot t).
 Proof.
-induction t; cbn in *; try now f_equal.
+induction t; cbn in *.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
+all: cbn in *; try now f_equal.
 + rewrite IHt2; reflexivity.
 + rewrite IHt3, IHt4; reflexivity.
 Qed.
@@ -494,6 +511,7 @@ Qed.
 Lemma closedn_etared : forall n t, is_closedn n (etared t) = is_closedn n t.
 Proof.
 intros n t; revert n; induction t; cbn in *; intros.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: repeat match goal with |- _ && _ = _ && _ => f_equal end; eauto.
 - remember (etared t2) as t2'.
@@ -536,6 +554,7 @@ Qed.
 Lemma closedn_unannot : forall n t, is_closedn n (unannot t) = is_closedn n t.
 Proof.
 intros n t; revert n; induction t; cbn in *; intros.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: repeat match goal with |- _ && _ = _ && _ => f_equal end; eauto.
 Qed.
@@ -560,13 +579,19 @@ Proof.
 apply dnf_dne_unannot.
 Qed.
 
+(** Invert an equality to [unannot u] *)
+Ltac inv_unannot H u :=
+  destruct u; cbn in H; try discriminate H;
+  try match type of H with context [match ?s with set => _ | prop => _ end] =>
+    destruct s; cbn in H; try discriminate H
+  end.
+
 Lemma dnf_dne_unannot_rev :
   (forall t, dnf t -> forall u, t = unannot u -> dnf u) ×
   (forall t, dne t -> forall u, t = unannot u -> dne u).
 Proof.
 apply dnf_dne_rect; cbn in *; intros.
-all: try match goal with H : _ = unannot ?u |- _ => (destruct u; try discriminate H); [] end.
-all: try match goal with H : _ = unannot ?u |- _ => cbn in H; injection H; intros; subst end.
+all: try match goal with H : _ = unannot ?u |- _ => inv_unannot H u; []; try (injection H; intros; subst) end.
 all: try eauto 8 using dnf, dne.
 + constructor; eauto.
   unfold closed0; rewrite <- closedn_unannot; tea.
@@ -591,14 +616,18 @@ Qed.
 
 Lemma whne_unannot_rev : forall t, whne (unannot t) -> whne t.
 Proof.
-induction t; inversion 1; cbn in *; subst; eauto using whne.
+induction t.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
+all: inversion 1; cbn in *; subst; eauto using whne.
 + constructor; [|now apply dnf_unannot_rev].
   unfold closed0; rewrite <- closedn_unannot; tea.
 Qed.
 
 Lemma whnf_unannot : forall t, whnf t -> whnf (unannot t).
 Proof.
-induction t; inversion 1; cbn in *; subst; eauto using whnf, whne, whne_unannot.
+induction t.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
+all: inversion 1; cbn in *; subst; eauto using whnf, whne, whne_unannot.
 all: try match goal with H : whne _ |- _ => inversion H; subst end.
 all: eauto using whnf, whne, whne_unannot.
 + do 2 constructor; [|now apply dnf_unannot].
@@ -607,7 +636,9 @@ Qed.
 
 Lemma whnf_unannot_rev : forall t, whnf (unannot t) -> whnf t.
 Proof.
-induction t; inversion 1; cbn in *; subst; eauto using whnf, whne, whne_unannot_rev.
+induction t.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
+all: inversion 1; cbn in *; subst; eauto using whnf, whne, whne_unannot_rev.
 Qed.
 
 Lemma unannot_closedn_subst : forall n t σ,
@@ -618,6 +649,7 @@ assert (Hup : forall k σ, (forall m : nat, m < k -> σ m = tRel m) -> (forall m
 { intros k σ Hσ [] ?; cbn; [reflexivity|].
   unfold funcomp; rewrite Hσ; [reflexivity|Lia.lia]. }
 intros n t; revert n; induction t; intros k σ Hσ Ht; cbn in *.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: f_equal; eauto.
 + rewrite Hσ; [reflexivity|now apply PeanoNat.Nat.leb_le].
@@ -632,6 +664,7 @@ Qed.
 Lemma unannot_ren : forall t ρ, ren_inj ρ -> (unannot t)⟨ρ⟩ = unannot t⟨ρ⟩.
 Proof.
 induction t; intros ρ Hρ; cbn in *.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
 all: try f_equal; eauto using upRen_term_term_inj.
 Qed.
 
@@ -641,6 +674,7 @@ assert (Hup : forall t σ,  t[fun n : nat => unannot (up_term_term σ n)] = t[up
 { intros; apply ext_term; intros []; cbn; [reflexivity|].
   unfold funcomp; rewrite unannot_ren; [reflexivity|apply shift_inj]. }
 induction t; intros σ; cbn in *.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
 all: try f_equal; eauto.
 all: etransitivity; eauto.
 + apply ext_term; intros [|[]]; cbn; try reflexivity.
@@ -663,7 +697,9 @@ Qed.
 
 Lemma unannot_idempotent : forall t, unannot (unannot t) = unannot t.
 Proof.
-induction t; cbn in *; f_equal; eauto.
+induction t; cbn in *.
+all: try match goal with s : sort |- _ => destruct s; cbn in * end.
+all: cbn in *; f_equal; eauto.
 Qed.
 
 (** Equality of normal forms *)
@@ -796,6 +832,13 @@ Lemma eqnf_tEmptyElim {s P P' n n'} :
   eqnf P P' -> eqnf n n' -> eqnf (tEmptyElim s P n) (tEmptyElim s P' n').
 Proof.
 unfold eqnf; cbn; now intros -> ->.
+Qed.
+
+(** The argument of [tEmptyElim prop] is irrelevant *)
+Lemma eqnf_tEmptyPropElim {P P' n n'} :
+  eqnf P P' -> eqnf (tEmptyElim prop P n) (tEmptyElim prop P' n').
+Proof.
+unfold eqnf; cbn; now intros ->.
 Qed.
 
 Lemma eqnf_tFst {n n'} :
@@ -947,7 +990,7 @@ Lemma dnf_dne_eqannot : (forall t, dnf t -> forall u, eqannot t u -> dnf u) × (
 Proof.
 unfold eqannot.
 apply dnf_dne_rect; cbn in *; intros.
-all: try match goal with H : _ = unannot ?u |- _ => destruct u; cbn in H; try discriminate H; []; try injection H; intros; subst end; eauto 8 using dnf, dne.
+all: try match goal with H : _ = unannot ?u |- _ => inv_unannot H u; []; try (injection H; intros; subst) end; eauto 8 using dnf, dne.
 + constructor; eauto.
   unfold closed0; now rewrite <- closedn_unannot, <- H2, closedn_unannot.
 Qed.
@@ -1008,6 +1051,12 @@ Qed.
 Lemma eqannot_tEmptyElim : forall s P P' t t',
   eqannot P P' -> eqannot t t' ->
   eqannot (tEmptyElim s P t) (tEmptyElim s P' t').
+Proof.
+unfold eqannot; intros []; cbn; congruence.
+Qed.
+
+Lemma eqannot_tEmptyPropElim : forall P P' t t',
+  eqannot P P' -> eqannot (tEmptyElim prop P t) (tEmptyElim prop P' t').
 Proof.
 unfold eqannot; cbn; congruence.
 Qed.

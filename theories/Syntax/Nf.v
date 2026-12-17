@@ -152,9 +152,14 @@ Proof.
 intros * ? []; split; eauto using dredalg_snd, dnf, dne, dne_dnf_whne, dredalg_whne.
 Qed.
 
-Lemma isNf_tEmptyElim : forall s P P₀ t t₀, whne t -> isNf P P₀ -> isNf t t₀ -> isNf (tEmptyElim s P t) (tEmptyElim s P₀ t₀).
+Lemma isNf_tEmptyElim : forall P P₀ t t₀, whne t -> isNf P P₀ -> isNf t t₀ -> isNf (tEmptyElim set P t) (tEmptyElim set P₀ t₀).
 Proof.
 intros * ? [] []; split; eauto using dredalg_emptyElim, dnf, dne, dne_dnf_whne, dredalg_whne.
+Qed.
+
+Lemma isNf_tEmptyPropElim : forall P P₀ t, isNf P P₀ -> isNf (tEmptyElim prop P t) (tEmptyElim prop P₀ t).
+Proof.
+intros * []; split; eauto using dredalg_emptyPropElim, dnf, dne.
 Qed.
 
 Lemma isNf_tNatElim : forall P P₀ hz hz₀ hs hs₀ t t₀,
@@ -354,10 +359,16 @@ intros * ?? [t₀ t₁]; exists (tSnd t₀) (tSnd t₁);
 eauto using isNf_tSnd, eqnf_tSnd.
 Qed.
 
-Lemma eqNf_tEmptyElim : forall s P P' t t', whne t -> whne t' -> eqNf P P' -> eqNf t t' -> eqNf (tEmptyElim s P t) (tEmptyElim s P' t').
+Lemma eqNf_tEmptyElim : forall P P' t t', whne t -> whne t' -> eqNf P P' -> eqNf t t' -> eqNf (tEmptyElim set P t) (tEmptyElim set P' t').
 Proof.
-intros * ?? [P₀ P₁] [t₀ t₁]; exists (tEmptyElim s P₀ t₀) (tEmptyElim s P₁ t₁);
+intros * ?? [P₀ P₁] [t₀ t₁]; exists (tEmptyElim set P₀ t₀) (tEmptyElim set P₁ t₁);
 eauto using isNf_tEmptyElim, eqnf_tEmptyElim.
+Qed.
+
+Lemma eqNf_tEmptyPropElim : forall P P' t t', eqNf P P' -> eqNf (tEmptyElim prop P t) (tEmptyElim prop P' t').
+Proof.
+intros * [P₀ P₁]; exists (tEmptyElim prop P₀ t) (tEmptyElim prop P₁ t');
+eauto using isNf_tEmptyPropElim, eqnf_tEmptyPropElim.
 Qed.
 
 Lemma eqNf_tNatElim : forall P P' hz hz' hs hs' t t', whne t -> whne t' ->
@@ -389,4 +400,71 @@ Lemma eqNf_tInject : forall A A' t t' u u' e e',
 Proof.
 intros * ?? [A₀ A₁] [t₀ t₁] [u₀ u₁] [e₀ e₁]; exists (tInject A₀ t₀ u₀ e₀) (tInject A₁ t₁ u₁ e₁);
 eauto using isNf_tInject, eqnf_tInject.
+Qed.
+
+(** Sorted variant: irrelevant terms only need to be normalizing, but their normal forms are ignored. *)
+
+Definition eqNfAt (s : sort) (t u : term) :=
+  match s with
+  | set => eqNf t u
+  | prop => eqNf t t × eqNf u u
+  end.
+
+#[export] Instance PER_eqNfAt {s} : CRelationClasses.PER (eqNfAt s).
+Proof.
+destruct s; cbn; [apply PER_eqNf|].
+split.
++ intros ?? []; now split.
++ intros ??? [] []; now split.
+Qed.
+
+Lemma eqNf_eqNfAt : forall s t u, eqNf t u -> eqNfAt s t u.
+Proof.
+intros [] t u H; cbn; [tea|split].
++ etransitivity; [tea|now symmetry].
++ etransitivity; [now symmetry|tea].
+Qed.
+
+Lemma eqNfAt_wk : forall {Γ Δ} s t u (ρ : Δ ≤ Γ), eqNfAt s t u -> eqNfAt s t⟨ρ⟩ u⟨ρ⟩.
+Proof.
+intros ?? []; cbn; intros; [now apply eqNf_wk|split; now apply eqNf_wk].
+Qed.
+
+Lemma eqNfAt_exp : forall s t t' u u', [t ⤳* t'] -> [u ⤳* u'] -> eqNfAt s t' u' -> eqNfAt s t u.
+Proof.
+intros [] **; cbn in *; [now eapply eqNf_exp|].
+prod_splitter; now eapply eqNf_exp.
+Qed.
+
+Lemma isNf_eqNfAt : forall s t t₀ u u₀, isNf t t₀ -> isNf u u₀ -> (s = set -> eqnf t₀ u₀) -> eqNfAt s t u.
+Proof.
+intros [] t t₀ u u₀ ? ? Heq; cbn.
++ exists t₀ u₀; tea; now apply Heq.
++ split; [exists t₀ t₀|exists u₀ u₀]; tea; reflexivity.
+Qed.
+
+Lemma eqNfAt_isNf : forall s t u, eqNfAt s t u ->
+  ∑ t₀ u₀, isNf t t₀ × isNf u u₀ × (s = set -> eqnf t₀ u₀).
+Proof.
+intros [] t u; cbn.
++ intros [t₀ u₀]; exists t₀, u₀; eauto.
++ intros [[t₀] [u₀]]; exists t₀, u₀; split; [|split]; tea; discriminate.
+Qed.
+
+Lemma eqNf_refl_l : forall t u, eqNf t u -> eqNf t t.
+Proof.
+intros; etransitivity; [tea|now symmetry].
+Qed.
+
+Lemma eqNf_refl_r : forall t u, eqNf t u -> eqNf u u.
+Proof.
+intros; etransitivity; [now symmetry|tea].
+Qed.
+
+Lemma eqNfAt_tIdElim : forall s A A' x x' P P' hr hr' y y' e e',
+  whne e -> whne e' ->
+  eqNf A A' -> eqNf x x' -> eqNf P P' -> eqNfAt s hr hr' -> eqNf y y' -> eqNf e e' -> eqNfAt s (tIdElim A x P hr y e) (tIdElim A' x' P' hr' y' e').
+Proof.
+intros [] * ?? HA Hx HP Hhr Hy He; cbn in *; [now apply eqNf_tIdElim|destruct Hhr].
+split; apply eqNf_tIdElim; eauto using eqNf_refl_l, eqNf_refl_r.
 Qed.

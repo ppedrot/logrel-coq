@@ -63,12 +63,12 @@ Section EmptyRedTmEq.
 
     Definition whredL {Γ t u} : EmptyRedTmEq Γ t u -> [Γ |- t ↘ tEmpty set @ set].
     Proof.
-      intros []; econstructor; tea; unshelve eapply NeNf.whredL; cycle 4; tea.
+      intros [???? []]; econstructor; tea; intros _; constructor; now eapply convneu_whne.
     Defined.
 
     Definition whredR {Γ t u} : EmptyRedTmEq Γ t u -> [Γ |- u ↘ tEmpty set @ set].
     Proof.
-      intros []; econstructor; tea; unshelve eapply NeNf.whredR; cycle 4; tea.
+      intros [???? []]; econstructor; tea; intros _; constructor; eapply convneu_whne; now symmetry.
     Defined.
   End  Def.
 

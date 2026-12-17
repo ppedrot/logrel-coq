@@ -63,11 +63,8 @@ Definition eval_body (eval : bool -> term -> option term) (murec : term -> optio
     else None
   | tEmptyElim prop P t =>
     if deep then
-      let* t := eval true t in
-      if is_dne t then
-        let* P := eval true P in
-        Some (tEmptyElim prop P t)
-      else None
+      let* P := eval true P in
+      Some (tEmptyElim prop P t)
     else Some (tEmptyElim prop P t)
   | tIdElim A x P hr y t =>
     let* t := eval false t in
@@ -272,7 +269,7 @@ Inductive bigstep : bool -> term -> term -> Set :=
   [tNatElim P hz hs t ⇊ tNatElim P₀ hz₀ hs₀ t₀]
 | dbs_empty : forall s, [tEmpty s ⇊ tEmpty s]
 | dbs_emptyElim_ne : forall P P₀ t n t₀, [t ↓ n] -> whne n -> [P ⇊ P₀] -> [n ⇊ t₀] -> [tEmptyElim set P t ⇊ tEmptyElim set P₀ t₀]
-| dbs_emptyPropElim : forall P P₀ t t₀, [t ⇊ t₀] -> dne t₀ -> [P ⇊ P₀] -> [tEmptyElim prop P t ⇊ tEmptyElim prop P₀ t₀]
+| dbs_emptyPropElim : forall P P₀ t, [P ⇊ P₀] -> [tEmptyElim prop P t ⇊ tEmptyElim prop P₀ t]
 | dbs_sig : forall A A₀ B B₀, [A ⇊ A₀] -> [B ⇊ B₀] -> [tSig A B ⇊ tSig A₀ B₀]
 | dbs_pair : forall A B a a₀ b b₀, [a ⇊ a₀] -> [b ⇊ b₀] -> [tPair A B a b ⇊ tPair A B a₀ b₀]
 | dbs_fst_pair : forall t A B a b r, [t ↓ tPair A B a b] -> [a ⇊ r] -> [tFst t ⇊ r]
@@ -429,11 +426,6 @@ all: try now (
   erewrite IHk; [|Lia.lia|tea]; cbn [bindopt].
   casenf; [|discriminate].
   destruct deep; [|congruence].
-  repeat expandopt.
-  repeat (erewrite IHk; [|Lia.lia|tea]); cbn; congruence.
-+ repeat expandopt.
-  erewrite IHk; [|Lia.lia|tea]; cbn [bindopt].
-  destruct is_dne; [|discriminate].
   repeat expandopt.
   repeat (erewrite IHk; [|Lia.lia|tea]); cbn; congruence.
 + repeat expandopt.
@@ -773,10 +765,10 @@ Inductive OneRedAlg {deep : bool} : term -> term -> Type :=
   dne n -> dnf P -> dnf hz -> [ hs ⤳ hs' ] -> [ tNatElim P hz hs n ⤳ tNatElim P hz hs' n ]
 | emptyElimHead {P n n'} : deep ->
   whne n -> [ n ⤳ n' ] -> [ tEmptyElim set P n ⤳ tEmptyElim set P n' ]
-| emptyElimPropHead {P n n'} : deep ->
-  [ n ⤳ n' ] -> [ tEmptyElim prop P n ⤳ tEmptyElim prop P n' ]
-| emptyElimPred {s P P' n} : deep ->
-  dne n -> [ P ⤳ P' ] -> [ tEmptyElim s P n ⤳ tEmptyElim s P' n ]
+| emptyElimPred {P P' n} : deep ->
+  dne n -> [ P ⤳ P' ] -> [ tEmptyElim set P n ⤳ tEmptyElim set P' n ]
+| emptyElimPropPred {P P' n} : deep ->
+  [ P ⤳ P' ] -> [ tEmptyElim prop P n ⤳ tEmptyElim prop P' n ]
 | sigDom {A A' B} : deep ->
   [ A ⤳ A' ] -> [ tSig A B ⤳ tSig A' B ]
 | sigCod {A B B'} : deep ->
@@ -1584,42 +1576,32 @@ transitivity (tNatElim P hz hs t₀);
     constructor; eauto.
 Qed.
 
-(** In [prop] the scrutinee need not be a weak-head neutral *)
-Lemma dredalg_emptyElim_gen : forall s P P₀ t t₀,
-  match s with set => whne t | prop => True end -> [t ⇶* t₀] -> dne t₀ ->
+Lemma dredalg_emptyElim : forall P P₀ t t₀,
+  whne t -> [t ⇶* t₀] -> dne t₀ ->
   [P ⇶* P₀] -> dnf P₀ ->
-  [tEmptyElim s P t ⇶* tEmptyElim s P₀ t₀].
+  [tEmptyElim set P t ⇶* tEmptyElim set P₀ t₀].
 Proof.
-intros s P P₀ t t₀ Ht HRt Hne HRP HP.
-transitivity (tEmptyElim s P t₀).
+intros P P₀ t t₀ Ht HRt Hne HRP HP.
+transitivity (tEmptyElim set P t₀).
 - clear - HRt Ht Hne; induction HRt.
   + constructor.
-  + destruct s.
-    * assert (whne t') by now eapply dred_whne.
-      econstructor; [|now eauto].
-      now constructor.
-    * econstructor; [|now eauto].
-      now constructor.
+  + assert (whne t') by now eapply dred_whne.
+    econstructor; [|now eauto].
+    now constructor.
 - clear - HRP HP Hne; induction HRP.
   + constructor.
   + econstructor; [|now eauto].
     constructor; eauto.
 Qed.
 
-Lemma dredalg_emptyElim : forall s P P₀ t t₀,
-  whne t -> [t ⇶* t₀] -> dne t₀ ->
-  [P ⇶* P₀] -> dnf P₀ ->
-  [tEmptyElim s P t ⇶* tEmptyElim s P₀ t₀].
+(** The argument of [tEmptyElim prop] is irrelevant, hence never reduced *)
+Lemma dredalg_emptyPropElim : forall P P₀ t,
+  [P ⇶* P₀] -> [tEmptyElim prop P t ⇶* tEmptyElim prop P₀ t].
 Proof.
-intros []; intros; now apply dredalg_emptyElim_gen.
-Qed.
-
-Lemma dredalg_emptyPropElim : forall P P₀ t t₀,
-  [t ⇶* t₀] -> dne t₀ ->
-  [P ⇶* P₀] -> dnf P₀ ->
-  [tEmptyElim prop P t ⇶* tEmptyElim prop P₀ t₀].
-Proof.
-intros; now apply dredalg_emptyElim_gen.
+intros * HRP; induction HRP.
++ constructor.
++ econstructor; [|now eauto].
+  now constructor.
 Qed.
 
 Lemma dredalg_id : forall A A₀ t t₀ u u₀,

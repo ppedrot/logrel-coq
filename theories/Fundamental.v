@@ -492,6 +492,15 @@ Section Fundamental.
     intros * [] []; unshelve econstructor; irrValid.
   Qed.
 
+  Lemma FundTmEqPropIrrel : forall (Γ : context) (t t' A : term),
+    FundTm Γ prop A t ->
+    FundTm Γ prop A t' ->
+    FundTmEq Γ prop A t t'.
+  Proof.
+    intros * [VΓ VA Vt] [? ? Vt']; exists VΓ VA.
+    eapply irrelValidTmProp; [tea|irrValid].
+  Qed.
+
   Lemma FundTmEqConv : forall (Γ : context) (t t' A B : term) (s : sort),
     FundTmEq Γ s A t t' ->
     FundTyEq Γ s A B ->
@@ -976,6 +985,7 @@ Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) 
   + intros; now eapply FundTmEqConv.
   + intros; now apply FundTmEqSym.
   + intros; now eapply FundTmEqTrans.
+  + intros; now apply FundTmEqPropIrrel.
   Qed.
 
 (** ** Well-typed substitutions are also valid *)

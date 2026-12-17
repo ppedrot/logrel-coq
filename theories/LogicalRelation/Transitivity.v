@@ -91,14 +91,22 @@ Section Transitivity.
       3,4: tea.
       cbn in *; subst; now etransitivity.
     + cbn; intros ??? rtu ruv.
-      pose proof (whredtm_det (whredtmR rtu) (whredtmL ruv)).
       assert [Γ |- neRedTy.tyL neBC ≅ neRedTy.tyL neAB @ s].
       1:{ symmetry; destruct neBC, neAB; cbn in *; subst;
         eapply convty_term, convtm_convneu; tea; constructor. }
-      destruct rtu, ruv; cbn in *; subst.
-      econstructor; cbn; [tea|..].
-      * eapply redtmwf_conv; tea.
-      * etransitivity; tea; now eapply convneu_conv.
+      destruct s.
+      * pose proof (whredtm_det (whredtmR rtu) (whredtmL ruv)).
+        destruct rtu, ruv; cbn in *; subst.
+        econstructor; cbn; [tea|..].
+        -- eapply redtmwf_conv; tea.
+        -- etransitivity; tea; now eapply convneu_conv.
+      * (* Normal forms are not unique in prop, rely on irrelevance instead *)
+        destruct rtu as [tn un redt redu eqtu], ruv as [un' vn redu' redv equv]; cbn in *.
+        assert [Γ |- vn ~ un' : neRedTy.tyL neAB @ prop] by (eapply convneu_conv; tea; now symmetry).
+        assert (redv' : [Γ |- v :⤳*: vn : neRedTy.tyL neAB @ prop]) by now eapply redtmwf_conv.
+        econstructor; cbn; [tea|tea|].
+        destruct neAB as [? []]; cbn in *.
+        eapply convneu_prop; tea; now eapply tmr_wf_r.
   Qed.
 
 
@@ -455,6 +463,18 @@ Proof. intros Rtu; eapply irrLR, (transLR RAB _).(transRedTm); tea; now eapply (
 
 Lemma ureflRedTm  {Γ l s A B} {RAB : [Γ ||-<l> A ≅ B @ s]} {t u} : [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l> u ≅ u : _ | RAB].
 Proof. intros Rtu%((symLR _).(symRedTm)); eapply (symLR _).(symRedTm); now eapply lreflRedTm. Qed.
+
+(** Proof irrelevance: any two reducible inhabitants of a proposition are related *)
+Lemma irrelRedTmProp {Γ l A B} (RAB : [Γ ||-<l> A ≅ B @ prop]) {t t' u u'} :
+  [Γ ||-<l> t ≅ t' : _ | RAB] -> [Γ ||-<l> u ≅ u' : _ | RAB] -> [Γ ||-<l> t ≅ u : _ | RAB].
+Proof.
+  set (s := prop) in *; assert (Hs : s = prop) by reflexivity; clearbody s.
+  revert Hs; caseLR RAB; try discriminate.
+  intros s neA -> [tn tn' redt ? eqt] [un un' redu ? equ]; cbn in *.
+  econstructor; cbn; [tea|tea|].
+  destruct neA as [? []]; cbn in *.
+  eapply convneu_prop; tea; now eapply tmr_wf_r.
+Qed.
 
 Lemma symRedTm' {Γ l s A B} {RAB : [Γ ||-<l> A ≅ B @ s]} {t u} : [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l> u ≅ t : _ | RAB].
 Proof.

@@ -79,7 +79,7 @@ destruct Hrt as (t₀&?&[|(?&?&?)]); destruct Hrt' as (t'₀&?&[|(?&?&?)]); subs
 + destruct (hasNf_redty rA) as [A₀].
   assert (rA' : [Γ ||-<l> A' ≅ A @ set]) by now symmetry.
   destruct (hasNf_redty rA') as [A'₀]; clear rA'.
-  destruct (snty_nf _ _ _ _ _ eq) as (v₀&w₀&?&?&?&?&Heq).
+  destruct (snty_nf _ _ _ _ _ eq) as (v₀&w₀&?&?&?&?&Heq); specialize (Heq eq_refl).
   assert (isNf (tQuote A t₀) (tQuote A₀ t₀)).
   { apply isNf_tQuote; eauto using isnf_dnf, dnf_isNf. }
   assert (isNf (tQuote A' t'₀) (tQuote A'₀ t'₀)).
