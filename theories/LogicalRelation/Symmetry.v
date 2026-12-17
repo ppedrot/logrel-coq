@@ -50,7 +50,7 @@ Section Symmetry.
   Defined.
 
   Section SymΠ.
-    Context {Γ l A A'} (ΠA : [Γ ||-Π<l> A ≅ A'])
+    Context {Γ l A A' sdom scod} (ΠA : [Γ ||-Π<l> A ≅ A' @ sdom, scod])
       (ihdom: forall (Δ : context) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ]), sym (PolyRed.shpRed ΠA ρ h))
       (ihcod: forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ])
         (ha : [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : _ @ _]), sym (PolyRed.posRed ΠA ρ h ha)).
@@ -64,26 +64,26 @@ Section Symmetry.
         * constructor; tea.
           1: etransitivity; tea; eapply ParamRedTy.eqdom.
           intros; eapply ihcod, Rbody.
-        * constructor; eapply convneu_conv; tea; eapply ParamRedTy.eq.
+        * constructor; eapply convneu_conv; tea; first [exact (ParamRedTy.eq ΠA)|exact (ParamRedTy.eq symΠ)].
       - intros [???? Rbody|].
         * constructor; tea.
           1: etransitivity; tea; eapply ParamRedTy.eqdom.
           intros ? a b ρ h ha.
           unshelve eapply ihcod, irrLR, Rbody; tea.
           now eapply ihdom.
-        * constructor; eapply convneu_conv; tea; eapply ParamRedTy.eq.
+        * constructor; eapply convneu_conv; tea; first [exact (ParamRedTy.eq ΠA)|exact (ParamRedTy.eq symΠ)].
     Qed.
 
     Definition symPiRedTm {t} : PiRedTm ΠA t <≈> PiRedTm symΠ t.
     Proof.
       split; intros [?? ?%symIsLRFun]; econstructor; tea.
-      all: eapply redtmwf_conv; tea; apply ParamRedTy.eq.
+      all: eapply redtmwf_conv; tea; first [exact (ParamRedTy.eq ΠA)|exact (ParamRedTy.eq symΠ)].
     Defined.
 
     Definition symPiRedTmEq {t u} : PiRedTmEq ΠA t u <≈> PiRedTmEq symΠ u t.
     Proof.
       split; intros []; unshelve econstructor; try now eapply symPiRedTm.
-      1,3: cbn; eapply convtm_conv; [now symmetry| eapply PiRedTy.eq].
+      1,3: cbn; eapply convtm_conv; [now symmetry| first [exact (ParamRedTy.eq ΠA)|exact (ParamRedTy.eq symΠ)]].
       all: cbn; intros; unshelve eapply ihcod, irrLR, eqApp; tea; now eapply ihdom.
     Qed.
 
@@ -257,8 +257,8 @@ Section Symmetry.
         cbn; intros ??; split; intros []; cbn in *.
         all: unshelve econstructor; cbn.
         5,6,8,9: eapply redtmwf_conv;tea; now symmetry.
-        1,2: eapply convneu_conv; [now symmetry|]; tea; now symmetry.
-    - intros ΠA ihdom ihcod ih.
+        1,2: eapply convneuat_conv; [now symmetry|]; tea; now symmetry.
+    - intros sdom scod ΠA ihdom ihcod ih.
       eapply symLRΠ.
       all: intros; eauto.
     - intros NA _; unshelve econstructor.

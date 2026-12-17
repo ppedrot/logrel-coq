@@ -27,8 +27,8 @@ Inductive LR@{i j k} `{ta : tag}
       LR rec Γ A B set (fun t u => [ rec | Γ ||-PROP t ≅ u : A | H ])
   | LRne {Γ A B s} (neA : [ Γ ||-ne A ≅ B @ s]) :
       LR rec Γ A B s (fun t u =>  [ Γ ||-ne t ≅ u : A | neA])
-  | LRPi {Γ : context} {A B : term} (ΠA : PiRedTyPack@{j} Γ A B) (ΠAad : PiRedTyAdequate@{j k} (LR rec) ΠA) :
-    LR rec Γ A B set (PiRedTmEq ΠA)
+  | LRPi {Γ : context} {A B : term} {sdom scod : sort} (ΠA : PiRedTyPack@{j} Γ A B sdom scod) (ΠAad : PiRedTyAdequate@{j k} (LR rec) ΠA) :
+    LR rec Γ A B scod (PiRedTmEq ΠA)
   | LRNat {Γ A B} (NA : [Γ ||-Nat A ≅ B]) :
     LR rec Γ A B set (NatRedTmEq Γ)
   | LREmpty {Γ A B s} (NA : [Γ ||-Empty A ≅ B @ s]) :
@@ -99,9 +99,9 @@ Section MoreDefs.
     : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ s ] :=
     LRbuild (LRne (LogRelRec l) neA).
 
-  Definition LRPi_@{i j k l} l {Γ A B} (ΠA : PiRedTyPack@{k} Γ A B)
+  Definition LRPi_@{i j k l} l {Γ A B sdom scod} (ΠA : PiRedTyPack@{k} Γ A B sdom scod)
     (ΠAad : PiRedTyAdequate (LR (LogRelRec@{i j k} l)) ΠA)
-    : [ LogRel@{i j k l} l | Γ ||- A  ≅ B @ set] :=
+    : [ LogRel@{i j k l} l | Γ ||- A  ≅ B @ scod] :=
     LRbuild (LRPi (LogRelRec l) ΠA ΠAad).
 
   Definition LRNat_@{i j k l} l {Γ A B} (NA : [Γ ||-Nat A ≅ B])

@@ -74,18 +74,18 @@ indLR rA; cbn.
   apply SN.(snty_nf) in Heq.
   destruct Heq as (t₀&?&?&?&?&?&?).
   exists t₀; now eapply isNf_TypeRedWf_exp.
-+ intros [dom ? cod ? []]; cbn; intros IHdom IHcod.
-  enough (∑ A₀, isNf (tProd dom cod) A₀) as [A₀].
++ intros sdom scod [dom ? cod ? []]; cbn; intros IHdom IHcod.
+  enough (∑ A₀, isNf (tProd dom sdom cod) A₀) as [A₀].
   { exists A₀; now eapply isNf_TypeRedWf_exp. }
   assert (rΓ : [|- Γ]) by gtyping.
   specialize (IHdom Γ wk_id rΓ).
   rewrite wk_id_ren_on in IHdom.
   destruct IHdom as [dom₀ ?].
-  assert (rΓd : [|- Γ,, dom @ set]) by gtyping.
-  specialize (IHcod _ (tRel 0) (tRel 0) (wk1 set dom) rΓd).
+  assert (rΓd : [|- Γ,, dom @ sdom]) by gtyping.
+  specialize (IHcod _ (tRel 0) (tRel 0) (wk1 sdom dom) rΓd).
   destruct IHcod as [cod₀ Hcod].
   - apply var0; tea; now bsimpl.
-  - exists (tProd dom₀ cod₀); apply isNf_tProd; tea.
+  - exists (tProd dom₀ sdom cod₀); apply isNf_tProd; tea.
     now rewrite var0_wk1_id in Hcod.
 + intros []; exists tNat; split; eauto using dnf.
   now eapply dred_red, redtywf_red.
@@ -121,10 +121,10 @@ intros; constructor.
   now eapply isnf_dnf.
 Qed.
 
-Lemma isNf_tProd_inv : forall A A₀ B B₀, isNf (tProd A B) (tProd A₀ B₀) -> isNf A A₀ × isNf B B₀.
+Lemma isNf_tProd_inv : forall s A A₀ B B₀, isNf (tProd A s B) (tProd A₀ s B₀) -> isNf A A₀ × isNf B B₀.
 Proof.
 intros * [Hred Hnf].
-assert (Hr : [tProd A B ⇊ tProd A₀ B₀]) by now apply dredalg_bigstep.
+assert (Hr : [tProd A s B ⇊ tProd A₀ s B₀]) by now apply dredalg_bigstep.
 inversion Hr; subst.
 split; split; eauto using bigstep_dredalg, bigstep_dnf.
 Qed.
@@ -153,23 +153,16 @@ inversion Hr; subst.
 split; [|split]; split; eauto using bigstep_dredalg, bigstep_dnf.
 Qed.
 
-Lemma eqnf_nfeval_app_compat : forall f f₀ g g₀ a a₀ b b₀ v₀ w₀,
-  isNf f f₀ -> isNf g g₀ -> isNf a a₀ -> isNf b b₀ ->
-  isNf (tApp f a) v₀ -> isNf (tApp g b) w₀ ->
-  eqnf f₀ g₀ -> eqnf a₀ b₀ ->
-  eqnf v₀ w₀.
-Proof.
-exact eqnf_isNf_app.
-Qed.
-
-Lemma eqnf_nfeval_subst_compat : forall f f₀ g g₀ a a₀ b b₀ v₀ w₀,
-  isNf f f₀ -> isNf g g₀ -> isNf a a₀ -> isNf b b₀ ->
+Lemma eqnf_nfeval_subst_compat : forall γ s f f₀ g g₀ a b v₀ w₀,
+  sscoped (s :: γ) set f -> sscoped (s :: γ) set g -> sscoped γ s a -> sscoped γ s b ->
+  isNf f f₀ -> isNf g g₀ -> (s = set -> eqNf a b) ->
   isNf (f[a..]) v₀ -> isNf (g[b..]) w₀ ->
-  eqnf f₀ g₀ -> eqnf a₀ b₀ ->
+  eqnf f₀ g₀ ->
   eqnf v₀ w₀.
 Proof.
 intros.
-apply (eqnf_nfeval_app_compat (tLambda U f) (tLambda U f₀) (tLambda U g) (tLambda U g₀) a a₀ b b₀ v₀ w₀); eauto using isNf_tLambda, eqnf_tLambda.
+apply (eqnf_isNf_app γ s (tLambda U s f) (tLambda U s g) a b v₀ w₀); cbn; eauto.
++ exists (tLambda U s f₀) (tLambda U s g₀); eauto using isNf_tLambda, eqnf_tLambda.
 + eapply isNf_exp; [|tea].
   eapply redalg_one_step; constructor.
 + eapply isNf_exp; [|tea].
@@ -177,25 +170,25 @@ apply (eqnf_nfeval_app_compat (tLambda U f) (tLambda U f₀) (tLambda U g) (tLam
 Qed.
 
 #[local]
-Lemma redtm_beta_ren : forall Γ Δ A B t a (ρ : Δ ≤ Γ),
+Lemma redtm_beta_ren : forall Γ Δ A sA B sB t a (ρ : Δ ≤ Γ),
   [|- Δ] ->
-  [Γ |- A @ set] ->
-  [Δ |- a : A⟨ρ⟩ @ set] ->
-  [Γ,, A @ set |- t : B @ set] ->
-  [Δ |- tApp (tLambda A⟨ρ⟩ t⟨upRen_term_term ρ⟩) a ⤳* t[a .: ρ >> tRel] : B[a .: ρ >> tRel] @ set].
+  [Γ |- A @ sA] ->
+  [Δ |- a : A⟨ρ⟩ @ sA] ->
+  [Γ,, A @ sA |- t : B @ sB] ->
+  [Δ |- tApp (tLambda A⟨ρ⟩ sA t⟨upRen_term_term ρ⟩) a sA ⤳* t[a .: ρ >> tRel] : B[a .: ρ >> tRel] @ sB].
 Proof.
 intros.
-rewrite !(subst1_ren_wk_up (s := set) (A := A)).
-assert [Δ |- A⟨ρ⟩ @ set] by now eapply wft_wk.
+rewrite !(subst1_ren_wk_up (s := sA) (A := A)).
+assert [Δ |- A⟨ρ⟩ @ sA] by now eapply wft_wk.
 eapply redtm_beta; tea.
-+ rewrite <- wk_up_ren_on with (s := set) (F := A).
++ rewrite <- wk_up_ren_on with (s := sA) (F := A).
   apply ty_wk; [gen_typing|tea].
 Qed.
 
 Inductive same_head : term -> term -> Set :=
 | same_head_Sort : forall s1 s2, same_head (tSort s1) (tSort s2)
-| same_head_Prod : forall A1 A2 B1 B2, same_head (tProd A1 B1) (tProd A2 B2)
-| same_head_Lambda : forall A1 A2 t1 t2, same_head (tLambda A1 t1) (tLambda A2 t2)
+| same_head_Prod : forall s A1 A2 B1 B2, same_head (tProd A1 s B1) (tProd A2 s B2)
+| same_head_Lambda : forall s A1 A2 t1 t2, same_head (tLambda A1 s t1) (tLambda A2 s t2)
 | same_head_Nat : same_head tNat tNat
 | same_head_Zero : same_head tZero tZero
 | same_head_Succ : forall t1 t2, same_head (tSucc t1) (tSucc t2)
@@ -446,7 +439,7 @@ Qed.
 
 #[local]
 Definition without_eta t := match t with
-| tLambda _ _ | tPair _ _ _ _ => False
+| tLambda _ _ _ | tPair _ _ _ _ => False
 | _ => True
 end.
 
@@ -509,7 +502,8 @@ Definition eqnf_complete {Γ l s A A'} (rA : [Γ ||-<l> A ≅ A' @ s]) :=
 
 Lemma eqnf_complete_Ne : forall Γ l s A A' (neA : [Γ ||-ne A ≅ A' @ s]), eqnf_complete (LRne_ l neA).
 Proof.
-intros * e e₀ e' e'₀ re re' ?? Heq.
+intros * e e₀ e' e'₀ re re' ?? Heq; destruct s.
+2:{ eapply (irrelRedTmProp (LRne_ l neA)); tea. }
 cbn in *; destruct re as [v], re' as [w]; cbn in *.
 exists v w; tea.
 eapply sncmp_convneu; tea.
@@ -650,9 +644,10 @@ Qed.
 
 Lemma eqnf_complete_Empty : forall Γ l s A A' (NA : [Γ ||-Empty A ≅ A' @ s]), eqnf_complete (LREmpty_ l NA).
 Proof.
-intros * t t₀ u u₀ rt ru ?? Heq.
+intros * t t₀ u u₀ rt ru ?? Heq; destruct s.
+2:{ eapply (irrelRedTmProp (LREmpty_ l NA)); tea. }
 destruct rt as [lhs ? [] [] []], ru as [rhs ? [] [] []].
-enough [Γ ||-NeNf lhs ≅ rhs : tEmpty s @ s].
+enough [Γ ||-NeNf lhs ≅ rhs : tEmpty set @ set].
 { econstructor; [..|tea]; constructor; tea. }
 constructor; tea.
 eapply sncmp_convneu; eauto; try now eapply convneu_whne.
@@ -662,15 +657,15 @@ eapply sncmp_convneu; eauto; try now eapply convneu_whne.
   eapply redtm_sound; tea.
 Qed.
 
-Lemma eqnf_complete_Π : forall Γ l A A',
-  forall ΠA : [Γ ||-Π<l> A ≅ A'],
-  (forall (Δ : context) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ]), eqnf_complete (PolyRed.shpRed ΠA ρ h)) ->
+Lemma eqnf_complete_Π : forall Γ l A A' sdom scod,
+  forall ΠA : [Γ ||-Π<l> A ≅ A' @ sdom, scod],
   (forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ])
     (ha : [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ (ParamRedTy.domR ΠA)⟨ρ⟩ @ _]),
   eqnf_complete (PolyRed.posRed ΠA ρ h ha)) ->
   eqnf_complete (LRPi' ΠA).
 Proof.
-intros * Hdom Hcod t t₀ u u₀ rt ru ?? Heq.
+intros * Hcod t t₀ u u₀ rt ru ?? Heq; destruct scod.
+2:{ eapply (irrelRedTmProp (LRPi' ΠA)); tea. }
 unshelve econstructor.
 + now eapply PiRedTmEq.redL.
 + now eapply PiRedTmEq.redL.
@@ -680,28 +675,28 @@ unshelve econstructor.
 + cbn; intros ? a b **.
   destruct rt as [[wft ? funt] [] ? redl]; cbn in *.
   destruct ru as [[wfu ? funu] [] ? redr]; cbn in *.
-  assert [PolyRed.posRed ΠA ρ h hab | Δ ||- tApp wft⟨ρ⟩ a ≅ tApp wft⟨ρ⟩ a : (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ (ParamRedTy.codR ΠA)[b .: ρ >> tRel] @ _].
+  assert (Hl : [PolyRed.posRed ΠA ρ h hab | Δ ||- tApp wft⟨ρ⟩ a sdom ≅ tApp wft⟨ρ⟩ a sdom : (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ (ParamRedTy.codR ΠA)[b .: ρ >> tRel] @ _]).
   { now eapply lreflRedTm. }
   assert (hba : [PolyRed.shpRed ΠA ρ h | Δ ||- b ≅ a : (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ (ParamRedTy.domR ΠA)⟨ρ⟩ @ _]) by now symmetry.
   assert (redr0 := redr _ _ _ _ _ hba).
-  assert [PolyRed.posRed ΠA ρ h hab | Δ ||- tApp wfu⟨ρ⟩ b ≅ tApp wfu⟨ρ⟩ b : (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ (ParamRedTy.codR ΠA)[b .: ρ >> tRel] @ _].
+  assert (Hr : [PolyRed.posRed ΠA ρ h hab | Δ ||- tApp wfu⟨ρ⟩ b sdom ≅ tApp wfu⟨ρ⟩ b sdom : (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ (ParamRedTy.codR ΠA)[b .: ρ >> tRel] @ _]).
   { unshelve eapply irrLRConv; [..|eapply ureflRedTm; now symmetry].
     etransitivity; [apply (PolyRed.posRed ΠA ρ h hba)|].
     symmetry; now eapply (PolyRed.posRed ΠA), lreflRedTm. }
-  assert (∑ v₀, isNf (tApp wft⟨ρ⟩ a) v₀) as [v₀ Hv] by now eapply hasNf_red.
-  assert (∑ w₀, isNf (tApp wfu⟨ρ⟩ b) w₀) as [w₀ Hw] by now eapply hasNf_red.
-  assert (∑ a₀, isNf a a₀) as [a₀ Ha] by now eapply hasNf_red.
-  assert (∑ b₀, isNf b b₀) as [b₀ Hb] by now eapply hasNf_red.
+  assert (∑ v₀, isNf (tApp wft⟨ρ⟩ a sdom) v₀) as [v₀ Hv] by now eapply hasNf_red.
+  assert (∑ w₀, isNf (tApp wfu⟨ρ⟩ b sdom) w₀) as [w₀ Hw] by now eapply hasNf_red.
   unshelve eapply Hcod; [..|tea|tea|]; tea.
-  unshelve eapply (eqnf_nfeval_app_compat _ t₀⟨ρ⟩ _ u₀⟨ρ⟩ _ a₀ _ b₀ _ _ _ _ _ _ Hv Hw); eauto.
-  - now eapply isNf_wk, isNf_TermRedWf_red.
-  - now eapply isNf_wk, isNf_TermRedWf_red.
-  - apply eqnf_ren; [apply wk_inj|tea].
-  - assert (Htab : [Δ |- a ≅ b : (ParamRedTy.domL ΠA)⟨ρ⟩ @ set]) by now escape.
+  unshelve eapply (eqnf_isNf_app (ctx_sorts Δ) sdom wft⟨ρ⟩ wfu⟨ρ⟩ a b v₀ w₀); tea.
+  - now apply escapeTm in Hl as (?&?&?%(SN.(snty_scoped_l))).
+  - now apply escapeTm in Hr as (?&?&?%(SN.(snty_scoped_l))).
+  - exists t₀⟨ρ⟩ u₀⟨ρ⟩.
+    * now eapply isNf_wk, isNf_TermRedWf_red.
+    * now eapply isNf_wk, isNf_TermRedWf_red.
+    * apply eqnf_ren; [apply wk_inj|tea].
+  - intros ->.
+    assert (Htab : [Δ |- a ≅ b : (ParamRedTy.domL ΠA)⟨ρ⟩ @ set]) by now escape.
     apply snty_nf in Htab as (r₀&s₀&?&?&?&?&?).
-    replace a₀ with r₀ by now eapply isNf_irr.
-    replace b₀ with s₀ by now eapply isNf_irr.
-    eauto.
+    exists r₀ s₀; eauto.
 Qed.
 
 Lemma eqnf_complete_Σ : forall Γ l A A',
@@ -765,7 +760,7 @@ Lemma eqnf_complete_Id : forall Γ l s A A',
   eqnf_complete (IdRedTy.tyRed IA) -> eqnf_complete (LRId' IA).
 Proof.
 intros * HA t t₀ u u₀ rt ru ?? Heq; destruct s; cbn in *.
-2:{ (* All inhabitants are neutral *)
+2:{ (* All the inhabitants are related *)
   eapply (irrelRedTmProp (LRId' IA)); tea. }
 destruct rt as [nft nft' ??? Hrt], ru as [nfu nfu' ??? Hru]; cbn in *.
 assert (isNf nft t₀) by eauto using isNf_TermRedWf_red.
@@ -794,7 +789,7 @@ induction Hrt as [A_ ? t_ ?|ne]; cbn in *.
   do 2 constructor; cbn in *.
   - eauto using NeNf.tyL.
   - eauto using NeNf.tyL.
-  - eapply sncmp_convneu; eauto using NeNf.conv.
+  - eapply sncmp_convneu; [eapply (NeNf.conv (s := set))|eapply (NeNf.conv (s := set))|..]; eauto.
 Qed.
 
 Lemma red_eqnf_complete_zero : forall Γ A A' s (rA : [Γ ||-<zero> A ≅ A' @ s]), eqnf_complete rA.
@@ -816,25 +811,25 @@ indLR rA; cbn.
 + intros; apply eqnf_complete_Id; auto.
 Qed.
 
-Lemma redTy_param_eqn_complete : forall T, ((T = tProd) + (T = tSig)) ->
-  forall Γ A A' (l := zero) (PA : ParamRedTy T Γ l A A' set set),
+Lemma redTy_param_eqn_complete : forall T sdom scod, ((T = fun dom cod => tProd dom sdom cod) + [× T = tSig, sdom = set & scod = set]) ->
+  forall Γ A A' (l := zero) (PA : ParamRedTy T Γ l A A' sdom scod),
   (forall (Δ : context) (ρ : Δ ≤ Γ),
    [ |- Δ] ->
    forall A₀ B B₀ : term,
-   [Δ ||-< l > B @ set] ->
-   isNf (ParamRedTy.domL PA)⟨ρ⟩ A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.domL PA)⟨ρ⟩ ≅ B @ set]) ->
+   [Δ ||-< l > B @ sdom] ->
+   isNf (ParamRedTy.domL PA)⟨ρ⟩ A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.domL PA)⟨ρ⟩ ≅ B @ sdom]) ->
   (forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |- Δ]),
    [PolyRed.shpRed PA ρ h | Δ ||- a ≅ b : (ParamRedTy.domL PA)⟨ρ⟩ ≅ (ParamRedTy.domR PA)⟨ρ⟩ @ _] ->
    forall A₀ B B₀ : term,
-   [Δ ||-< l > B @ set] ->
+   [Δ ||-< l > B @ scod] ->
    isNf (ParamRedTy.codL PA)[a .: ρ >> tRel] A₀ ->
-   isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.codL PA)[a .: ρ >> tRel] ≅ B @ set]) ->
+   isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.codL PA)[a .: ρ >> tRel] ≅ B @ scod]) ->
   forall A₀ B B₀ : term,
-  [Γ ||-< l > B @ set] -> isNf A A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Γ ||-< l > A ≅ B @ set].
+  [Γ ||-< l > B @ scod] -> isNf A A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Γ ||-< l > A ≅ B @ scod].
 Proof.
-intros T HT Γ A A' l ΠA Hdom Hcod A₀ B B₀ rB ?? Heq.
+intros T sdom scod HT Γ A A' l ΠA Hdom Hcod A₀ B B₀ rB ?? Heq.
 destruct ΠA as [domL domR codL codR]; cbn in *.
-assert [Γ |- A :⤳*: T domL codL @ set] by now destruct redL.
+assert [Γ |- A :⤳*: T domL codL @ scod] by now destruct redL.
 eapply redwfSubst; [|tea].
 destruct (redFwd' rB) as [rB' _]; symmetry in rB'.
 etransitivity; [|eapply rB'].
@@ -845,17 +840,17 @@ assert (isNf B' B₀) by eauto using isNf_TypeRedWf_red.
 assert (whnf B') by now apply isType_whnf.
 assert (without_eta B') by now apply isType_without_eta.
 assert (Hh : same_head (T domL codL) B').
-{ eapply isNf_eqnf_same_head; destruct HT; subst; eauto using whnf; constructor. }
+{ eapply isNf_eqnf_same_head; destruct HT as [?|[]]; subst; cbn in *; eauto using whnf; constructor. }
 assert (Hinv : ∑ domB, ∑ codB, B' = T domB codB); [|clear Hh].
-{ destruct HT; subst; (inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end]).
+{ destruct HT as [?|[]]; subst; cbn in *; (inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end]).
   all: do 2 eexists; reflexivity. }
 destruct Hinv as (domB&codB&?); subst B'.
-assert (rT : ParamRedTy T Γ l (T domB codB) B set set).
-{ destruct HT; subst.
+assert (rT : ParamRedTy T Γ l (T domB codB) B sdom scod).
+{ destruct HT as [?|[]]; subst; cbn in *.
   + apply invLRΠ in rB'; apply rB'.
   + apply invLRΣ in rB'; apply rB'. }
-enough (HP : PolyRed Γ l domL domB codL codB set set).
-{ destruct HT; subst.
+enough (HP : PolyRed Γ l domL domB codL codB sdom scod).
+{ destruct HT as [?|[]]; subst; cbn in *.
   + now apply Pi.LRPiPoly.
   + apply LRSig', Poly.mkParamRedTy; tea.
     - intros; gtyping.
@@ -864,41 +859,41 @@ clear rB rB'; destruct rT as [dom' ? cod' ? [] ??? rPi]; cbn in *.
 assert (He : T domB codB = T dom' cod').
 { eapply redtywf_whnf; eauto using whnf. }
 assert (domB = dom' × codB = cod') as [].
-{ destruct HT; subst; now injection He. }
+{ destruct HT as [?|[]]; subst; cbn in *; now injection He. }
 subst cod' dom'; clear He.
 assert (whnf (T domL codL)).
-{ destruct HT; subst; eauto using whnf. }
+{ destruct HT as [?|[]]; subst; cbn in *; eauto using whnf. }
 assert (Hnf : ∑ domL₀, ∑ codL₀, A₀ = T domL₀ codL₀).
 { assert (Hh : same_head (T domL codL) A₀) by eauto using isNf_whnf_same_head, whnf.
-  destruct HT; subst; (inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end]).
+  destruct HT as [?|[]]; subst; cbn in *; (inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end]).
   all: do 2 eexists; reflexivity. }
 destruct Hnf as (domL₀&?codL₀&?); subst.
 assert (Hnf : ∑ domB₀, ∑ codB₀, B₀ = T domB₀ codB₀).
 { assert (Hh : same_head (T domB codB) B₀) by eauto using isNf_whnf_same_head, whnf.
-  destruct HT; subst; (inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end]).
+  destruct HT as [?|[]]; subst; cbn in *; (inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end]).
   all: do 2 eexists; reflexivity. }
 destruct Hnf as (domB₀&?codB₀&?); subst.
 assert (isNf domL domL₀ × isNf codL codL₀) as [].
-{ destruct HT; subst.
-  + now apply isNf_tProd_inv.
+{ destruct HT as [?|[]]; subst; cbn in *.
+  + now eapply isNf_tProd_inv.
   + now apply isNf_tSig_inv. }
 assert (isNf domB domB₀ × isNf codB codB₀) as [].
-{ destruct HT; subst.
-  + now apply isNf_tProd_inv.
+{ destruct HT as [?|[]]; subst; cbn in *.
+  + now eapply isNf_tProd_inv.
   + now apply isNf_tSig_inv. }
-assert (rdom : forall (Δ : context) (ρ : Δ ≤ Γ), [ |-[ ta ] Δ] -> [Δ ||-< l > domL⟨ρ⟩ ≅ domB⟨ρ⟩ @ set]).
+assert (rdom : forall (Δ : context) (ρ : Δ ≤ Γ), [ |-[ ta ] Δ] -> [Δ ||-< l > domL⟨ρ⟩ ≅ domB⟨ρ⟩ @ sdom]).
 { intros; eapply Hdom; trivial.
   - now eapply lrefl, rPi.
   - now apply isNf_wk.
   - now apply isNf_wk.
   - apply eqnf_ren; [apply wk0_inj|].
-    unfold eqnf in Heq; simpl in Heq; destruct HT; subst; now injection Heq. }
+    unfold eqnf in Heq; simpl in Heq; destruct HT as [?|[]]; subst; cbn in *; now injection Heq. }
 unshelve econstructor.
 + exact rdom.
 + intros ? a b ?? rab.
   destruct rPi as [rdomB rcodB].
   assert (rba : [rdom _ _ _ | Δ ||- b ≅ a : (domL)⟨ρ⟩ ≅ (domB)⟨ρ⟩ @ _]) by now symmetry.
-  assert (rB : [Δ ||-< l > codB[b .: ρ >> tRel] @ set]).
+  assert (rB : [Δ ||-< l > codB[b .: ρ >> tRel] @ scod]).
   { eapply symLR in rab.
     unshelve eapply lrefl, rcodB, irrLREq, rab; trivial. }
   assert (∑ v₀, isNf codL[a .: ρ >> tRel] v₀) as [v₀ Hnfv].
@@ -908,46 +903,50 @@ unshelve econstructor.
   assert (∑ w₀, isNf codB[b .: ρ >> tRel] w₀) as [w₀ Hnfw].
   { eapply hasNf_redty, rB. }
 
-  assert (∑ a₀, isNf a a₀) as [a₀ Ha] by now eapply hasNf_red.
-  assert (∑ b₀, isNf b b₀) as [b₀ Hb] by now eapply hasNf_red.
   assert (Heqcod : eqnf codL₀ codB₀).
-  { unfold eqnf in Heq; cbn in Heq; destruct HT; subst; now injection Heq. }
+  { unfold eqnf in Heq; cbn in Heq; destruct HT as [?|[]]; subst; cbn in *; now injection Heq. }
 
-  assert (Heqarg : eqnf a₀ b₀).
-  { assert (Htab : [Δ |- a ≅ b : domL⟨ρ⟩ @ set]) by now escape.
-    apply snty_nf in Htab as (r₀&s₀&?&?&?&?&?).
-    replace a₀ with r₀ by now eapply isNf_irr.
-    replace b₀ with s₀ by now eapply isNf_irr.
-    eauto. }
+  assert (Htab : [Δ |- a ≅ b : domL⟨ρ⟩ @ sdom]) by now escape.
+  assert (Heqarg : sdom = set -> eqNf a b).
+  { intros ->; apply snty_nf in Htab as (r₀&s₀&?&?&?&?&?).
+    exists r₀ s₀; eauto. }
+  assert (sscoped (sdom :: ctx_sorts Γ) set codL).
+  { eapply (SN.(snty_scoped_ty_l) (Γ,, domL @ sdom)), escapeEq, (instKripkeFam _ (PolyRed.posRed polyRed)). }
+  assert (sscoped (sdom :: ctx_sorts Γ) set codB).
+  { eapply (SN.(snty_scoped_ty_l) (Γ,, domB @ sdom)), escapeEq, (instKripkeFam _ rcodB). }
   eapply Hcod.
   - eapply irrLREq; [|tea]; reflexivity.
   - eapply rB.
   - tea.
   - tea.
-  - pose (ρ' := wk_up set domL ρ).
-    eapply (eqnf_nfeval_subst_compat codL⟨ρ'⟩ codL₀⟨ρ'⟩ codB⟨ρ'⟩ codB₀⟨ρ'⟩ a a₀ b b₀); eauto using isNf_wk, eqnf_ren, wk0_inj.
-    * unfold ρ'; rewrite <- (subst1_ren_wk_up (s := set) (A := domL)) with ρ; tea.
-    * unfold ρ'; rewrite <- (subst1_ren_wk_up (s := set) (A := domL)) with ρ; tea.
+  - pose (ρ' := wk_up sdom domL ρ).
+    assert (Hsc : forall t, sscoped (sdom :: ctx_sorts Γ) set t -> sscoped (sdom :: ctx_sorts Δ) set t⟨ρ'⟩).
+    { intros; now apply (sscoped_wk (Γ := Γ,, domL @ sdom) (Δ := Δ,, domL⟨ρ⟩ @ sdom)). }
+    eapply (eqnf_nfeval_subst_compat (ctx_sorts Δ) sdom codL⟨ρ'⟩ codL₀⟨ρ'⟩ codB⟨ρ'⟩ codB₀⟨ρ'⟩ a b); eauto using isNf_wk, eqnf_ren, wk0_inj.
+    * now eapply SN.(snty_scoped_l).
+    * symmetry in Htab; now eapply SN.(snty_scoped_l).
+    * unfold ρ'; rewrite <- (subst1_ren_wk_up (s := sdom) (A := domL)) with ρ; tea.
+    * unfold ρ'; rewrite <- (subst1_ren_wk_up (s := sdom) (A := domL)) with ρ; tea.
 Unshelve.
 all: tea.
 Qed.
 
-Lemma redTy_prod_eqn_complete : forall Γ A A' (l := zero) (ΠA : [Γ ||-Π< l > A ≅ A']),
+Lemma redTy_prod_eqn_complete : forall Γ A A' (l := zero) sdom scod (ΠA : [Γ ||-Π< l > A ≅ A' @ sdom, scod]),
   (forall (Δ : context) (ρ : Δ ≤ Γ),
    [ |- Δ] ->
    forall A₀ B B₀ : term,
-   [Δ ||-< l > B @ set] ->
-   isNf (ParamRedTy.domL ΠA)⟨ρ⟩ A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ B @ set]) ->
+   [Δ ||-< l > B @ sdom] ->
+   isNf (ParamRedTy.domL ΠA)⟨ρ⟩ A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ B @ sdom]) ->
   (forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |- Δ]),
    [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ (ParamRedTy.domR ΠA)⟨ρ⟩ @ _] ->
    forall A₀ B B₀ : term,
-   [Δ ||-< l > B @ set] ->
+   [Δ ||-< l > B @ scod] ->
    isNf (ParamRedTy.codL ΠA)[a .: ρ >> tRel] A₀ ->
-   isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ B @ set]) ->
+   isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ B @ scod]) ->
   forall A₀ B B₀ : term,
-  [Γ ||-< l > B @ set] -> isNf A A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Γ ||-< l > A ≅ B @ set].
+  [Γ ||-< l > B @ scod] -> isNf A A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Γ ||-< l > A ≅ B @ scod].
 Proof.
-apply redTy_param_eqn_complete; eauto.
+intros Γ A A' l sdom scod ΠA; apply (redTy_param_eqn_complete (fun dom cod => tProd dom sdom cod)); eauto.
 Qed.
 
 Lemma redTy_sig_eqn_complete : forall Γ A A' (l := zero) (ΠA : [Γ ||-Σ< l > A ≅ A']),
@@ -965,7 +964,7 @@ Lemma redTy_sig_eqn_complete : forall Γ A A' (l := zero) (ΠA : [Γ ||-Σ< l > 
   forall A₀ B B₀ : term,
   [Γ ||-< l > B @ set] -> isNf A A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Γ ||-< l > A ≅ B @ set].
 Proof.
-apply redTy_param_eqn_complete; eauto.
+apply redTy_param_eqn_complete; right; now split.
 Qed.
 
 Lemma redTy_eqn_complete_zero : forall Γ A A' A₀ B B₀ s
@@ -996,7 +995,7 @@ indLR rA; cbn in *.
   assert (Hinv : invLRTyEqL rB (@NeType _ Hne)) by now eapply invLREqL, redtywf_red.
   destruct s; cbn in Hinv; destruct Hinv as (rne&?&?); subst.
   all: eapply sncmp_convneu; [| apply neRedTy.eq | tea | tea | exact Heq]; eassumption.
-+ intros ΠA Hdom Hcod A₀ B B₀ Hl rB ?? Heq; subst l.
++ intros sdom scod ΠA Hdom Hcod A₀ B B₀ Hl rB ?? Heq; subst l.
   eapply redTy_prod_eqn_complete; tea.
   - intros; eapply Hdom; tea; reflexivity.
   - intros; eapply Hcod; tea; reflexivity.

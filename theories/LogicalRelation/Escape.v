@@ -15,7 +15,7 @@ Section Escapes.
     - intros []; prod_splitter; [ | | eapply convty_exp]; gen_typing.
     - intros []; prod_splitter; [ | | eapply convty_exp]; gen_typing.
     - intros s []; prod_splitter; [ | | eapply convty_exp]; gen_typing.
-    - intros [???? [] []] _ _; prod_splitter;[ | | eapply convty_exp]; gtyping.
+    - intros ?? [???? [] []] _ _; prod_splitter;[ | | eapply convty_exp]; gtyping.
     - intros []; prod_splitter; [| |eapply convty_exp]; gtyping.
     - intros s []; prod_splitter; [| |eapply convty_exp]; gtyping.
     - intros [???? [] []] _ _; prod_splitter; [| |eapply convty_exp]; gtyping.
@@ -51,9 +51,9 @@ Section Escapes.
       destruct neA; cbn in *; eapply convtm_wfexp.
       1-3: gtyping.
       2: now eapply urefl.
-      eapply convtm_convneu; tea.
+      eapply convtm_convneuat; tea.
       constructor; now eapply convneu_whne.
-    - intros ΠA ? [[] []]; cbn in *; prod_splitter.
+    - intros sdom scod ΠA ? [[] []]; cbn in *; prod_splitter.
       1,2: (eapply ty_conv; [gtyping|now symmetry]).
       destruct ΠA as [???? []]; cbn in *.
       eapply convtm_wfexp.
@@ -71,7 +71,7 @@ Section Escapes.
       destruct EA; eapply convtm_wfexp.
       1-3: gen_typing.
       2: now eapply urefl.
-      eapply convtm_convneu; tea; constructor.
+      eapply convtm_convneuat; tea; constructor.
     - intros ΣA ? [[] []]; prod_splitter.
       1,2: (eapply ty_conv; [gtyping|now symmetry]).
       destruct ΣA as [???? []]; cbn in *; eapply convtm_wfexp.

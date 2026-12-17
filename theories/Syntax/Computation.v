@@ -23,17 +23,17 @@ Definition tIsVal m n := tId set tNat m (tSucc n).
 Definition tIsNil m := tId set tNat m tZero.
 
 (* tShift α := fun k : nat => α (S k) *)
-Definition tShift (α : term) := tLambda tNat (tApp α⟨↑⟩ (tSucc (tRel 0))).
+Definition tShift (α : term) := tLambda tNat set (tApp α⟨↑⟩ (tSucc (tRel 0)) set).
 
 (* tEval n k v ~ n evaluates to v in k steps *)
 Definition tEval (n k v : term) :=
   tApp (tNatElim (arr tPNat U)
-    (tLambda tPNat (tIsVal (tApp (tRel 0) tZero) v⟨↑⟩))
-    (tLambda tNat (tLambda (arr tPNat U) (tLambda tPNat
+    (tLambda tPNat set (tIsVal (tApp (tRel 0) tZero set) v⟨↑⟩))
+    (tLambda tNat set (tLambda (arr tPNat U) set (tLambda tPNat set
       (tAnd
-        (tIsNil (tApp (tRel 0) tZero))
-        (tApp (tRel 1) (tShift (tRel 0)))))))
-    k) n.
+        (tIsNil (tApp (tRel 0) tZero set))
+        (tApp (tRel 1) (tShift (tRel 0)) set)))))
+    k) n set.
 
 (*
 Fixpoint eval (k : nat) (v : nat) : (nat -> nat) -> Set :=
@@ -196,7 +196,7 @@ Axiom quote_inj : forall t u, quote t = quote u -> t = u.
 
 (*
 Definition qTotal (t u k v : nat) :=
-  tPair tNat (tEval (tApp (tApp model.(run) (qNat t)) (qNat u)) (tRel 0) (qNat v))
+  tPair tNat (tEval (tApp (tApp model.(run) (qNat t) set) (qNat u) set) (tRel 0) (qNat v))
     (qNat k) (qEvalTm k v).
 
 Lemma qTotal_ren : forall (t u k v : nat) (ρ : nat -> nat), (qTotal t u k v)⟨ρ⟩ = qTotal t u k v.

@@ -35,10 +35,10 @@ Section Definitions.
   | wfTypePROP {Γ} : 
     [ |- Γ ] -> 
     [Γ |- PROP @ set]
-  | wfTypeProd {Γ} {A B} : 
-    [Γ |- A @ set] -> 
-    [Γ ,, A @ set |- B @ set] -> 
-    [Γ |- tProd A B @ set]
+  | wfTypeProd {Γ} {A sA B sB} : 
+    [Γ |- A @ sA] -> 
+    [Γ ,, A @ sA |- B @ sB] -> 
+    [Γ |- tProd A sA B @ sB]
   | wfTypeNat {Γ} : 
     [ |- Γ ] ->
     [Γ |- tNat @ set]
@@ -63,18 +63,18 @@ Section Definitions.
     [ |- Γ ] ->
     in_ctx Γ n decl s ->
     [Γ |- tRel n : decl @ s]
-  | wfTermProd {Γ} {A B} :
-    [Γ |- A : U @ set] -> 
-    [Γ ,, A @ set |- B : U @ set] ->
-    [Γ |- tProd A B : U @ set]
-  | wfTermLam {Γ} {A B t} :
-    [Γ |- A @ set] ->        
-    [Γ ,, A @ set |- t : B @ set] -> 
-    [Γ |- tLambda A t : tProd A B @ set]
-  | wfTermApp {Γ} {f a A B} :
-    [Γ |- f : tProd A B @ set] -> 
-    [Γ |- a : A @ set] -> 
-    [Γ |- tApp f a : B[a..] @ set]
+  | wfTermProd {Γ} {A sA B sB} :
+    [Γ |- A : tSort sA @ set] -> 
+    [Γ ,, A @ sA |- B : tSort sB @ set] ->
+    [Γ |- tProd A sA B : tSort sB @ set]
+  | wfTermLam {Γ} {A sA B sB t} :
+    [Γ |- A @ sA] ->        
+    [Γ ,, A @ sA |- t : B @ sB] -> 
+    [Γ |- tLambda A sA t : tProd A sA B @ sB]
+  | wfTermApp {Γ} {f a A sA B sB} :
+    [Γ |- f : tProd A sA B @ sB] -> 
+    [Γ |- a : A @ sA] -> 
+    [Γ |- tApp f a sA : B[a..] @ sB]
   | wfTermNat {Γ} :
     [ |- Γ ] ->
     [Γ |- tNat : U @ set]
@@ -169,11 +169,11 @@ Section Definitions.
     [Γ |- t : B @ s]
   (** **** Conversion of types *)
   with ConvTypeDecl : context -> sort -> term -> term  -> Type :=  
-  | TypePiCong {Γ} {A B C D} :
-    [Γ |- A @ set] ->
-    [Γ |- A ≅ B @ set] ->
-    [Γ ,, A @ set |- C ≅ D @ set] ->
-    [Γ |- tProd A C ≅ tProd B D @ set]
+  | TypePiCong {Γ} {A B C D sA sB} :
+    [Γ |- A @ sA] ->
+    [Γ |- A ≅ B @ sA] ->
+    [Γ ,, A @ sA |- C ≅ D @ sB] ->
+    [Γ |- tProd A sA C ≅ tProd B sA D @ sB]
   | TypeSigCong {Γ} {A B C D} :
     [Γ |- A @ set] ->
     [Γ |- A ≅ B @ set] ->
@@ -200,11 +200,11 @@ Section Definitions.
     [Γ |- A ≅ C @ s]
   (** **** Conversion of terms *)
   with ConvTermDecl : context -> sort -> term -> term -> term -> Type :=
-  | TermBRed {Γ} {a t A B} :
-    [Γ |- A @ set] ->
-    [Γ ,, A @ set |- t : B @ set] ->
-    [Γ |- a : A @ set] ->
-    [Γ |- tApp (tLambda A t) a ≅ t[a..] : B[a..] @ set]
+  | TermBRed {Γ} {a t A sA B sB} :
+    [Γ |- A @ sA] ->
+    [Γ ,, A @ sA |- t : B @ sB] ->
+    [Γ |- a : A @ sA] ->
+    [Γ |- tApp (tLambda A sA t) a sA ≅ t[a..] : B[a..] @ sB]
   | TermQuoteRed {Γ A t} :
     [Γ |- A @ set] ->
     [Γ |- t ≅ t : A @ set] ->
@@ -255,24 +255,24 @@ Section Definitions.
 (*     [Γ |- u ≅ u' : tNat @ set] -> *)
 (*     [Γ |- run : arr tNat (arr tNat tPNat) @ set] -> *)
 (*     [Γ |- tReflect t u ≅ tReflect t' u' : tTotal t u @ set] *)
-  | TermPiCong {Γ} {A B C D} :
-    [Γ |- A : U @ set] ->
-    [Γ |- A ≅ B : U @ set] ->
-    [Γ ,, A @ set |- C ≅ D : U @ set] ->
-    [Γ |- tProd A C ≅ tProd B D : U @ set]
-  | TermAppCong {Γ} {a b f g A B} :
-    [Γ |- f ≅ g : tProd A B @ set] ->
-    [Γ |- a ≅ b : A @ set] ->
-    [Γ |- tApp f a ≅ tApp g b : B[a..] @ set]
-  | TermLambdaCong {Γ} {t u A A' A'' B} :
-    [Γ |- A @ set] ->
-    [Γ |- A ≅ A' @ set] ->
-    [Γ |- A ≅ A'' @ set] ->
-    [Γ,, A @ set |- t ≅ u : B @ set] ->
-    [Γ |- tLambda A' t ≅ tLambda A'' u : tProd A B @ set]
-  | TermFunEta {Γ} {f A B} :
-    [Γ |- f : tProd A B @ set] ->
-    [Γ |- tLambda A (eta_expand f) ≅ f : tProd A B @ set]
+  | TermPiCong {Γ} {A B C D sA sB} :
+    [Γ |- A : tSort sA @ set] ->
+    [Γ |- A ≅ B : tSort sA @ set] ->
+    [Γ ,, A @ sA |- C ≅ D : tSort sB @ set] ->
+    [Γ |- tProd A sA C ≅ tProd B sA D : tSort sB @ set]
+  | TermAppCong {Γ} {a b f g A sA B sB} :
+    [Γ |- f ≅ g : tProd A sA B @ sB] ->
+    [Γ |- a ≅ b : A @ sA] ->
+    [Γ |- tApp f a sA ≅ tApp g b sA : B[a..] @ sB]
+  | TermLambdaCong {Γ} {t u A A' A'' sA B sB} :
+    [Γ |- A @ sA] ->
+    [Γ |- A ≅ A' @ sA] ->
+    [Γ |- A ≅ A'' @ sA] ->
+    [Γ,, A @ sA |- t ≅ u : B @ sB] ->
+    [Γ |- tLambda A' sA t ≅ tLambda A'' sA u : tProd A sA B @ sB]
+  | TermFunEta {Γ} {f A sA B sB} :
+    [Γ |- f : tProd A sA B @ sB] ->
+    [Γ |- tLambda A sA (eta_expand sA f) ≅ f : tProd A sA B @ sB]
   | TermSuccCong {Γ} {n n'} :
     [Γ |- n ≅ n' : tNat @ set] ->
     [Γ |- tSucc n ≅ tSucc n' : tNat @ set]
@@ -292,7 +292,7 @@ Section Definitions.
     [Γ |- hz : P[tZero..] @ set] ->
     [Γ |- hs : elimSuccHypTy P @ set] ->
     [Γ |- n : tNat @ set] ->
-    [Γ |- tNatElim P hz hs (tSucc n) ≅ tApp (tApp hs n) (tNatElim P hz hs n) : P[(tSucc n)..] @ set]
+    [Γ |- tNatElim P hz hs (tSucc n) ≅ tApp (tApp hs n set) (tNatElim P hz hs n) set : P[(tSucc n)..] @ set]
   | TermEmptyElimCong {Γ s P P' e e' s'} :
     [Γ ,, tEmpty s @ s |- P ≅ P' @ s'] ->
     [Γ |- e ≅ e' : tEmpty s @ s] ->
@@ -428,8 +428,8 @@ Section Definitions.
   give us strong enough inversion principles. *)
 
   Record WeakDeclNeutralConversion (Γ : context) (s : sort) (A : term) (t u : term) := {
-    convnedecl_whne_l : s = set -> whne t;
-    convnedecl_whne_r : s = set -> whne u;
+    convnedecl_whne_l : whne t;
+    convnedecl_whne_r : whne u;
     convnedecl_conv : [ Γ |- t ≅ u : A @ s ];
   }.
 
@@ -442,10 +442,10 @@ Section Definitions.
 
   | neuConvRel T n s : [|- Γ] -> in_ctx Γ n T s -> [Γ |- tRel n ~ tRel n : T @ s]
 
-  | neuConvApp A B n n' a a' :
-      [Γ |- n ~ n' : tProd A B @ set] ->
-      [Γ |- a ≅ a' : A @ set] ->
-      [Γ |- tApp n a ~ tApp n' a' : B[a..] @ set]
+  | neuConvApp A sA B sB n n' a a' :
+      [Γ |- n ~ n' : tProd A sA B @ sB] ->
+      [Γ |- a ≅ a' : A @ sA] ->
+      [Γ |- tApp n a sA ~ tApp n' a' sA : B[a..] @ sB]
 
   | neuConvNat {P P' hz hz' hs hs' n n'} :
       [Γ |- n ~ n' : tNat @ set] ->

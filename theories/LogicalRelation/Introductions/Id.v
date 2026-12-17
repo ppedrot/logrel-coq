@@ -100,7 +100,7 @@ Proof.
     assert [Γ |- tRefl s A' x' : tId s A x x @ s] by (eapply ty_conv; [|tea]; gtyping).
     assert [Γ |- tRefl s A x ≅ tRefl s A' x' : tId s A x x @ s] by gtyping.
     constructor; constructor; tea; cbn.
-    subst s; eapply convneu_irrel; tea; [now eapply lrefl|now eapply urefl].
+    now subst s.
 Qed.
 
 Lemma reflCongRed {Γ l s A A' x x'}

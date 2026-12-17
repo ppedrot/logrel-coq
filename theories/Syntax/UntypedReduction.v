@@ -24,24 +24,28 @@ Definition eval_body (eval : bool -> term -> option term) (murec : term -> optio
   (deep : bool) (t : term) (k : nat) : option term :=
   match t with
   | tRel _ | tSort _ | tNat | tEmpty _ | tZero => Some t
-  | tApp t u =>
+  | tApp t u s =>
     let* t := eval false t in
-    if isLambda t then match t with
-    | tLambda _ t => eval deep t[u..]
+    if isLambda s t then match t with
+    | tLambda _ _ t => eval deep t[u..]
     | _ => None
     end
     else if is_whne t then
       if deep then
         let* t := eval true t in
-        let* u := eval true u in
-        Some (tApp t u)
-      else Some (tApp t u)
+        match s with
+        | set =>
+          let* u := eval true u in
+          Some (tApp t u set)
+        | prop => Some (tApp t u prop)
+        end
+      else Some (tApp t u s)
     else None
   | tNatElim P hz hs t =>
     let* t := eval false t in
     if isNatConstructor t then match t with
     | tZero => eval deep hz
-    | tSucc n => eval deep (tApp (tApp hs n) (tNatElim P hz hs n))
+    | tSucc n => eval deep (tApp (tApp hs n set) (tNatElim P hz hs n) set)
     | _ => None
     end else if is_whne t then
       if deep then
@@ -104,17 +108,17 @@ Definition eval_body (eval : bool -> term -> option term) (murec : term -> optio
         Some (tSnd t)
       else Some (tSnd t)
     else None
-  | tProd A B =>
+  | tProd A s B =>
     if deep then
       let* A := eval true A in
       let* B := eval true B in
-      Some (tProd A B)
-    else Some (tProd A B)
-  | tLambda A t =>
+      Some (tProd A s B)
+    else Some (tProd A s B)
+  | tLambda A s t =>
     if deep then
       let* t := eval true t in
-      Some (tLambda A t)
-    else Some (tLambda A t)
+      Some (tLambda A s t)
+    else Some (tLambda A s t)
   | tSucc t =>
     if deep then
       let* t := eval true t in
@@ -183,7 +187,7 @@ Definition eval_body (eval : bool -> term -> option term) (murec : term -> optio
     let* u := eval true u in
     if is_closedn 0 t && is_closedn 0 u then
       let* u := uNat u in
-      let* ans := murec (tApp (erase t) (qNat u)) in
+      let* ans := murec (tApp (erase t) (qNat u) set) in
       let (step, v) := ans in
       let* v := uNat v in
       Some (qNat step)
@@ -193,7 +197,7 @@ Definition eval_body (eval : bool -> term -> option term) (murec : term -> optio
     let* u := eval true u in
     if is_closedn 0 t && is_closedn 0 u then
       let* u := uNat u in
-      let* ans := murec (tApp (erase t) (qNat u)) in
+      let* ans := murec (tApp (erase t) (qNat u) set) in
       let (step, v) := ans in
       let* v := uNat v in
       Some (qEvalTm step v)
@@ -214,16 +218,16 @@ Reserved Notation "[ t ⇊ u ]" (at level 0, t, u at level 50).
 Inductive bigstep : bool -> term -> term -> Set :=
 | bs_rel : forall n, [tRel n ↓ tRel n]
 | bs_sort : forall s, [tSort s ↓ tSort s]
-| bs_prod : forall A B, [tProd A B ↓ tProd A B]
-| bs_lambda : forall A t, [tLambda A t ↓ tLambda A t]
-| bs_app_lambda : forall A t t₀ u r, [t ↓ tLambda A t₀] -> [t₀[u..] ↓ r] -> [tApp t u ↓ r]
-| bs_app_ne : forall t t₀ u, [t ↓ t₀] -> whne t₀ -> [tApp t u ↓ tApp t₀ u]
+| bs_prod : forall s A B, [tProd A s B ↓ tProd A s B]
+| bs_lambda : forall s A t, [tLambda A s t ↓ tLambda A s t]
+| bs_app_lambda : forall s A t t₀ u r, [t ↓ tLambda A s t₀] -> [t₀[u..] ↓ r] -> [tApp t u s ↓ r]
+| bs_app_ne : forall s t t₀ u, [t ↓ t₀] -> whne t₀ -> [tApp t u s ↓ tApp t₀ u s]
 | bs_nat : [tNat ↓ tNat]
 | bs_zero : [tZero ↓ tZero]
 | bs_succ : forall t, [tSucc t ↓ tSucc t]
 | bs_natElim_zero : forall P hz hs t r, [t ↓ tZero] -> [hz ↓ r] -> [tNatElim P hz hs t ↓ r]
 | bs_natElim_succ : forall P hz hs t t₀ r,
-  [t ↓ tSucc t₀] -> [tApp (tApp hs t₀) (tNatElim P hz hs t₀) ↓ r] -> [tNatElim P hz hs t ↓ r]
+  [t ↓ tSucc t₀] -> [tApp (tApp hs t₀ set) (tNatElim P hz hs t₀) set ↓ r] -> [tNatElim P hz hs t ↓ r]
 | bs_natElim_ne : forall P hz hs t t₀, [t ↓ t₀] -> whne t₀ -> [tNatElim P hz hs t ↓ tNatElim P hz hs t₀]
 | bs_empty : forall s, [tEmpty s ↓ tEmpty s]
 | bs_emptyElim_ne : forall P t t₀, [t ↓ t₀] -> whne t₀ -> [tEmptyElim set P t ↓ tEmptyElim set P t₀]
@@ -250,14 +254,14 @@ Inductive bigstep : bool -> term -> term -> Set :=
 (*
 | bs_step_eval : forall t t₀ u u₀ n k k',
   [t ⇊ t₀] -> [u ⇊ qNat u₀] -> closed0 t₀ ->
-  murec (fun k => eval true (tApp (erase t₀) (qNat u₀)) k) k = Some (k', qNat n) ->
+  murec (fun k => eval true (tApp (erase t₀) (qNat u₀) set) k) k = Some (k', qNat n) ->
   [tStep t u ↓ qNat k']
 | bs_step_ne : forall t t₀ u u₀,
   [t ⇊ t₀] -> [u ⇊ u₀] -> (~ closed0 t₀) + (~ closed0 u₀) ->
   [tStep t u ↓ tStep t₀ u₀]
 | bs_reflect_eval : forall t t₀ u u₀ n k k',
   [t ⇊ t₀] -> [u ⇊ qNat u₀] -> closed0 t₀ ->
-  murec (fun k => eval true (tApp (erase t₀) (qNat u₀)) k) k = Some (k', qNat n) ->
+  murec (fun k => eval true (tApp (erase t₀) (qNat u₀) set) k) k = Some (k', qNat n) ->
   [tReflect t u ↓ qEvalTm k' n]
 | bs_reflect_ne : forall t t₀ u u₀,
   [t ⇊ t₀] -> [u ⇊ u₀] -> (~ closed0 t₀) + (~ closed0 u₀) ->
@@ -266,16 +270,17 @@ Inductive bigstep : bool -> term -> term -> Set :=
 
 | dbs_rel : forall n, [tRel n ⇊ tRel n]
 | dbs_sort : forall s, [tSort s ⇊ tSort s]
-| dbs_prod : forall A A₀ B B₀, [A ⇊ A₀] -> [B ⇊ B₀] -> [tProd A B ⇊ tProd A₀ B₀]
-| dbs_lambda : forall A t t₀, [t ⇊ t₀] -> [tLambda A t ⇊ tLambda A t₀]
-| dbs_app_lambda : forall A t t₀ u r, [t ↓ tLambda A t₀] -> [t₀[u..] ⇊ r] -> [tApp t u ⇊ r]
-| dbs_app_ne : forall t n t₀ u u₀, [t ↓ n] -> whne n -> [n ⇊ t₀] -> [u ⇊ u₀] -> [tApp t u ⇊ tApp t₀ u₀]
+| dbs_prod : forall s A A₀ B B₀, [A ⇊ A₀] -> [B ⇊ B₀] -> [tProd A s B ⇊ tProd A₀ s B₀]
+| dbs_lambda : forall s A t t₀, [t ⇊ t₀] -> [tLambda A s t ⇊ tLambda A s t₀]
+| dbs_app_lambda : forall s A t t₀ u r, [t ↓ tLambda A s t₀] -> [t₀[u..] ⇊ r] -> [tApp t u s ⇊ r]
+| dbs_app_ne : forall t n t₀ u u₀, [t ↓ n] -> whne n -> [n ⇊ t₀] -> [u ⇊ u₀] -> [tApp t u set ⇊ tApp t₀ u₀ set]
+| dbs_app_prop_ne : forall t n t₀ u, [t ↓ n] -> whne n -> [n ⇊ t₀] -> [tApp t u prop ⇊ tApp t₀ u prop]
 | dbs_nat : [tNat ⇊ tNat]
 | dbs_zero : [tZero ⇊ tZero]
 | dbs_succ : forall t t₀, [t ⇊ t₀] -> [tSucc t ⇊ tSucc t₀]
 | dbs_natElim_zero : forall P hz hs t r, [t ↓ tZero] -> [hz ⇊ r] -> [tNatElim P hz hs t ⇊ r]
 | dbs_natElim_succ : forall P hz hs t t₀ r,
-  [t ↓ tSucc t₀] -> [tApp (tApp hs t₀) (tNatElim P hz hs t₀) ⇊ r] -> [tNatElim P hz hs t ⇊ r]
+  [t ↓ tSucc t₀] -> [tApp (tApp hs t₀ set) (tNatElim P hz hs t₀) set ⇊ r] -> [tNatElim P hz hs t ⇊ r]
 | dbs_natElim_ne : forall P P₀ hz hz₀ hs hs₀ t n t₀,
   [t ↓ n] -> whne n -> [P ⇊ P₀] -> [hz ⇊ hz₀] -> [hs ⇊ hs₀] -> [n ⇊ t₀] ->
   [tNatElim P hz hs t ⇊ tNatElim P₀ hz₀ hs₀ t₀]
@@ -308,14 +313,14 @@ Inductive bigstep : bool -> term -> term -> Set :=
 (*
 | dbs_step_eval : forall t t₀ u u₀ n k k',
   [t ⇊ t₀] -> [u ⇊ qNat u₀] -> closed0 t₀ ->
-  murec (fun k => eval true (tApp (erase t₀) (qNat u₀)) k) k = Some (k', qNat n) ->
+  murec (fun k => eval true (tApp (erase t₀) (qNat u₀) set) k) k = Some (k', qNat n) ->
   [tStep t u ⇊ qNat k']
 | dbs_step_ne : forall t t₀ u u₀,
   [t ⇊ t₀] -> [u ⇊ u₀] -> (~ closed0 t₀) + (~ closed0 u₀) ->
   [tStep t u ⇊ tStep t₀ u₀]
 | dbs_reflect_eval : forall t t₀ u u₀ n k k',
   [t ⇊ t₀] -> [u ⇊ qNat u₀] -> closed0 t₀ ->
-  murec (fun k => eval true (tApp (erase t₀) (qNat u₀)) k) k = Some (k', qNat n) ->
+  murec (fun k => eval true (tApp (erase t₀) (qNat u₀) set) k) k = Some (k', qNat n) ->
   [tReflect t u ⇊ qEvalTm k' n]
 | dbs_reflect_ne : forall t t₀ u u₀,
   [t ⇊ t₀] -> [u ⇊ u₀] -> (~ closed0 t₀) + (~ closed0 u₀) ->
@@ -357,19 +362,19 @@ Qed.
   let b := fresh "b" in
   let Hb := fresh "Hb" in
   remember (f t) as b eqn:Hb; destruct b;
-  [destruct t; try discriminate Hb|idtac].
+  [destruct t; cbn in Hb; case_sorts; try discriminate Hb|idtac].
 
 #[local] Ltac caseval := match goal with
-| H : context [isLambda ?t] |- _ =>
-  caseconstr isLambda t
+| H : context [isLambda ?s ?t] |- _ =>
+  caseconstr (isLambda s) t
 | H : context [isNatConstructor ?t] |- _ =>
   caseconstr isNatConstructor t
 | H : context [isIdConstructor ?t] |- _ =>
   caseconstr isIdConstructor t
 | H : context [isPairConstructor ?t] |- _ =>
   caseconstr isPairConstructor t
-| |- context [isLambda ?t] =>
-  caseconstr isLambda t
+| |- context [isLambda ?s ?t] =>
+  caseconstr (isLambda s) t
 | |- context [isNatConstructor ?t] =>
   caseconstr isNatConstructor t
 | |- context [isIdConstructor ?t] =>
@@ -418,13 +423,21 @@ intros k; induction (Wf_nat.lt_wf k) as [k Hk IHk].
 intros t r deep Heq.
 rewrite eval_unfold in Heq.
 destruct t; cbn; eauto.
-all: try match goal with s : sort |- _ => destruct s end.
+all: case_sorts.
 all: try match goal with |- (if ?t then _ else _) = Some _ => destruct t; [|now eauto] end.
 all: destruct k; [discriminate|].
 all: try now (
   repeat expandopt;
   repeat (erewrite IHk; [|Lia.lia|tea]); cbn; congruence
 ).
++ repeat expandopt.
+  erewrite IHk; [|Lia.lia|tea]; cbn [bindopt].
+  caseval.
+  - now eauto.
+  - casenf; [|discriminate].
+    destruct deep; [|congruence].
+    repeat expandopt.
+    repeat (erewrite IHk; [|Lia.lia|tea]); cbn; congruence.
 + repeat expandopt.
   erewrite IHk; [|Lia.lia|tea]; cbn [bindopt].
   caseval.
@@ -530,7 +543,7 @@ all: try (rewrite is_eqnf_false; [|assumption]; cbn).
 all: repeat (erewrite eval_mon; [..|tea]; [|Lia.lia]; cbn).
 all: repeat match goal with H : closed0 _ |- _ => rewrite H; cbn end.
 all: repeat (rewrite Hnc; [|assumption]).
-all: try reflexivity.
+all: try (case_sorts; reflexivity).
 (* weird remaining case? *)
 { now rewrite eval_unfold. }
 Qed.
@@ -544,7 +557,7 @@ clear IHk.
 assert (Hc : forall b, b = false -> ~~ b).
 { intros []; constructor || congruence. }
 intros * Heq; rewrite eval_unfold in Heq; destruct t, deep.
-all: try match goal with s : sort |- _ => destruct s end.
+all: case_sorts.
 all: try (destruct k; [discriminate Heq|]).
 all: repeat expandopt; try caseval; try casenf.
 all: repeat expandopt.
@@ -576,7 +589,7 @@ Qed.
 Lemma dnf_dne_bigstep : (forall t, dnf t -> forall deep, bigstep deep t t) × (forall t, dne t -> forall deep, bigstep deep t t).
 Proof.
 apply dnf_dne_rect; cbn; intros.
-all: try match goal with s : sort |- _ => destruct s end.
+all: case_sorts.
 all: destruct deep; eauto 10 using bigstep, dne_whne.
 Qed.
 
@@ -719,18 +732,18 @@ Notation "[ t ⇊ u ]" := (bigstep true t u) (at level 0, t, u at level 50).
 (** *** One-step reduction. *)
 
 Inductive OneRedAlg {deep : bool} : term -> term -> Type :=
-| BRed {A a t} :
-    [ tApp (tLambda A t) a ⤳ t[a..] ]
-| appSubst {t u a} :
+| BRed {s A a t} :
+    [ tApp (tLambda A s t) a s ⤳ t[a..] ]
+| appSubst {s t u a} :
     OneRedAlg (deep := false) t u ->
-    [ tApp t a ⤳ tApp u a ]
+    [ tApp t a s ⤳ tApp u a s ]
 | natElimSubst {P hz hs n n'} :
     OneRedAlg (deep := false) n n' ->
     [ tNatElim P hz hs n ⤳ tNatElim P hz hs n' ]
 | natElimZero {P hz hs} :
     [ tNatElim P hz hs tZero ⤳ hz ]
 | natElimSucc {P hz hs n} :
-    [ tNatElim P hz hs (tSucc n) ⤳ tApp (tApp hs n) (tNatElim P hz hs n) ]
+    [ tNatElim P hz hs (tSucc n) ⤳ tApp (tApp hs n set) (tNatElim P hz hs n) set ]
 | emptyElimSubst {P e e'} :
     OneRedAlg (deep := false) e e' ->
     [tEmptyElim set P e ⤳ tEmptyElim set P e']
@@ -772,27 +785,27 @@ Inductive OneRedAlg {deep : bool} : term -> term -> Type :=
 | termStepAlg {t u n k k'} :
   dnf t ->
   closed0 t ->
-  murec (fun k => eval true (tApp (erase t) (qNat u)) k) k = Some (k', qNat n) ->
+  murec (fun k => eval true (tApp (erase t) (qNat u) set) k) k = Some (k', qNat n) ->
   [ tStep t (qNat u) ⤳ qNat k' ]
 | termReflectAlg {t u n k k'} :
   dnf t ->
   closed0 t ->
-  murec (fun k => eval true (tApp (erase t) (qNat u)) k) k = Some (k', qNat n) ->
+  murec (fun k => eval true (tApp (erase t) (qNat u) set) k) k = Some (k', qNat n) ->
   [ tReflect t (qNat u) ⤳ qEvalTm k' n ]
 *)
 
 (* Hereditary normal forms *)
 
-| prodDom {A A' B} : deep ->
-  [ A ⤳ A' ] -> [ tProd A B ⤳ tProd A' B ]
-| prodCod {A B B'} : deep ->
-  dnf A -> [ B ⤳ B' ] -> [ tProd A B ⤳ tProd A B' ]
-| lamBody {A t t'} : deep ->
-  [ t ⤳ t' ] -> [ tLambda A t ⤳ tLambda A t' ]
-| appHead {t t' u} : deep ->
-  whne t -> [ t ⤳ t' ] -> [ tApp t u ⤳ tApp t' u ]
+| prodDom {s A A' B} : deep ->
+  [ A ⤳ A' ] -> [ tProd A s B ⤳ tProd A' s B ]
+| prodCod {s A B B'} : deep ->
+  dnf A -> [ B ⤳ B' ] -> [ tProd A s B ⤳ tProd A s B' ]
+| lamBody {s A t t'} : deep ->
+  [ t ⤳ t' ] -> [ tLambda A s t ⤳ tLambda A s t' ]
+| appHead {s t t' u} : deep ->
+  whne t -> [ t ⤳ t' ] -> [ tApp t u s ⤳ tApp t' u s ]
 | appSubstNe {t u u'} : deep ->
-  dne t -> [ u ⤳ u' ] -> [ tApp t u ⤳ tApp t u' ]
+  dne t -> [ u ⤳ u' ] -> [ tApp t u set ⤳ tApp t u' set ]
 | succArg {t t'} : deep ->
   [ t ⤳ t' ] -> [ tSucc t ⤳ tSucc t' ]
 | natElimHead {P hz hs n n'} : deep ->
@@ -1188,8 +1201,8 @@ Qed.
 
 (** Helpers *)
 
-Lemma oredalg_appSubst t t' u :
-  [ t ⤳ t' ] -> [ tApp t u ⤳ tApp t' u ].
+Lemma oredalg_appSubst s t t' u :
+  [ t ⤳ t' ] -> [ tApp t u s ⤳ tApp t' u s ].
 Proof.
 intros; now constructor.
 Qed.
@@ -1239,11 +1252,11 @@ Qed.
 
 (** Invertibility *)
 
-Lemma redalg_app_inv : forall n n' t t', whne n -> [tApp n t ⇶* tApp n' t'] -> [n ⇶* n'].
+Lemma redalg_app_inv : forall s n n' t t', whne n -> [tApp n t s ⇶* tApp n' t' s] -> [n ⇶* n'].
 Proof.
-intros n n' t t' Hn Hr.
-remember (tApp n t) as a eqn:Ha.
-remember (tApp n' t') as a' eqn:Ha'.
+intros s n n' t t' Hn Hr.
+remember (tApp n t s) as a eqn:Ha.
+remember (tApp n' t' s) as a' eqn:Ha'.
 revert n n' t t' Ha Ha' Hn.
 induction Hr; intros; subst.
 + injection Ha'; intros; subst; reflexivity.
@@ -1311,22 +1324,22 @@ Qed.
 
 Ltac unren t := lazymatch t with
 | ?t⟨?ρ⟩ => open_constr:(_ : term)
-| tProd ?t ?u =>
+| tProd ?t ?s ?u =>
   let t := unren t in
   let u := unren u in
-  constr:(tProd t u)
+  constr:(tProd t s u)
 | tSig ?t ?u =>
   let t := unren t in
   let u := unren u in
   constr:(tSig t u)
-| tApp ?t ?u =>
+| tApp ?t ?u ?s =>
   let t := unren t in
   let u := unren u in
-  constr:(tApp t u)
-| tLambda ?t ?u =>
+  constr:(tApp t u s)
+| tLambda ?t ?s ?u =>
   let t := unren t in
   let u := unren u in
-  constr:(tLambda t u)
+  constr:(tLambda t s u)
 | tFst ?t =>
   let t := unren t in
   constr:(tFst t)
@@ -1437,7 +1450,7 @@ Qed.
 
 (** Derived rules *)
 
-Lemma redalg_app {t t' u} : [t ⤳* t'] -> [tApp t u ⤳* tApp t' u].
+Lemma redalg_app {s t t' u} : [t ⤳* t'] -> [tApp t u s ⤳* tApp t' u s].
 Proof.
 induction 1.
 + reflexivity.
@@ -1521,12 +1534,12 @@ Proof. intros; econstructor;[tea|reflexivity]. Qed.
 Lemma gredalg_one_step {deep t t'} : @OneRedAlg deep t t' -> @RedClosureAlg deep t t'.
 Proof. intros; econstructor;[tea|reflexivity]. Qed.
 
-Lemma dredalg_prod : forall A A₀ B B₀,
+Lemma dredalg_prod : forall s A A₀ B B₀,
   [A ⇶* A₀] -> dnf A₀ ->
-  [B ⇶* B₀] -> [tProd A B ⇶* tProd A₀ B₀].
+  [B ⇶* B₀] -> [tProd A s B ⇶* tProd A₀ s B₀].
 Proof.
-intros A A₀ B B₀ HRA HAnf HRB.
-transitivity (tProd A₀ B).
+intros s A A₀ B B₀ HRA HAnf HRB.
+transitivity (tProd A₀ s B).
 - clear - HRA HAnf; induction HRA.
   * constructor.
   * econstructor; [|now eauto].
@@ -1537,32 +1550,37 @@ transitivity (tProd A₀ B).
     now constructor.
 Qed.
 
-Lemma dredalg_lambda : forall A t t₀,
-  [t ⇶* t₀] -> [tLambda A t ⇶* tLambda A t₀].
+Lemma dredalg_lambda : forall s A t t₀,
+  [t ⇶* t₀] -> [tLambda A s t ⇶* tLambda A s t₀].
 Proof.
-intros A t t₀ HRt.
+intros s A t t₀ HRt.
 induction HRt.
 - constructor.
 - econstructor; [|now eauto].
   now constructor.
 Qed.
 
+Lemma dredalg_app_head : forall s t t₀ u,
+  whne t -> [t ⇶* t₀] -> [tApp t u s ⇶* tApp t₀ u s].
+Proof.
+intros s t t₀ u Ht HRt; induction HRt.
++ constructor.
++ assert (whne t') by now eapply dred_whne.
+  etransitivity; [|now apply IHHRt].
+  econstructor; [|reflexivity].
+  now constructor.
+Qed.
+
 Lemma dredalg_app : forall t t₀ u u₀,
   whne t ->
-  [t ⇶* t₀] -> dne t₀ -> [u ⇶* u₀] -> [tApp t u ⇶* tApp t₀ u₀].
+  [t ⇶* t₀] -> dne t₀ -> [u ⇶* u₀] -> [tApp t u set ⇶* tApp t₀ u₀ set].
 Proof.
 intros t t₀ u u₀ Ht HRt Htnf Hru.
-transitivity (tApp t₀ u).
-- clear - HRt Ht Htnf; induction HRt.
-  + constructor.
-  + assert (whne t') by now eapply dred_whne.
-    etransitivity; [|now apply IHHRt].
-    econstructor; [|reflexivity].
-    now constructor.
-- clear - Htnf Hru; induction Hru.
-  + constructor.
-  + econstructor; [|tea].
-    constructor; eauto.
+transitivity (tApp t₀ u set); [now apply dredalg_app_head|].
+clear - Htnf Hru; induction Hru.
++ constructor.
++ econstructor; [|tea].
+  constructor; eauto.
 Qed.
 
 Lemma dredalg_sig : forall A A₀ B B₀,
@@ -1782,29 +1800,6 @@ transitivity (tIdElim A x P hr y t₀);
     constructor; eauto.
 Qed.
 
-(** Stability of closedness by deep reduction *)
-
-Lemma dred_closedn : forall t u n, [t ⇶ u] -> closedn n t -> closedn n u.
-Proof.
-unfold closedn.
-intros t u n Hr; revert n; induction Hr; intros ? Hc; cbn in *.
-all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
-all: repeat (apply andb_true_intro; split); tea.
-all: try match goal with H : forall n : nat, _ |- _ => now apply H end.
-+ now apply closedn_beta.
-+ apply closedn_qNat.
-Qed.
-
-Lemma dredalg_closedn : forall t u n, [t ⇶* u] -> closedn n t -> closedn n u.
-Proof.
-intros t u n Hr Hc; induction Hr; eauto using dred_closedn.
-Qed.
-
-Lemma dredalg_closed0 : forall t u, [t ⇶* u] -> closed0 t -> closed0 u.
-Proof.
-intros; now eapply dredalg_closedn.
-Qed.
-
 Lemma dredalg_quote : forall A A₀ t,
   dnf t -> ~ closed0 t ->
   [A ⇶* A₀] ->
@@ -1860,8 +1855,10 @@ all: try now (inversion Heval; subst; eauto using bigstep, whnf, whne).
   - eapply bigstep_nf in Ht'; [|tea]; now inv_whne.
   - assert (t' = n) by eauto using bigstep_whnf_det, whne, whnf; subst.
     eauto using bigstep, whnf_bigstep, whnf, whne.
+  - assert (t' = n) by eauto using bigstep_whnf_det, whne, whnf; subst.
+    eauto using bigstep, whnf_bigstep, whnf, whne.
 + inversion Heval; subst.
-  - apply bigstep_whnf_det in H1; [subst; inversion d|eauto using dnf, dne, dnf_whnf].
+  - match goal with H : [t ↓ tLambda _ _ _] |- _ => apply bigstep_whnf_det in H end; [subst; inversion d|eauto using dnf, dne, dnf_whnf].
   - eauto using bigstep.
 + assert (Hn' : whne n') by now eapply dred_whne.
   inversion Heval; subst.
@@ -1954,6 +1951,8 @@ induction 1; eauto using @RedClosureAlg, @OneRedAlg, gred_trans, gred_red,
 + eauto 7 using gred_trans, @OneRedAlg, redalg_inject, bigstep_dnf, redalg_one_step.
 + etransitivity; [|apply dredalg_app; eauto using bigstep_dnf, bigstep_whne_dne].
   eauto using gred_red, bigstep_dnf, bigstep_whne_dne, redalg_app.
++ etransitivity; [|now apply dredalg_app_head].
+  eauto using gred_red, redalg_app.
 + etransitivity; [|apply dredalg_natElim; eauto using bigstep_dnf, bigstep_whne_dne].
   eauto using gred_red, bigstep_dnf, bigstep_whne_dne, redalg_natElim.
 + etransitivity; [|apply dredalg_emptyElim; eauto using bigstep_dnf, bigstep_whne_dne].
@@ -1975,7 +1974,7 @@ Proof.
 intros; now eapply bigstep_dredalg, eval_bigstep.
 Qed.
 
-Lemma eta_expand_beta {A t} : [(eta_expand (tLambda A t)) ⤳ t].
+Lemma eta_expand_beta {s A t} : [(eta_expand s (tLambda A s t)) ⤳ t].
 Proof.
   cbn.
   evar (t' : term).

@@ -136,7 +136,7 @@ Section NatElimRedValid.
   Lemma natElimSuccValid {n}
     (Vn : [Γ ||-v<l> n : tNat | VΓ | VN])
     (VPSn := substS VP (succValid _ Vn)) :
-    [Γ ||-v<l> tNatElim P hz hs (tSucc n) ≅ tApp (tApp hs n) (tNatElim P hz hs n) : _ | VΓ | VPSn].
+    [Γ ||-v<l> tNatElim P hz hs (tSucc n) ≅ tApp (tApp hs n set) (tNatElim P hz hs n) set : _ | VΓ | VPSn].
   Proof.
     eapply redSubstValid.
     * constructor; intros; rewrite singleSubstComm'.

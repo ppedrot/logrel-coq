@@ -63,22 +63,22 @@ Section EmptyRedTmEq.
 
     Definition whredL {Γ s t u} : EmptyRedTmEq Γ s t u -> [Γ |- t ↘ tEmpty s @ s].
     Proof.
-      intros [???? []]; econstructor; tea; intros ->; constructor; now eapply convneu_whne.
+      intros [???? []]; econstructor; tea; intros ?; constructor; now eapply convneuat_whne.
     Defined.
 
     Definition whredR {Γ s t u} : EmptyRedTmEq Γ s t u -> [Γ |- u ↘ tEmpty s @ s].
     Proof.
-      intros [???? []]; econstructor; tea; intros ->; constructor; eapply convneu_whne; now symmetry.
+      intros [???? []]; econstructor; tea; intros ?; constructor; eapply convneuat_whne; [now symmetry|tea].
     Defined.
   End  Def.
 
 End EmptyRedTmEq.
-Arguments EmptyRedTmEq {_ _ _ _}.
+Arguments EmptyRedTmEq {_ _ _ _ _}.
 End EmptyRedTmEq.
 
 Export EmptyRedTmEq(EmptyRedTmEq,Build_EmptyRedTmEq).
 
-Notation "[ Γ ||-Empty t ≅ u :Empty @ s ]" := (@EmptyRedTmEq _ _ _ _ Γ s t u).  (* (at level 0, Γ, t, u at level 50). *)
+Notation "[ Γ ||-Empty t ≅ u :Empty @ s ]" := (@EmptyRedTmEq _ _ _ _ _ Γ s t u).  (* (at level 0, Γ, t, u at level 50). *)
 
 #[program]
 Instance EmptyRedTmEqWhRed `{GenericTypingProperties} {Γ s} : WhRedTmRel Γ s (tEmpty s) (EmptyRedTmEq Γ s) :=
@@ -86,5 +86,5 @@ Instance EmptyRedTmEqWhRed `{GenericTypingProperties} {Γ s} : WhRedTmRel Γ s (
     whredtmR := fun t u Rtu => EmptyRedTmEq.whredR Rtu |}.
 Next Obligation.
   destruct h as [???? []].
-  eapply convtm_convneu; tea; constructor.
+  eapply convtm_convneuat; tea; constructor.
 Qed.

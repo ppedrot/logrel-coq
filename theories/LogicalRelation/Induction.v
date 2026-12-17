@@ -77,7 +77,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall (Γ : context) (A B : term) (s : sort) (neA : [Γ ||-ne A ≅ B @ s]),
       P (LRne rec neA)) ->
 
-    (forall (Γ : context) (A B : term) (ΠA : PiRedTyPack@{j} Γ A B) (HAad : PiRedTyAdequate (LR rec) ΠA),
+    (forall (Γ : context) (A B : term) (sdom scod : sort) (ΠA : PiRedTyPack@{j} Γ A B sdom scod) (HAad : PiRedTyAdequate (LR rec) ΠA),
       PolyHyp P Γ ΠA HAad (P (LRPi rec ΠA HAad))) ->
 
     (forall Γ A B (NA : [Γ ||-Nat A ≅ B]), P (LRNat rec NA)) ->
@@ -132,7 +132,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall (l : TypeLevel) (Γ : context) (A B : term) (s : sort) (neA : [Γ ||-ne A ≅ B @ s]),
       P (LRne (LogRelRec l) neA)) ->
 
-    (forall (l : TypeLevel) (Γ : context) (A B : term) (ΠA : PiRedTy@{i j k l} Γ l A B),
+    (forall (l : TypeLevel) (Γ : context) (A B : term) (sdom scod : sort) (ΠA : PiRedTy@{i j k l} Γ l A B sdom scod),
       PolyHypLogRel P Γ ΠA (P (LRPi' ΠA).(LRAd.adequate ))) ->
 
     (forall l Γ A B (NA : [Γ ||-Nat A ≅ B]), P (LRNat (LogRelRec l) NA)) ->
@@ -154,7 +154,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
   Proof.
     intros ??? HPi ?? HSig HId **; eapply LR_rect@{j k l o}.
     1,2,3,5,6: auto.
-    - intros; eapply (HPi _ _ _ _ (ParamRedTy.from HAad)); eauto.
+    - intros; eapply (HPi _ _ _ _ _ _ (ParamRedTy.from HAad)); eauto.
     - intros; eapply (HSig _ _ _ _ (ParamRedTy.from HAad)); eauto.
     - intros; eapply (HId _ _ _ _ _ (IdRedTy.from IAad)) ; eauto.
   Defined.
@@ -177,7 +177,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall (l : TypeLevel) (Γ : context) (A B : term) (s : sort) (neA : [Γ ||-ne A ≅ B @ s]),
       P (LRne_ l neA)) ->
 
-    (forall (l : TypeLevel) (Γ : context) (A B : term) (ΠA : PiRedTy@{i j k l} Γ l A B),
+    (forall (l : TypeLevel) (Γ : context) (A B : term) (sdom scod : sort) (ΠA : PiRedTy@{i j k l} Γ l A B sdom scod),
       PolyHypTyUr P Γ ΠA (P (LRPi' ΠA))) ->
 
     (forall l Γ A B (NA : [Γ ||-Nat A ≅ B]), P (LRNat_ l NA)) ->
@@ -212,7 +212,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall (l : TypeLevel) (Γ : context) (A B : term) (s : sort) (neA : [Γ ||-ne A ≅ B @ s]),
       P (LRne_ l neA)) ->
 
-    (forall (l : TypeLevel) (Γ : context) (A B : term) (ΠA : PiRedTy@{i j k l} Γ l A B),
+    (forall (l : TypeLevel) (Γ : context) (A B : term) (sdom scod : sort) (ΠA : PiRedTy@{i j k l} Γ l A B sdom scod),
       P (LRPi' ΠA)) ->
 
     (forall l Γ A B (NA : [Γ ||-Nat A ≅ B]), P (LRNat_ l NA)) ->
@@ -251,7 +251,8 @@ Instance whredTyLR `{GenericTypingProperties} {Γ l s} : WhRedTyRel Γ s (LRAdeq
 Proof.
   unshelve econstructor; intros ?? lr; caseLR lr;
     try first [now eapply whredtyL | now eapply whredtyR | now eapply whredty_conv];
-    intros s; first [now eapply whredtyL | now eapply whredtyR | now eapply whredty_conv].
+    intros s; try first [now eapply whredtyL | now eapply whredtyR | now eapply whredty_conv];
+    intros ? ΠA; first [exact (PiRedTy.whredL ΠA) | exact (PiRedTy.whredR ΠA) | exact (whredty_conv (WhRedTyRel := PiRedTyWhRed) ΠA)].
 Defined.
 
 Instance whredTmLR `{GenericTypingProperties} {Γ A B l s} (RAB : [Γ ||-<l> A ≅ B @ s]) :
@@ -278,11 +279,11 @@ Section Inversions.
   Qed.
 
   Definition pidom (A : term) :=
-    match A with | tProd dom _ => dom | _ => A end.
+    match A with | tProd dom _ _ => dom | _ => A end.
 
 
   Definition picod (A : term) :=
-    match A with | tProd _ cod => cod | _ => A end.
+    match A with | tProd _ _ cod => cod | _ => A end.
 
   Definition sigdom (A : term) :=
     match A with | tSig dom _ => dom | _ => A end.
@@ -299,7 +300,7 @@ Section Inversions.
   Definition idrhs (A : term) :=
     match A with | tId _ _ _ rhs => rhs | _ => A end.
 
-  (** All the type formers live in sort [set], except for [tEmpty] and [tId] which exist in all sorts. *)
+  (** All the type formers live in sort [set], except for [tEmpty], [tId] and [tProd] which exist in all sorts. *)
   Definition invLRTyEqL {Γ l s A B A'} (lr : [Γ ||-<l> A ≅ B @ s]) (w : isType A') : Type :=
     match s as s return [Γ ||-<l> A ≅ B @ s] -> Type with
     | set => fun lr =>
@@ -309,7 +310,7 @@ Section Inversions.
         | set => ∑ (h : [Γ ||-U<l> A ≅ B]), lr = LRU_ h
         | prop => ∑ (h : [Γ ||-PROP<l> A ≅ B]), lr = LRPROP_ h
         end
-      | ProdType => ∑ (h : [Γ ||-Π<l> A ≅ B]), [× lr = LRPi' h, h.(ParamRedTy.domL) = pidom A' & h.(ParamRedTy.codL) = picod A']
+      | @ProdType sdom _ _ => ∑ (h : [Γ ||-Π<l> A ≅ B @ sdom, set]), [× lr = LRPi' h, h.(ParamRedTy.domL) = pidom A' & h.(ParamRedTy.codL) = picod A']
       | NatType => ∑ (h : [Γ ||-Nat A ≅ B]), lr = LRNat_ l h
       | EmptyType => ∑ (h : [Γ ||-Empty A ≅ B @ set]), lr = LREmpty_ l h
       | SigType => ∑ (h : [Γ ||-Σ<l> A ≅ B]), [× lr = LRSig' h, h.(ParamRedTy.domL) = sigdom A' & h.(ParamRedTy.codL) = sigcod A']
@@ -318,6 +319,7 @@ Section Inversions.
       end
     | prop => fun lr =>
       match w with
+      | @ProdType sdom _ _ => ∑ (h : [Γ ||-Π<l> A ≅ B @ sdom, prop]), [× lr = LRPi' h, h.(ParamRedTy.domL) = pidom A' & h.(ParamRedTy.codL) = picod A']
       | EmptyType => ∑ (h : [Γ ||-Empty A ≅ B @ prop]), lr = LREmpty_ l h
       | IdType => ∑ (h : [Γ||-Id<l> A ≅ B @ prop]), [× lr = LRId' h, h.(IdRedTy.tyL) = idparam A', h.(IdRedTy.lhsL) = idlhs A' & h.(IdRedTy.rhsL) = idrhs A']
       | NeType _ => ∑ (h : [Γ ||-ne A ≅ B @ prop]), lr = LRne_ l h × h.(neRedTy.tyL) = A'
@@ -334,7 +336,8 @@ Section Inversions.
     assert (invLRTyEqL lr w = invLRTyEqL lr (whredtyL lr).(tyred_whnf_isType)) as Hrw; [|rewrite Hrw; clear Hrw HLR].
     { apply HLR. }
     clear r w;  indLR lr; cbn; intros.
-    3,6,8: destruct s.
+    4: destruct scod.
+    3,7,9: destruct s.
     all: repeat esplit.
   Qed.
 
@@ -361,9 +364,12 @@ Section Inversions.
     - now unshelve eapply (invLREqL (s:=prop) _ redIdAlg (NeType _)).π1.
   Qed.
 
-  Lemma invLRΠ {Γ l dom cod B} : [Γ ||-<l> tProd dom cod ≅ B @ set] -> [Γ ||-Π<l> tProd dom cod ≅ B].
+  Lemma invLRΠ {Γ l dom sdom cod scod B} :
+    [Γ ||-<l> tProd dom sdom cod ≅ B @ scod] -> [Γ ||-Π<l> tProd dom sdom cod ≅ B @ sdom, scod].
   Proof.
-    intros; now unshelve eapply  (invLREqL (s:=set) _ redIdAlg ProdType).π1.
+    intros; destruct scod.
+    - now unshelve eapply (invLREqL (s:=set) _ redIdAlg ProdType).π1.
+    - now unshelve eapply (invLREqL (s:=prop) _ redIdAlg ProdType).π1.
   Qed.
 
   Lemma invLRΣ {Γ l dom cod B} : [Γ ||-<l> tSig dom cod ≅ B @ set] -> [Γ ||-Σ<l> tSig dom cod ≅ B].

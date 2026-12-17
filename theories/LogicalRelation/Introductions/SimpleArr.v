@@ -15,7 +15,7 @@ Section SimpleArrow.
     - intros; rewrite 2!shift_subst_scons; now eapply wkLR.
   Qed.
 
-  Lemma ArrRedTy0 {Γ l A A' B B'} : [Γ ||-<l> A ≅ A' @ set] -> [Γ ||-<l> B ≅ B' @ set] -> [Γ ||-Π<l> arr A B ≅ arr A' B'].
+  Lemma ArrRedTy0 {Γ l A A' B B'} : [Γ ||-<l> A ≅ A' @ set] -> [Γ ||-<l> B ≅ B' @ set] -> [Γ ||-Π<l> arr A B ≅ arr A' B' @ set, set].
   Proof.
     intros RA RB.
     eapply LRPiPoly0, shiftPolyRed; tea; escape; gtyping.
@@ -36,7 +36,7 @@ Section SimpleArrow.
     (RΠ : [Γ ||-<l> arr F G ≅ arr F' G' @ set])
     (Rtt' : [Γ ||-<l> t ≅ t' : _ | RΠ])
     (Ruu' : [Γ ||-<l> u ≅ u' : F | RF ]) :
-      [Γ ||-<l> tApp t u ≅ tApp t' u' : G | RG].
+      [Γ ||-<l> tApp t u set ≅ tApp t' u' set : G | RG].
   Proof.
     unshelve (eapply irrLREq, appcongTerm; tea);
     erewrite !shift_subst1; tea; reflexivity.

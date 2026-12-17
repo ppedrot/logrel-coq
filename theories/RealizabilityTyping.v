@@ -4,196 +4,69 @@ From LogRel Require Import Utils Syntax.All GenericTyping.
 
 Set Primitive Projections.
 
-Lemma wf_in_ctx : forall Γ n decl s, in_ctx Γ n decl s -> n < #|Γ|.
+(** Terms are realized when they are sort-scoped: variables may only be used at the sort they were
+  bound with. Types always live in [set]. *)
+
+Definition well_scoped (Γ : context) (s : sort) (t : term) := sscoped (ctx_sorts Γ) s t.
+
+Lemma well_scoped_ren {Γ Δ} s t (ρ : Δ ≤ Γ) : well_scoped Γ s t -> well_scoped Δ s t⟨ρ⟩.
 Proof.
-induction 1; cbn; auto with arith.
+apply sscoped_wk.
 Qed.
 
-Definition scoped (k : nat) (t : term) := allfv_term (fun n => n < k) t.
-Definition well_scoped (Γ : context) (t : term) := allfv_term (fun n => n < length Γ) t.
-
-Lemma well_scoped_ren {Γ Δ} t (ρ : Δ ≤ Γ) : well_scoped Γ t -> well_scoped Δ t⟨ρ⟩.
+Lemma well_scoped_subst1 : forall Γ A s s' t u,
+  well_scoped (Γ,, A @ s') s t -> well_scoped Γ s' u -> well_scoped Γ s t[u..].
 Proof.
-intros * H; apply allfvRenR_term.
-eapply allfvImpl_term; [|apply H].
-intros x Hx; unfold funcomp; cbn in *.
-destruct ρ as [ρ Hρ]; cbn.
-clear H; revert x Hx; induction Hρ; cbn in *; intros x Hx; unfold funcomp.
-+ Lia.lia.
-+ now enough (ρ x < #|Γ|) by Lia.lia.
-+ destruct x as [|x]; cbn; unfold funcomp; [Lia.lia|].
-  enough (ρ x < #|Γ|) by Lia.lia.
-  apply IHHρ; Lia.lia.
+intros; now eapply sscoped_subst1.
 Qed.
 
-Lemma scoped_shift : forall k t, scoped k t -> scoped (S k) t⟨↑⟩.
+Lemma well_scoped_subst2 : forall γ s s₁ s₂ t u v,
+  sscoped (s₂ :: s₁ :: γ) s t -> sscoped γ s₂ u -> sscoped γ s₁ v -> sscoped γ s t[u .: v..].
 Proof.
-intros k t Ht.
-pose (Γ := List.repeat (mk_decl U set) k).
-rewrite <- wk1_ren_on with (Γ := Γ) (s := set) (F := U).
-replace k with (length Γ) in * by now apply List.repeat_length.
-change (well_scoped (cons (mk_decl U set) Γ) t⟨@wk1 Γ set U⟩).
-now eapply well_scoped_ren.
-Qed.
-
-Lemma scoped_S_up : forall m t,
-  allfv_term (fun n => n < S m) t ->
-  allfv_term (upAllfv_term_term (fun n : nat => n < m)) t.
-Proof.
-intros * H.
-eapply allfvImpl_term; [|exact H].
-intros [|]; cbn; eauto with arith.
-Qed.
-
-Lemma scoped_SS_up : forall m t,
-  allfv_term (fun n => n < S (S m)) t ->
-  allfv_term (upAllfv_term_term (upAllfv_term_term (fun n : nat => n < m))) t.
-Proof.
-intros * H.
-eapply allfvImpl_term; [|exact H].
-intros [|[|]]; cbn; eauto with arith.
-Qed.
-
-Lemma scoped_up_S : forall m t,
-  allfv_term (upAllfv_term_term (fun n : nat => n < m)) t ->
-  allfv_term (fun n => n < S m) t.
-Proof.
-intros * H.
-eapply allfvImpl_term; [|exact H].
-intros [|]; cbn; eauto 3 with arith.
-Qed.
-
-Lemma scoped_up_SS : forall m t,
-  allfv_term (upAllfv_term_term (upAllfv_term_term (fun n : nat => n < m))) t ->
-  allfv_term (fun n => n < S (S m)) t.
-Proof.
-intros * H.
-eapply allfvImpl_term; [|exact H].
-intros [|[|]]; cbn; eauto 3 with arith.
-Qed.
-
-Lemma scoped_incl : forall m n t, m < n -> scoped m t -> scoped n t.
-Proof.
-intros * H Ht.
-eapply allfvImpl_term; [|exact Ht].
-cbn; Lia.lia.
-Qed.
-
-Lemma scoped_subs {γ δ} t σ : scoped γ t -> (forall n, n < γ -> scoped δ (σ n)) ->
-  scoped δ t[σ].
-Proof.
-unfold scoped; revert σ γ δ.
-induction t; intros σ γ δ Ht Hσ; cbn in *;
-repeat match goal with [ H : _ /\ _ |- _ ] => destruct H end;
-prod_splitter; eauto.
-all: try (
-  apply scoped_S_up;
-  first [eapply IHt2|eapply IHt1]; eauto using scoped_up_S;
-  intros [|]; cbn; [unfold var_zero; Lia.lia|];
-  unfold funcomp; intros;
-  apply scoped_shift, Hσ; Lia.lia
-).
-+ apply scoped_SS_up.
-  eapply IHt3; eauto using scoped_up_SS.
-  intros [|[|]]; cbn; try (compute; Lia.lia).
-  unfold funcomp; intros.
-  apply scoped_shift, scoped_shift, Hσ; Lia.lia.
-+ apply scoped_S_up.
-  eapply IHt3; eauto using scoped_up_S.
-  intros [|]; cbn; [unfold var_zero; Lia.lia|].
-  unfold funcomp; intros.
-  apply scoped_shift, Hσ; Lia.lia.
-Qed.
-
-Lemma scoped_subst1 : forall k t u,
-  scoped (S k) t -> scoped k u -> scoped k t[u..].
-Proof.
-intros * Ht Hu.
-eapply scoped_subs; [apply Ht|].
-intros [|]; cbn; eauto with arith.
-Qed.
-
-Lemma well_scoped_subst1 : forall Γ A s t u,
-  well_scoped (Γ,, A @ s) t -> well_scoped Γ u -> well_scoped Γ t[u..].
-Proof.
-intros * Ht Hu.
-eapply scoped_subs; [apply Ht|].
-intros [|]; cbn; eauto with arith.
-Qed.
-
-Lemma well_scoped_qNat : forall Γ n, well_scoped Γ (qNat n).
-Proof.
-intros Γ n; revert Γ; induction n; cbn.
-+ constructor.
-+ split; [|constructor]; apply IHn.
+intros * Ht Hu Hv; eapply sscoped_subst; [|exact Ht].
+intros [|[|]] ?; cbn; [intros [= <-]; tea|intros [= <-]; tea|eauto].
 Qed.
 
 Create HintDb rzbltyping.
 
 Inductive WfContextRzbl : context -> Set :=
 | wf_ctx_nil : WfContextRzbl nil
-| wf_ctx_cons : forall Γ A s, WfContextRzbl Γ -> well_scoped Γ A -> WfContextRzbl (Γ,, A @ s).
+| wf_ctx_cons : forall Γ A s, WfContextRzbl Γ -> well_scoped Γ set A -> WfContextRzbl (Γ,, A @ s).
 
-Lemma wf_in_ctx_scoped : forall Γ n decl s, WfContextRzbl Γ -> in_ctx Γ n decl s -> well_scoped Γ decl.
+Lemma wf_in_ctx_scoped : forall Γ n decl s, WfContextRzbl Γ -> in_ctx Γ n decl s -> well_scoped Γ set decl.
 Proof.
 intros * HΓ; revert n decl s.
 induction HΓ; intros n decl s' H; inversion H; subst.
-+ unfold well_scoped; cbn; now apply scoped_shift.
-+ unfold well_scoped; cbn.
-  now eapply scoped_shift, IHHΓ.
++ now apply sscoped_shift.
++ now eapply sscoped_shift, IHHΓ.
 Qed.
 
 Hint Constructors WfContextRzbl : rzbltyping.
 
 Record WfTypeRzbl (Γ : context) (A : term) (s : sort) := {
   wfty_ctx_scoped : WfContextRzbl Γ;
-  wfty_ty_scoped : well_scoped Γ A;
+  wfty_ty_scoped : well_scoped Γ set A;
 }.
 
 Hint Resolve wfty_ctx_scoped wfty_ty_scoped : rzbltyping.
 
-Lemma oredalg_well_scoped : forall deep Γ t u, @OneRedAlg deep t u -> well_scoped Γ t -> well_scoped Γ u.
+Lemma isNf_well_scoped : forall Γ s t t₀, isNf t t₀ -> well_scoped Γ s t -> well_scoped Γ s t₀.
 Proof.
-intros deep Γ t u Hr; revert Γ.
-unfold well_scoped.
-induction Hr; intros; cbn in *;
-repeat match goal with [ H : _ /\ _ |- _ ] => destruct H end;
-prod_splitter; eauto.
-all: try (
-  apply scoped_S_up;
-  unshelve eapply (IHHr (cons _ Γ));
-  cbn; eauto using scoped_up_S, mk_decl, term, sort
-).
-+ apply scoped_subst1; cbn; tea.
-  now apply scoped_up_S.
-+ apply well_scoped_qNat.
-+ apply scoped_SS_up.
-  unshelve eapply (IHHr (cons _ (cons _ Γ)));
-  cbn; eauto using scoped_up_SS, mk_decl, term, sort.
-Qed.
-
-Lemma redalg_well_scoped : forall deep Γ t u, @RedClosureAlg deep t u -> well_scoped Γ t -> well_scoped Γ u.
-Proof.
-intros deep Γ t u Hr; induction Hr; eauto using oredalg_well_scoped.
-Qed.
-
-Lemma isNf_well_scoped : forall Γ t t₀, isNf t t₀ -> well_scoped Γ t ->  well_scoped Γ t₀.
-Proof.
-intros * [] H; eauto using redalg_well_scoped.
+intros * [] H; eapply sscoped_red; tea.
 Qed.
 
 Record TypingRzbl (Γ : context) (s : sort) (A t : term) := {
   typ_ctx_scoped : WfContextRzbl Γ;
-  typ_ty_scoped : well_scoped Γ A;
-  typ_tm_scoped : well_scoped Γ t;
+  typ_ty_scoped : well_scoped Γ set A;
+  typ_tm_scoped : well_scoped Γ s t;
 }.
 
 Hint Resolve typ_ctx_scoped typ_ty_scoped typ_tm_scoped : rzbltyping.
 
 Record ConvTypeRzbl (Γ : context) (s : sort) (A B : term) := {
   cvty_ctx_scoped : WfContextRzbl Γ;
-  cvty_lhs_scoped : well_scoped Γ A;
-  cvty_rhs_scoped : well_scoped Γ B;
+  cvty_lhs_scoped : well_scoped Γ set A;
+  cvty_rhs_scoped : well_scoped Γ set B;
   cvty_eqn : eqNf A B;
 }.
 
@@ -201,9 +74,9 @@ Hint Resolve cvty_ctx_scoped cvty_lhs_scoped cvty_rhs_scoped : rzbltyping.
 
 Record ConvTermRzbl (Γ : context) (s : sort) (A t u : term) := {
   cvtm_ctx_scoped : WfContextRzbl Γ;
-  cvtm_typ_scoped : well_scoped Γ A;
-  cvtm_lhs_scoped : well_scoped Γ t;
-  cvtm_rhs_scoped : well_scoped Γ u;
+  cvtm_typ_scoped : well_scoped Γ set A;
+  cvtm_lhs_scoped : well_scoped Γ s t;
+  cvtm_rhs_scoped : well_scoped Γ s u;
   (* Irrelevant terms only need to be normalizing *)
   cvtm_eqn : eqNfAt s t u;
   (* ... except for proofs of void propositions, which must be hereditarily neutral *)
@@ -214,28 +87,28 @@ Hint Resolve cvtm_ctx_scoped cvtm_typ_scoped cvtm_lhs_scoped cvtm_rhs_scoped : r
 
 Record TypeRedClosure (Γ : context) (s : sort) (A B : term) := {
   tyred_ctx_scoped : WfContextRzbl Γ;
-  tyred_lhs_scoped : well_scoped Γ A;
-  tyred_rhs_scoped : well_scoped Γ B;
+  tyred_lhs_scoped : well_scoped Γ set A;
+  tyred_rhs_scoped : well_scoped Γ set B;
   tyred_red : [A ⤳* B];
 }.
 
 Record TermRedClosure (Γ : context) (s : sort) (A t u : term) := {
   tmred_ctx_scoped : WfContextRzbl Γ;
-  tmred_typ_scoped : well_scoped Γ A;
-  tmred_lhs_scoped : well_scoped Γ t;
-  tmred_rhs_scoped : well_scoped Γ u;
+  tmred_typ_scoped : well_scoped Γ set A;
+  tmred_lhs_scoped : well_scoped Γ s t;
+  tmred_rhs_scoped : well_scoped Γ s u;
   tmred_red : [t ⤳* u];
 }.
 
 Record RzblNeutralConversion (Γ : context) (s : sort) (A : term) (m n : term) := {
   cvne_ctx_scoped : WfContextRzbl Γ;
-  cvne_typ_scoped : well_scoped Γ A;
-  cvne_lhs_whne   : s = set -> whne m;
-  cvne_lhs_scoped : well_scoped Γ m;
-  cvne_rhs_whne   : s = set -> whne n;
-  cvne_rhs_scoped : well_scoped Γ n;
+  cvne_typ_scoped : well_scoped Γ set A;
+  cvne_lhs_whne   : whne m;
+  cvne_lhs_scoped : well_scoped Γ s m;
+  cvne_rhs_whne   : whne n;
+  cvne_rhs_scoped : well_scoped Γ s n;
   cvne_eqn : eqNfAt s m n;
-  cvne_hne : (s = set) + isVoid A -> HNe m × HNe n;
+  cvne_hne : HNe m × HNe n;
 }.
 
 Lemma eqNfAt_refl_l : forall s t u, eqNfAt s t u -> eqNf t t.
@@ -309,29 +182,28 @@ all: intros; case_rzbl; auto with rzbltyping.
 + now constructor.
 Qed.
 
+#[local] Ltac scoping := unfold well_scoped in *; cbn in *;
+  repeat match goal with
+  | H : _ /\ _ |- _ => destruct H
+  | |- _ /\ _ => split
+  end; eauto using sscoped_wk, sscoped_subst1, well_scoped_subst2, sscoped_shift, sscoped_qNat.
+
 #[export, refine] Instance WfTypeRzblProperties : WfTypeProperties (ta := rz) := {}.
 Proof.
-all: intros; case_rzbl; split; cbn; auto using well_scoped_ren, scoped_S_up.
+all: intros; case_rzbl; split; scoping.
 Qed.
 
 #[export, refine] Instance TypingRzblProperties : TypingProperties (ta := rz) := {}.
 Proof.
-all: intros; case_rzbl; split; cbn in *;
-  prod_splitter; repeat match goal with [ H : _ /\ _ |- _ ] => destruct H end;
-  try apply scoped_subst1; cbn;
-  eauto using well_scoped_ren, scoped_S_up, scoped_up_S.
+all: intros; case_rzbl; split; scoping.
 + now eapply wf_in_ctx_scoped.
-+ now eapply wf_in_ctx.
-+ now apply scoped_up_S.
-+ now apply scoped_up_S.
-+ eapply scoped_subs; [eauto|]; cbn.
-  intros [|[|]]; cbn; eauto with arith.
-+ now apply scoped_SS_up.
++ now eapply in_ctx_sorts.
++ eapply sscoped_subst1; [tea|now split].
 Qed.
 
 #[export, refine] Instance ConvTypeRzblProperties : ConvTypeProperties (ta := rz) := {}.
 Proof.
-all: intros; case_rzbl; split; cbn; auto using well_scoped_ren, scoped_S_up.
+all: intros; case_rzbl; split; scoping.
 + intros t u []; split; eauto.
   now symmetry.
 + intros t u v [] []; split; eauto.
@@ -347,8 +219,7 @@ Qed.
 
 #[export, refine] Instance ConvTermRzblProperties : ConvTermProperties (ta := rz) := {}.
 Proof.
-all: intros; case_rzbl; split; cbn in *; prod_splitter;
-auto using well_scoped_ren, scoped_S_up, eqNf_eqNfAt, isNf_eqNf, dnf_isNf, dnf, dne.
+all: intros; case_rzbl; split; scoping; auto using eqNf_eqNfAt, isNf_eqNf, dnf_isNf, dnf, dne.
 all: try discriminate.
 + split; case_rzbl; eauto; [now symmetry|].
   intros; split; now apply cvtm_hne0.
@@ -361,73 +232,60 @@ all: try discriminate.
 + intros; split; eapply HNe_exp; tea; apply cvtm_hne0; tea; now eapply isNf_red.
 + now apply eqNf_tProd.
 + now apply eqNf_tSig.
-+ now apply eqNf_tLambda.
-+ now apply eqNf_eta_tLambda.
++ now apply eqNfAt_tLambda.
++ intros _ []%isVoid_tProd.
++ now eapply eqNfAt_eta_tLambda.
++ intros _ []%isVoid_tProd.
 + now apply eqNf_tSucc.
 + now apply eqNf_eta_tPair.
 + now apply eqNf_tId.
 + now apply eqNf_eqNfAt, eqNf_tRefl.
 + intros _ Hv; apply isVoid_tId_refl in Hv; [tauto|now eapply eqNf_refl_l].
++ intros; split; [now apply cvtm_hne1|now apply cvtm_hne0].
 Qed.
 
 #[export, refine] Instance ConvNeuRzblProperties : ConvNeuProperties (ta := rz) := {}.
 Proof.
-all: intros; case_rzbl; try constructor; cbn in *;
-  prod_splitter; repeat match goal with [ H : _ /\ _ |- _ ] => destruct H end;
-  try apply scoped_subst1; cbn;
-  auto using well_scoped_ren, scoped_S_up, whne, whne_ren_wl.
-+ split; case_rzbl; eauto; [now symmetry|].
-  intros; split; now apply cvne_hne0.
-+ split; case_rzbl; eauto; [now etransitivity|].
-  intros; split; [now apply cvne_hne1|now apply cvne_hne0].
-+ intros [|]; apply cvne_hne0; [now left|right; now eapply eqNf_isVoid].
+all: intros; case_rzbl; try (constructor; scoping; auto using whne, whne_ren_wl).
+all: repeat match goal with H : HNe _ × HNe _ |- _ => destruct H end; tea.
++ split; case_rzbl; eauto; now symmetry.
++ split; case_rzbl; eauto; now etransitivity.
 + now apply eqNfAt_wk.
-+ intros HA; destruct cvne_hne0 as []; [|split; now apply HNe_wk].
-  destruct HA as [|HA]; [now left|right; now eapply isVoid_wk_rev].
++ split; now apply HNe_wk.
 + eauto using eqNf_eqNfAt, isNf_eqNf, dnf_isNf, dnf, dne.
 + split; apply HNe_tRel.
-+ now apply scoped_up_S.
-+ now apply eqNf_tApp.
-+ intros _; destruct cvne_hne0 as []; [now left|]; split; apply HNe_tApp; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
++ now apply eqNfAt_tApp.
++ split; apply HNe_tApp; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + now apply eqNf_tNatElim.
-+ intros _; destruct cvne_hne0 as []; [now left|]; split; apply HNe_tNatElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
++ split; apply HNe_tNatElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + now apply eqNf_eqNfAt, eqNf_tEmptyElim.
-+ intros _; destruct cvne_hne0 as []; [now left|]; split; apply HNe_tEmptyElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
++ split; apply HNe_tEmptyElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + now apply eqNf_eqNfAt, eqNf_tEmptyPropElim.
-+ intros _; destruct cvtm_hne0 as []; [reflexivity|apply isVoid_tEmpty|].
-  split; apply HNe_tEmptyPropElim; eauto using eqNf_refl_l, eqNf_refl_r.
++ destruct cvtm_hne0 as []; [reflexivity|apply isVoid_tEmpty|].
+  split; apply HNe_tEmptyPropElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + now apply eqNf_tFst.
-+ intros _; destruct cvne_hne0 as []; [now left|]; split; apply HNe_tFst; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
-+ now apply scoped_up_S.
++ split; apply HNe_tFst; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
++ eapply sscoped_subst1; [tea|now split].
 + now apply eqNf_tSnd.
-+ intros _; destruct cvne_hne0 as []; [now left|]; split; apply HNe_tSnd; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
-+ eapply scoped_subs; [eauto|].
-  intros [|[|]]; cbn; eauto with arith.
-+ now apply scoped_SS_up.
-+ now apply scoped_SS_up.
++ split; apply HNe_tSnd; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + now apply eqNfAt_tIdElim.
-+ intros _; destruct cvne_hne0 as []; [now left|]; split; apply HNe_tIdElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
++ split; apply HNe_tIdElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + assert (eqNf x₀ x₀') by (etransitivity; [symmetry|]; tea).
   assert (eqNf y₀ y₀') by (etransitivity; [symmetry|]; tea).
   apply eqNfAt_tTransport; eauto using eqNf_dnf.
-+ intros _.
-  match goal with H : prop = prop -> isVoid (tId prop A x y) -> _ |- _ =>
++ match goal with H : prop = prop -> isVoid (tId prop A x y) -> _ |- _ =>
     destruct H as []; [reflexivity|eapply (isVoid_tId A x x₀ y y₀); eauto using eqNf_refl_l|]
   end.
   split; apply HNe_tTransport; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + now apply eqNf_tQuote.
-+ intros _; split; apply HNe_tQuote; eauto using eqNf_refl_l, eqNf_refl_r.
++ split; apply HNe_tQuote; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + now apply eqNf_tInject.
-+ intros _; destruct cvne_hne0 as []; [now left|]; split; apply HNe_tInject; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
-+ discriminate.
-+ discriminate.
-+ intros [|]; [discriminate|]; split; eauto.
-  all: match goal with H : prop = prop -> _ -> HNe ?t × _ |- HNe ?t => now apply H end.
++ split; apply HNe_tInject; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 Qed.
 
 #[export, refine] Instance RedTypeRzblProperties : RedTypeProperties (ta := rz) := {}.
 Proof.
-all: intros; case_rzbl; try split; case_rzbl; eauto using well_scoped_ren.
+all: intros; case_rzbl; try split; case_rzbl; scoping.
 + apply credalg_wk; eauto using wk_inj.
 + reflexivity.
 + now etransitivity.
@@ -435,33 +293,23 @@ Qed.
 
 #[export, refine] Instance RedTermRzblProperties : RedTermProperties (ta := rz) := {}.
 Proof.
-all: intros; case_rzbl; try constructor; cbn in *;
-  prod_splitter; repeat match goal with [ H : _ /\ _ |- _ ] => destruct H end;
-  try apply scoped_subst1; cbn;
-  eauto using well_scoped_ren, scoped_S_up, redalg_one_step, OneRedAlg.
+all: intros; case_rzbl; try (constructor; scoping; eauto using redalg_one_step, OneRedAlg).
 + apply credalg_wk; eauto using wk_inj.
-+ now apply scoped_up_S.
++ tea.
++ eapply sscoped_subst1; [tea|now split].
 + now apply redalg_app.
 + now apply redalg_natElim.
 + now apply redalg_natEmpty.
 + now apply redalg_fst.
-+ prod_splitter; eauto.
-  now apply scoped_S_up.
-+ now apply scoped_up_S.
++ eapply sscoped_subst1; [tea|now repeat split].
++ eapply sscoped_subst1; [tea|now split].
 + now apply redalg_snd.
-+ eapply scoped_subs; [eassumption|].
-  cbn; intros [|[|]]; cbn; eauto 4 with arith.
-+ now apply scoped_SS_up.
-+ eapply scoped_subs; [eauto|].
-  intros [|[|]]; cbn; eauto with arith.
-+ now apply scoped_SS_up.
-+ now apply scoped_SS_up.
++ eapply well_scoped_subst2; [tea|now repeat split|tea].
 + now apply redalg_idElim.
 + now apply redalg_transport.
 + now eapply redalg_transport_eval.
 + now apply redalg_quote.
 + now apply redalg_inject.
-+ apply well_scoped_qNat.
 + reflexivity.
 + now case_rzbl.
 + now case_rzbl.
@@ -480,6 +328,8 @@ Proof.
     intros Hs HA; destruct (Hne Hs HA); split; eauto using HNe_isNf.
   - split; tea; [now eapply isNf_well_scoped|now apply eqNf_eqNfAt, isNf_eqNf|].
     intros Hs HA; destruct (Hne Hs HA); split; eauto using HNe_isNf.
++ now intros * [].
++ now intros * [].
 Qed.
 
 #[export, refine] Instance RealizabilitySNCompleteTypingProperties : SNCompleteTypingProperties rz _ _ _ _ _ _ := {}.
@@ -489,7 +339,7 @@ Proof.
   - intros; split; [now apply Hl|now apply Hr].
 + intros * [??????? Hl] [??????? Hr] **; split; tea.
   - eapply isNf_eqNfAt; tea; eauto.
-  - intros; split; [now apply Hl|now apply Hr].
+  - split; [apply Hl|apply Hr].
 Qed.
 
 End RealizabilityTypingProperties.

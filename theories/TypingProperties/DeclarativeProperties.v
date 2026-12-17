@@ -30,7 +30,7 @@ Section TypingWk.
       now econstructor.
     - intros ? ? IH.
       now econstructor.
-    - intros Γ A B HA IHA HB IHB Δ ρ HΔ.
+    - intros * HA IHA HB IHB Δ ρ HΔ.
       econstructor ; fold ren_term.
       1: now eapply IHA.
       eapply IHB with (ρ := wk_up _ _ ρ).
@@ -145,7 +145,7 @@ Section TypingWk.
       econstructor.
       1: now eapply IHt.
       now eapply IHAB.
-    - intros Γ A A' B B' _ IHA _ IHAA' _ IHBB' ? ρ ?.
+    - intros * _ IHA _ IHAA' _ IHBB' ? ρ ?.
       cbn.
       econstructor.
       + now eapply IHA.
@@ -170,7 +170,7 @@ Section TypingWk.
       eapply TypeTrans.
       + now eapply IHA.
       + now eapply IHB.
-    - intros Γ u t A B _ IHA _ IHt _ IHu ? ρ ?.
+    - intros * _ IHA _ IHt _ IHu ? ρ ?.
       cbn.
       eapply convtm_meta_conv.
       1: econstructor.
@@ -240,7 +240,7 @@ Section TypingWk.
       rewrite tTotal_ren; cbn in *; constructor; eauto using dnf_ren, closed0_ren.
       rewrite <- run_ren with (ρ := ρ); eauto.
 *)
-    - intros Γ A A' B B' _ IHA _ IHAA' _ IHBB' ? ρ ?.
+    - intros * _ IHA _ IHAA' _ IHBB' ? ρ ?.
       cbn.
       econstructor.
       + now eapply IHA.
@@ -248,7 +248,7 @@ Section TypingWk.
       + eapply IHBB' with (ρ := wk_up _ _ ρ).
         pose (IHA _ ρ H).
         econstructor; tea; now econstructor.
-    - intros Γ u u' f f' A B _ IHf _ IHu ? ρ ?.
+    - intros * _ IHf _ IHu ? ρ ?.
       cbn.
       red in IHf.
       cbn in IHf.
@@ -520,7 +520,7 @@ Qed.
 (** Some derived rules *)
 
 Lemma simple_TermApp : forall Γ A B t u,
-  [Γ |- t : arr A B @ set] -> [Γ |- u : A @ set] -> [Γ |- tApp t u : B @ set].
+  [Γ |- t : arr A B @ set] -> [Γ |- u : A @ set] -> [Γ |- tApp t u set : B @ set].
 Proof.
 intros.
 replace B with B⟨↑⟩[u..] by now bsimpl.
@@ -528,7 +528,7 @@ eapply wfTermApp; tea.
 Qed.
 
 Lemma simple_TermAppCong : forall Γ A B t t' u u',
-  [Γ |- t ≅ t' : arr A B @ set] -> [Γ |- u ≅ u' : A @ set] -> [Γ |- tApp t u ≅ tApp t' u' : B @ set].
+  [Γ |- t ≅ t' : arr A B @ set] -> [Γ |- u ≅ u' : A @ set] -> [Γ |- tApp t u set ≅ tApp t' u' set : B @ set].
 Proof.
 intros.
 replace B with B⟨↑⟩[u..] by now bsimpl.
@@ -537,7 +537,7 @@ Qed.
 
 Lemma simple_TermLambdaCong : forall Γ A B t t',
   [Γ |- A @ set] ->
-  [Γ,, A @ set |- t ≅ t' : B⟨↑⟩ @ set] -> [Γ |- tLambda A t ≅ tLambda A t' : arr A B @ set].
+  [Γ,, A @ set |- t ≅ t' : B⟨↑⟩ @ set] -> [Γ |- tLambda A set t ≅ tLambda A set t' : arr A B @ set].
 Proof.
 intros; eapply TermLambdaCong; tea; now apply TypeRefl.
 Qed.
@@ -607,7 +607,7 @@ eapply TermNatElimCong.
     econstructor.
   - change U with U[(tShift (tRel 0))..]; eapply (wfTermApp (A := tPNat)).
     * eapply wfVar; [auto_type|].
-      change (tProd tPNat U) with (tProd tPNat U)⟨↑⟩⟨↑⟩ at 1.
+      change (tProd tPNat set U) with (tProd tPNat set U)⟨↑⟩⟨↑⟩ at 1.
       do 2 econstructor.
     * eapply wfTermLam; [auto_type|].
       match goal with |- TypingDecl ?Γ _ _ _ => assert [|- Γ] by auto_type end.
@@ -659,10 +659,10 @@ Qed.
 
 (** ** Derived rules for multi-step reduction *)
 
-Lemma redtmdecl_app Γ A B f f' t :
-  [ Γ |- f ⤳* f' : tProd A B @ set ] ->
-  [ Γ |- t : A @ set ] ->
-  [ Γ |- tApp f t ⤳* tApp f' t : B[t..] @ set ].
+Lemma redtmdecl_app Γ A sA B sB f f' t :
+  [ Γ |- f ⤳* f' : tProd A sA B @ sB ] ->
+  [ Γ |- t : A @ sA ] ->
+  [ Γ |- tApp f t sA ⤳* tApp f' t sA : B[t..] @ sB ].
 Proof.
   intros [] ?; split.
   + now econstructor.
@@ -801,6 +801,7 @@ Module WeakDeclarativeTypingProperties.
   - now do 2 econstructor.
   - now econstructor.
   - now econstructor.
+  - intros; now eapply TermPropIrrel.
   Qed.
 
   #[export, refine] Instance ConvNeuDeclProperties : ConvNeuProperties (ta := de) := {}.
@@ -815,7 +816,7 @@ Module WeakDeclarativeTypingProperties.
     + now eapply typing_wk.
   - intros * []; eauto.
   - intros *; split; now econstructor.
-  - intros ??????? [] ?; split; now econstructor.
+  - intros * [] ?; split; [now constructor|now constructor|now eapply TermAppCong].
   - intros ???????????? []; split; now econstructor.
   - intros ??????? []; split; now econstructor.
   - intros; split; [constructor|constructor|]; now econstructor.
@@ -835,8 +836,6 @@ Module WeakDeclarativeTypingProperties.
     econstructor; tea.
   - intros * ???? []; split; eauto using whne.
     econstructor; tea.
-  - intros; split; [discriminate|discriminate|].
-    now eapply TermPropIrrel.
 (*
   - intros; econstructor; now econstructor.
   - intros; econstructor; eauto using whne.

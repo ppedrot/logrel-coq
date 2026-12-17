@@ -8,10 +8,10 @@ Lemma dnf_dne_erase : (forall t, dnf t -> dnf (erase t)) × (forall t, dne t -> 
 Proof.
 apply dnf_dne_rect; intros; cbn in *.
 all: try now (constructor; eauto).
-+ destruct (eta_fun_intro (erase t)).
++ destruct (eta_fun_intro s (erase t)).
   - constructor; tea; constructor.
   - inversion H; subst; inversion H0; subst.
-    constructor; now eapply dne_ren_rev.
+    all: constructor; now eapply dne_ren_rev.
 + destruct (eta_pair_intro (erase a) (erase b)).
   - constructor; tea; constructor.
   - inversion H; subst; inversion H1; subst.
@@ -63,29 +63,26 @@ Proof.
 reflexivity.
 Qed.
 
-Lemma eqnf_tProd {A A' B B'} : eqnf A A' -> eqnf B B' -> eqnf (tProd A B) (tProd A' B').
+Lemma eqnf_tProd {s A A' B B'} : eqnf A A' -> eqnf B B' -> eqnf (tProd A s B) (tProd A' s B').
 Proof.
 unfold eqnf; cbn; now intros -> ->.
 Qed.
 
-Lemma eqnf_tLambda {A A' t t'} : eqnf t t' -> eqnf (tLambda A t) (tLambda A' t').
+Lemma eqnf_tLambda {s A A' t t'} : eqnf t t' -> eqnf (tLambda A s t) (tLambda A' s t').
 Proof.
 unfold eqnf; cbn; now intros ->.
 Qed.
 
-Lemma eqnf_tLambda_whne {A t n} :
-  eqnf t (tApp n⟨↑⟩ (tRel 0)) -> eqnf (tLambda A t) n.
+Lemma eqnf_tLambda_whne {s A t n} :
+  eqnf t (eta_expand s n) -> eqnf (tLambda A s t) n.
 Proof.
 unfold eqnf; cbn; intros ->; cbn.
 rewrite <- erase_ren; [|apply shift_inj].
-change 0 with (upRen_term_term ↑ 0).
-rewrite noccurn_ren_ignore.
-+ now asimpl.
-+ compute; intros; Lia.lia.
+change (erase_arg s (tRel 0)) with (eta_arg s); now rewrite get_eta_fun_eta.
 Qed.
 
-Lemma eqnf_whne_tLambda {A t n} :
-  eqnf (tApp n⟨↑⟩ (tRel 0)) t -> eqnf n (tLambda A t).
+Lemma eqnf_whne_tLambda {s A t n} :
+  eqnf (eta_expand s n) t -> eqnf n (tLambda A s t).
 Proof.
 intros; symmetry; apply eqnf_tLambda_whne; now symmetry.
 Qed.
@@ -150,9 +147,15 @@ Proof.
 reflexivity.
 Qed.
 
-Lemma eqnf_tApp {n n' t t'} : eqnf n n' -> eqnf t t' -> eqnf (tApp n t) (tApp n' t').
+Lemma eqnf_tApp {s n n' t t'} : eqnf n n' -> eqnf t t' -> eqnf (tApp n t s) (tApp n' t' s).
 Proof.
 unfold eqnf; cbn; now intros -> ->.
+Qed.
+
+(** The argument of a function whose domain is a proposition is irrelevant *)
+Lemma eqnf_tAppProp {n n' t t'} : eqnf n n' -> eqnf (tApp n t prop) (tApp n' t' prop).
+Proof.
+unfold eqnf; cbn; now intros ->.
 Qed.
 
 Lemma eqnf_tNatElim {P P' hz hz' hs hs' n n'} :
@@ -212,76 +215,6 @@ Lemma eqnf_tInject {A A' t t' u u' e e'} :
 Proof.
 unfold eqnf; cbn; now intros -> -> -> ->.
 Qed.
-
-(*
-Ltac unren t := lazymatch t with
-| ?t⟨?ρ⟩ => open_constr:(_ : term)
-| tRel ?n => constr:(tRel n)
-| tSort ?s => constr:(tSort s)
-| tProd ?t ?u =>
-  let t := unren t in
-  let u := unren u in
-  constr:(tProd t u)
-| tLambda ?t ?u =>
-  let t := unren t in
-  let u := unren u in
-  constr:(tLambda t u)
-| tApp ?t ?u =>
-  let t := unren t in
-  let u := unren u in
-  constr:(tApp t u)
-| tNat => constr:(tNat)
-| tZero => constr:(tZero)
-| tSucc ?t =>
-  let t := unren t in
-  constr:(tSucc t)
-| tNatElim ?P ?hz ?hs ?t =>
-  let P := unren P in
-  let hz := unren hz in
-  let hs := unren hs in
-  let t := unren t in
-  constr:(tNatElim P hz hs t)
-| tEmpty ?s => constr:(tEmpty s)
-| tEmptyElim ?s ?P ?t =>
-  let P := unren P in
-  let t := unren t in
-  constr:(tEmptyElim s P t)
-| tSig ?t ?u =>
-  let t := unren t in
-  let u := unren u in
-  constr:(tSig t u)
-| tPair ?A ?B ?a ?b =>
-  let A := unren A in
-  let B := unren B in
-  let a := unren a in
-  let b := unren b in
-  constr:(tPair A B a b)
-| tFst ?t =>
-  let t := unren t in
-  constr:(tFst t)
-| tSnd ?t =>
-  let t := unren t in
-  constr:(tSnd t)
-| tId ?s ?A ?x ?y =>
-  let A := unren A in
-  let x := unren x in
-  let y := unren y in
-  constr:(tId s A x y)
-| tRefl ?s ?t ?u =>
-  let t := unren t in
-  let u := unren u in
-  constr:(tRefl s t u)
-| tIdElim ?A ?x ?P ?hr ?y ?t =>
-  let A := unren A in
-  let x := unren x in
-  let P := unren P in
-  let hr := unren hr in
-  let y := unren y in
-  let t := unren t in
-  constr:(tIdElim A x P hr y t)
-| t => open_constr:(_ : term)
-end.
-*)
 
 Lemma Symmetric_eqnf : forall t u, eqnf t u -> eqnf u t.
 Proof.

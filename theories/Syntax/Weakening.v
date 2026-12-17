@@ -427,10 +427,10 @@ Proof.
   unfold elimSuccHypTy; cbn; f_equal; now bsimpl.
 Qed.
 
-Lemma wk_prod {A B Γ Δ} (ρ : Δ ≤ Γ) : tProd A⟨ρ⟩ B⟨wk_up set A ρ⟩ = (tProd A B)⟨ρ⟩.
+Lemma wk_prod {s A B Γ Δ} (ρ : Δ ≤ Γ) : tProd A⟨ρ⟩ s B⟨wk_up s A ρ⟩ = (tProd A s B)⟨ρ⟩.
 Proof. now bsimpl. Qed.
 
-Lemma wk_lam {A t Γ Δ} (ρ : Δ ≤ Γ) : tLambda A⟨ρ⟩ t⟨wk_up set A ρ⟩ = (tLambda A t)⟨ρ⟩.
+Lemma wk_lam {s A t Γ Δ} (ρ : Δ ≤ Γ) : tLambda A⟨ρ⟩ s t⟨wk_up s A ρ⟩ = (tLambda A s t)⟨ρ⟩.
 Proof. now bsimpl. Qed.
 
 Lemma wk_sig {A B Γ Δ} (ρ : Δ ≤ Γ) : tSig A⟨ρ⟩ B⟨wk_up set A ρ⟩ = (tSig A B)⟨ρ⟩.

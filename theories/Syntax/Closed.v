@@ -3,15 +3,17 @@ From LogRel.AutoSubst Require Import core unscoped Ast Extra.
 From LogRel Require Import Utils BasicAst.
 
 (** Essentially closed terms. We ignore type annotations on λ-abstractions and pairs for closedness,
-  as well as irrelevant arguments, i.e. the scrutinee of [tEmptyElim prop] and [tTransport]. *)
+  as well as irrelevant arguments, i.e. the scrutinee of [tEmptyElim prop] and [tTransport], and the
+  arguments of functions whose domain is a proposition. *)
 
 Fixpoint is_closedn (n : nat) (t : term) {struct t} :=
 match t with
 | tRel m => PeanoNat.Nat.ltb m n
 | tSort _ => true
-| tProd A B => andb (is_closedn n A) (is_closedn (S n) B)
-| tLambda A t => is_closedn (S n) t (* Ignore annotation *)
-| tApp t u => andb (is_closedn n t) (is_closedn n u)
+| tProd A _ B => andb (is_closedn n A) (is_closedn (S n) B)
+| tLambda A _ t => is_closedn (S n) t (* Ignore annotation *)
+| tApp t u set => andb (is_closedn n t) (is_closedn n u)
+| tApp t _ prop => is_closedn n t (* Ignore irrelevant argument *)
 | tNat => true
 | tZero => true
 | tSucc t => is_closedn n t
@@ -50,7 +52,7 @@ Definition closed0 (t : term) := is_true (is_closedn 0 t).
 Lemma closedn_ren ρ n n' (t : term) : (forall m, m < n -> ρ m < n') -> closedn n t -> closedn n' t⟨ρ⟩.
 Proof.
 unfold closedn, is_true; revert ρ n n'; induction t; intros ρ k k' Hρ Ht; simpl in *; eauto.
-all: try match goal with s : sort |- _ => destruct s end; eauto.
+all: case_sorts; eauto.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: repeat (apply andb_true_intro; split); f_equal; try now intuition.
 + now apply PeanoNat.Nat.ltb_lt, Hρ, PeanoNat.Nat.ltb_lt.
@@ -77,7 +79,7 @@ Qed.
 Lemma closedn_ren_rev ρ n n' (t : term) : (forall m, ρ m < n' -> m < n) -> closedn n' t⟨ρ⟩ -> closedn n t.
 Proof.
 unfold closedn, is_true; revert ρ n n'; induction t; intros ρ k k' Hρ Ht; simpl in *; eauto.
-all: try match goal with s : sort |- _ => destruct s end; eauto.
+all: case_sorts; eauto.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: repeat (apply andb_true_intro; split); f_equal; try now intuition.
 + now apply PeanoNat.Nat.ltb_lt, Hρ, PeanoNat.Nat.ltb_lt.
@@ -122,7 +124,7 @@ Qed.
 Lemma closedn_subst σ n n' (t : term) : (forall m, m < n -> closedn n' (σ m)) -> closedn n t -> closedn n' t[σ].
 Proof.
 unfold closedn, is_true; revert σ n n'; induction t; intros σ k k' Hσ Ht; simpl in *; eauto.
-all: try match goal with s : sort |- _ => destruct s end; eauto.
+all: case_sorts; eauto.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: repeat (apply andb_true_intro; split); f_equal; try now intuition.
 + now apply Hσ, PeanoNat.Nat.ltb_lt.

@@ -34,9 +34,9 @@ Fixpoint noccurn (n : nat) (t : term) : bool :=
 match t with
 | tRel m => negb (Nat.eqb m n)
 | tSort _ | tNat | tZero | tEmpty _ => true
-| tProd A B => (noccurn n A) && (noccurn (S n) B)
-| tLambda A t => (noccurn n A) && (noccurn (S n) t)
-| tApp t u => noccurn n t && noccurn n u
+| tProd A s B => (noccurn n A) && (noccurn (S n) B)
+| tLambda A s t => (noccurn n A) && (noccurn (S n) t)
+| tApp t u s => noccurn n t && noccurn n u
 | tSucc t => noccurn n t
 | tNatElim P hz hs t => noccurn (S n) P && noccurn n hz && noccurn n hs && noccurn n t
 | tEmptyElim _ P t => noccurn (S n) P && noccurn n t
@@ -121,10 +121,22 @@ intros; apply noccurn_ren_ignore.
 intros; compute; Lia.lia.
 Qed.
 
-Definition get_eta_fun t := match t with
-| tApp t (tRel 0) =>
+(** Irrelevant arguments are all replaced by the same dummy term. We keep the corresponding abstractions
+  and applications though, because the former may bind a variable which is the head of a neutral term
+  when the codomain is irrelevant as well. *)
+
+Definition erase_arg (s : sort) (u : term) := match s with
+| set => u
+| prop => U
+end.
+
+(** What is left of the last variable when erasing [eta_expand s f] *)
+Definition eta_arg (s : sort) := erase_arg s (tRel 0).
+
+Definition get_eta_fun (s : sort) t := match s, t with
+| set, tApp t (tRel 0) set | prop, tApp t U prop =>
   if noccurn 0 t then Some t[U..] else None
-| _ => None
+| _, _ => None
 end.
 
 Definition get_eta_pair a b := match a with
@@ -138,15 +150,15 @@ end.
 
 Fixpoint erase (t : term) := match t with
 | tRel _ | tSort _ | tNat | tZero | tEmpty _ => t
-| tProd A B => tProd (erase A) (erase B)
+| tProd A s B => tProd (erase A) s (erase B)
 | tSig A B => tSig (erase A) (erase B)
-| tLambda A t =>
+| tLambda A s t =>
   let t := erase t in
-  match get_eta_fun t with
-  | None => tLambda U t
+  match get_eta_fun s t with
+  | None => tLambda U s t
   | Some n => n
   end
-| tApp t u => tApp (erase t) (erase u)
+| tApp t u s => tApp (erase t) (erase_arg s (erase u)) s
 | tSucc t => tSucc (erase t)
 | tNatElim P hz hs t => tNatElim (erase P) (erase hz) (erase hs) (erase t)
 | tEmptyElim s P t =>
@@ -173,28 +185,42 @@ end.
 
 Definition eqnf t u := erase t = erase u.
 
-Inductive eta_fun_spec : term -> option term -> Set :=
-| eta_fun_none : forall t, get_eta_fun t = None -> eta_fun_spec t None
-| eta_fun_some : forall t, eta_fun_spec (tApp t⟨↑⟩ (tRel 0)) (Some t).
+Inductive eta_fun_spec s : term -> option term -> Set :=
+| eta_fun_none : forall t, get_eta_fun s t = None -> eta_fun_spec s t None
+| eta_fun_some : forall t, eta_fun_spec s (tApp t⟨↑⟩ (eta_arg s) s) (Some t).
 
 Inductive eta_pair_spec : term -> term -> option term -> Set :=
 | eta_pair_none : forall t u, get_eta_pair t u = None -> eta_pair_spec t u None
 | eta_pair_some : forall t, eta_pair_spec (tFst t) (tSnd t) (Some t).
 
-Lemma eta_fun_intro : forall t, eta_fun_spec t (get_eta_fun t).
+Lemma noccurn_unshift : forall t, noccurn 0 t = true -> t = (t[U..])⟨↑⟩.
 Proof.
-intros t.
-remember (get_eta_fun t) as o eqn:Ho; symmetry in Ho; rewrite <- Ho.
-destruct t; cbn; try now apply eta_fun_none.
-destruct t2; cbn; try now apply eta_fun_none.
-destruct n; cbn; try now apply eta_fun_none.
-remember (noccurn 0 t1) as b eqn:Hb; destruct b.
-+ assert (Hrw : t1 = (t1[U..])⟨↑⟩).
-  { asimpl; symmetry; eapply noccurn_subst_id; [|now symmetry].
-    intros [|] ?; [Lia.lia|reflexivity]. }
-  set (t' := t1[U..]); rewrite Hrw; constructor.
-+ apply eta_fun_none; cbn.
-  now rewrite <- Hb.
+intros t Ht; asimpl; symmetry; eapply noccurn_subst_id; [|exact Ht].
+intros [|] ?; [Lia.lia|reflexivity].
+Qed.
+
+Lemma eta_fun_intro : forall s t, eta_fun_spec s t (get_eta_fun s t).
+Proof.
+intros s t.
+remember (get_eta_fun s t) as o eqn:Ho; symmetry in Ho; rewrite <- Ho.
+destruct s, t; cbn; try now apply eta_fun_none.
++ destruct t2; cbn; try now apply eta_fun_none.
+  destruct n; cbn; try now apply eta_fun_none.
+  destruct s; cbn; try now apply eta_fun_none.
+  remember (noccurn 0 t1) as b eqn:Hb; destruct b.
+  - set (t' := t1[U..]); rewrite (noccurn_unshift t1); [apply (eta_fun_some set)|now symmetry].
+  - apply eta_fun_none; cbn; now rewrite <- Hb.
++ destruct t2; cbn; try now apply eta_fun_none.
+  destruct s0; cbn; try now apply eta_fun_none.
+  destruct s; cbn; try now apply eta_fun_none.
+  remember (noccurn 0 t1) as b eqn:Hb; destruct b.
+  - set (t' := t1[U..]); rewrite (noccurn_unshift t1); [apply (eta_fun_some prop)|now symmetry].
+  - apply eta_fun_none; cbn; now rewrite <- Hb.
+Qed.
+
+Lemma get_eta_fun_eta : forall s t, get_eta_fun s (tApp t⟨↑⟩ (eta_arg s) s) = Some t.
+Proof.
+intros [] t; cbn; rewrite noccurn_shift_ignore; f_equal; now asimpl.
 Qed.
 
 Lemma eta_pair_intro : forall t u, eta_pair_spec t u (get_eta_pair t u).
@@ -220,18 +246,20 @@ intros; remember (is_closedn m t) as b eqn:Ht; symmetry in Ht; destruct b.
   intros []; compute; Lia.lia.
 Qed.
 
-Lemma get_eta_fun_ren_None : forall t ρ,
-   get_eta_fun t = None -> get_eta_fun t⟨upRen_term_term ρ⟩ = None.
+Lemma get_eta_fun_ren_None : forall s t ρ,
+   get_eta_fun s t = None -> get_eta_fun s t⟨upRen_term_term ρ⟩ = None.
 Proof.
-intros [] ρ **; cbn in *; try reflexivity.
-destruct t0; cbn in *; try reflexivity.
-destruct n; cbn; [|reflexivity].
-remember (noccurn 0 t) as b eqn:Hb; symmetry in Hb; destruct b.
-+ exfalso; congruence.
-+ change 0 with (upRen_term_term ρ 0).
-  replace (noccurn (upRen_term_term ρ 0) t⟨upRen_term_term ρ⟩) with false; [trivial|].
-  symmetry; eapply contraFF; [|tea].
-  apply noccurn_ren_rev; reflexivity.
+assert (Hn : forall t ρ, noccurn 0 t = false -> noccurn 0 t⟨upRen_term_term ρ⟩ = false).
+{ intros t ρ Hb; eapply contraFF; [|exact Hb].
+  apply (noccurn_ren_rev 0 t (upRen_term_term ρ)); reflexivity. }
+intros [] [] ρ H; cbn in *; try reflexivity.
++ destruct t0; cbn in *; try reflexivity.
+  destruct n; cbn; [|reflexivity].
+  destruct s; [|reflexivity].
+  destruct (noccurn 0 t) eqn:Hb; [discriminate H|]; now rewrite Hn.
++ destruct t0; cbn in *; try reflexivity.
+  destruct s0, s; try reflexivity.
+  destruct (noccurn 0 t) eqn:Hb; [discriminate H|]; now rewrite Hn.
 Qed.
 
 Lemma get_eta_pair_ren_None : forall t u ρ, ren_inj ρ ->
@@ -246,20 +274,45 @@ remember (term_beq t t0) as b eqn:Hb; symmetry in Hb; destruct b.
   now apply term_eq_beq.
 Qed.
 
+Lemma shift_upRen_gen : forall t ρ, t⟨ρ⟩⟨↑⟩ = t⟨↑⟩⟨upRen_term_term ρ⟩.
+Proof.
+intros; now asimpl.
+Qed.
+
+Lemma erase_arg_ren : forall s t ρ, (erase_arg s t)⟨ρ⟩ = erase_arg s t⟨ρ⟩.
+Proof.
+now intros [].
+Qed.
+
+Lemma eta_arg_ren : forall s ρ, (eta_arg s)⟨upRen_term_term ρ⟩ = eta_arg s.
+Proof.
+now intros [].
+Qed.
+
+Lemma erase_eta_arg : forall s, erase (eta_arg s) = eta_arg s.
+Proof.
+now intros [].
+Qed.
+
+Lemma erase_arg_erase : forall s t, erase (erase_arg s (erase t)) = erase_arg s (erase (erase t)).
+Proof.
+now intros [].
+Qed.
+
 Lemma erase_ren : forall t ρ, ren_inj ρ -> (erase t)⟨ρ⟩ = erase t⟨ρ⟩.
 Proof.
 induction t; intros ρ Hρ; cbn.
-all: try match goal with s : sort |- _ => destruct s; cbn in * end.
+all: case_sorts; cbn in *.
 all: repeat match goal with H : forall (ρ : nat -> nat), _ |- _ => rewrite H end; eauto using  upRen_term_term_inj.
 + remember (erase t2) as u.
-  destruct (eta_fun_intro u); cbn.
-  - eapply get_eta_fun_ren_None in e.
-    rewrite <- IHt2; [|now apply upRen_term_term_inj].
-    now rewrite e.
+  destruct (eta_fun_intro s u); cbn.
+  - rewrite <- IHt2; [|now apply upRen_term_term_inj].
+    now rewrite (get_eta_fun_ren_None _ _ ρ e).
   - rewrite <- IHt2; [|now apply upRen_term_term_inj]; cbn.
-    replace t⟨↑⟩⟨upRen_term_term ρ⟩ with t⟨ρ⟩⟨↑⟩ by now asimpl.
-    rewrite noccurn_shift_ignore.
-    asimpl; now apply rinstInst'_term.
+    rewrite <- shift_upRen_gen.
+    change (ren_term (upRen_term_term ρ) (eta_arg s)) with (eta_arg s)⟨upRen_term_term ρ⟩.
+    now rewrite eta_arg_ren, get_eta_fun_eta.
++ rewrite <- IHt2; [|tea]; f_equal; apply erase_arg_ren.
 + remember (erase t3) as u; remember (erase t4) as v.
   destruct (eta_pair_intro u v); cbn.
   - eapply get_eta_pair_ren_None in e; [|tea].
@@ -271,13 +324,14 @@ Qed.
 Lemma erase_idempotent : forall t, erase (erase t) = erase t.
 Proof.
 induction t; cbn in *.
-all: try match goal with s : sort |- _ => destruct s; cbn in * end.
+all: case_sorts; cbn in *.
 all: cbn in *; f_equal; eauto.
-+ remember (erase t2) as t₀; destruct (eta_fun_intro t₀).
++ remember (erase t2) as t₀; destruct (eta_fun_intro s t₀).
   - cbn; rewrite IHt2, e; reflexivity.
-  - cbn in *; injection IHt2; intros Hrw.
+  - cbn in *; injection IHt2; intros _ Hrw.
     rewrite <- erase_ren in Hrw; [|apply shift_inj].
     eapply ren_inj_inv; [apply shift_inj|tea].
++ destruct s; cbn; [tea|reflexivity].
 + remember (erase t3) as a₀; remember (erase t4) as b₀.
   destruct (eta_pair_intro a₀ b₀).
   - cbn; rewrite IHt3, IHt4, e; reflexivity.
@@ -290,13 +344,13 @@ assert (Hup : forall σ (n : nat), erase (up_term_term σ n) = up_term_term (fun
 { intros σ []; cbn; eauto.
   symmetry; apply erase_ren, shift_inj. }
 induction t; intros; cbn in *; try now (f_equal; eauto).
-all: try match goal with s : sort |- _ => destruct s; cbn in * end.
+all: case_sorts; cbn in *.
 + destruct n; cbn; now rewrite erase_idempotent.
 + f_equal; eauto.
   etransitivity; [eauto|].
   f_equal; now apply ext_term.
 + remember (erase t2) as t₀.
-  destruct (eta_fun_intro t₀).
+  destruct (eta_fun_intro s t₀).
   - cbn; rewrite IHt2.
     replace (t[fun n : nat => erase (up_term_term σ n)]) with (t[up_term_term (fun n : nat => erase (σ n))]); [reflexivity|].
     apply ext_term.
@@ -307,8 +361,10 @@ all: try match goal with s : sort |- _ => destruct s; cbn in * end.
       intros []; cbn; unfold funcomp.
       - rewrite erase_ren; [eauto|apply shift_inj].
       - rewrite erase_ren; [eauto|apply shift_inj]. }
-    rewrite Hrw, <- erase_ren, noccurn_shift_ignore; [|apply shift_inj].
-    now asimpl.
+    rewrite Hrw, <- erase_ren; [|apply shift_inj].
+    assert (Ha : erase_arg s (erase (eta_arg s)[fun n : nat => erase (up_term_term σ n)]) = eta_arg s) by now destruct s.
+    cbn in Ha; rewrite Ha; now rewrite get_eta_fun_eta.
++ f_equal; [eauto|]; destruct s; cbn; [eauto|reflexivity].
 + f_equal; eauto.
   etransitivity; [eapply IHt1|].
   f_equal; now apply ext_term.
@@ -339,14 +395,11 @@ Qed.
 Lemma erase_is_closedn : forall n t, is_closedn n (erase t) = is_closedn n t.
 Proof.
 intros n t; revert n; unfold eqnf; induction t; intros k; cbn in *.
-all: try match goal with s : sort |- _ => destruct s; cbn in * end.
+all: case_sorts; cbn in *.
 all: repeat match goal with |- _ && _ = _ && _ => f_equal end.
 all: try now eauto.
-+ destruct (eta_fun_intro (erase t2)).
-  - cbn; eauto.
-  - specialize (IHt2 (S k)); cbn in *.
-    rewrite Bool.andb_true_r in IHt2.
-    now rewrite <- IHt2, closedn_shift.
++ rewrite <- IHt2; destruct (eta_fun_intro s (erase t2)); cbn; [eauto|].
+  destruct s; cbn; rewrite ?Bool.andb_true_r; now rewrite closedn_shift.
 + rewrite <- IHt3, <- IHt4.
   destruct (eta_pair_intro (erase t3) (erase t4)); cbn.
   - f_equal; eauto.
@@ -359,17 +412,12 @@ assert (Hup : forall n ρ, (forall m, m < n -> ρ m = m) -> (forall m, m < S n -
 { intros n ρ Hρ [] ?; [reflexivity|].
   compute; f_equal; apply Hρ; Lia.lia. }
 intros n t; revert n; induction t; intros k ρ Hρ Ht; cbn in *.
-all: try match goal with s : sort |- _ => destruct s; cbn in * end.
+all: case_sorts; cbn in *.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: f_equal; eauto.
 + destruct k; [discriminate|].
   apply Hρ; apply PeanoNat.Nat.leb_le in Ht; Lia.lia.
-+ remember (erase t2) as u eqn:Hu.
-  destruct (eta_fun_intro u); cbn.
-  - erewrite IHt2, e; eauto.
-  - erewrite IHt2; eauto.
-    cbn; rewrite noccurn_shift_ignore.
-    now asimpl.
++ erewrite IHt2; eauto.
 + destruct (eta_pair_intro (erase t3) (erase t4)).
   - erewrite IHt3, IHt4, e; eauto.
   - erewrite IHt3, IHt4; tea.
@@ -382,17 +430,12 @@ assert (Hup : forall n σ, (forall m, m < n -> σ m = tRel m) -> (forall m, m < 
 { intros n ρ Hρ [] ?; [reflexivity|].
   cbn; unfold funcomp; rewrite Hρ; [reflexivity|Lia.lia]. }
 intros n t; revert n; induction t; intros k σ Hσ Ht; cbn in *.
-all: try match goal with s : sort |- _ => destruct s; cbn in * end.
+all: case_sorts; cbn in *.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: f_equal; eauto.
 + destruct k; [discriminate|].
   rewrite Hσ; [reflexivity|]; apply PeanoNat.Nat.leb_le in Ht; Lia.lia.
-+ remember (erase t2) as u eqn:Hu.
-  destruct (eta_fun_intro u); cbn.
-  - erewrite IHt2, e; eauto.
-  - erewrite IHt2; eauto.
-    cbn; rewrite noccurn_shift_ignore.
-    now asimpl.
++ erewrite IHt2; eauto.
 + destruct (eta_pair_intro (erase t3) (erase t4)).
   - erewrite IHt3, IHt4, e; eauto.
   - erewrite IHt3, IHt4; tea.

@@ -33,14 +33,14 @@ Notation "'x₉'" := (tRel 9) (in custom mltt at level 0).
 Notation "'□'" := U (in custom mltt at level 0).
 
 (* Π fragment *)
-(* Notation "'Π' A , B" := (tProd A B) (in custom mltt at level 2, right associativity). *)
-Notation "'Π' x .. y , p" := (tProd x ( .. (tProd y p) ..))
+(* Notation "'Π' A , B" := (tProd A set B) (in custom mltt at level 2, right associativity). *)
+Notation "'Π' x .. y , p" := (tProd x set ( .. (tProd y set p) ..))
   (in custom mltt at level 2, x, y at level 0, right associativity,
    format "'[' 'Π'  '/  ' x  ..  y ,  '/  ' p ']'").
-Notation "A '→' B" := (tProd A B⟨↑⟩) (in custom mltt at level 2, right associativity).
-Notation "f x" := (tApp f x) (in custom mltt at level 1, left associativity).
-(* Notation "'λ' A , t" := (tLambda A t) (in custom mltt at level 2, right associativity). *)
-Notation "'λ' x .. y , p" := (tLambda x ( .. (tLambda y p) ..))
+Notation "A '→' B" := (tProd A set B⟨↑⟩) (in custom mltt at level 2, right associativity).
+Notation "f x" := (tApp f x set) (in custom mltt at level 1, left associativity).
+(* Notation "'λ' A , t" := (tLambda A set t) (in custom mltt at level 2, right associativity). *)
+Notation "'λ' x .. y , p" := (tLambda x set ( .. (tLambda y set p) ..))
   (in custom mltt at level 2,  x, y at level 0, right associativity,
    format "'[' 'λ'  '/  ' x  ..  y ,  '/  ' p ']'").
 

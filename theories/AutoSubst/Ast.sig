@@ -3,9 +3,9 @@ term(tRel) : Type
 
 tSort : sort -> term
 
-tProd : term -> (bind term in term) -> term
-tLambda : term -> (bind term in term) -> term
-tApp : term -> term -> term
+tProd : term -> sort -> (bind term in term) -> term
+tLambda : term -> sort -> (bind term in term) -> term
+tApp : term -> term -> sort -> term
 
 tNat : term
 tZero : term

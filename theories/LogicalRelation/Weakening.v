@@ -104,15 +104,15 @@ Section Weakenings.
     now eapply wkPoly.
   Defined.
 
-  Lemma wkΠ  {Γ Δ A B l} (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) (ΠA : [Γ ||-Π< l > A ≅ B]) :
-    [Δ ||-Π< l > A⟨ρ⟩ ≅ B⟨ρ⟩].
+  Lemma wkΠ  {Γ Δ A B sdom scod l} (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) (ΠA : [Γ ||-Π< l > A ≅ B @ sdom, scod]) :
+    [Δ ||-Π< l > A⟨ρ⟩ ≅ B⟨ρ⟩ @ sdom, scod].
   Proof. eapply wkParamRedTy; tea; intros; now rewrite wk_prod. Defined.
 
   Lemma wkΣ  {Γ Δ A B l} (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) (ΣA : [Γ ||-Σ< l > A ≅ B]) :
     [Δ ||-Σ< l > A⟨ρ⟩ ≅ B⟨ρ⟩].
   Proof. eapply wkParamRedTy; tea; intros; now rewrite wk_sig. Defined.
 
-  Lemma wk_isLRFun {Γ l A B} (ΠA : [Γ ||-Π< l > A ≅ B]) {t Δ} (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) :
+  Lemma wk_isLRFun {Γ l A B sdom scod} (ΠA : [Γ ||-Π< l > A ≅ B @ sdom, scod]) {t Δ} (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) :
     isLRFun ΠA t -> isLRFun (wkΠ ρ wfΔ ΠA) t⟨ρ⟩.
   Proof.
     intros * [A' t' wtdom convtydom Ht|]; rewrite <-?wk_lam; constructor; tea; refold.
@@ -125,19 +125,19 @@ Section Weakenings.
     + cbn; rewrite wk_prod; now eapply convneu_wk.
   Qed.
 
-  Lemma wkPiRedTerm {Γ l A B} (ΠA : [Γ ||-Π< l > A ≅ B]) {t Δ} (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) (ΠA' := wkΠ ρ wfΔ ΠA) :
+  Lemma wkPiRedTerm {Γ l A B sdom scod} (ΠA : [Γ ||-Π< l > A ≅ B @ sdom, scod]) {t Δ} (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) (ΠA' := wkΠ ρ wfΔ ΠA) :
     PiRedTm ΠA t -> PiRedTm ΠA' t⟨ρ⟩.
   Proof.
     intros [nf].
-    exists (nf⟨ρ⟩); cbn; try change (tProd _ _) with ((outTyL ΠA)⟨ρ⟩).
+    exists (nf⟨ρ⟩); cbn; try change (tProd _ _ _) with ((outTyL ΠA)⟨ρ⟩).
     + now eapply redtmwf_wk.
     + now apply wk_isLRFun.
   Defined.
 
-  Lemma wkLRΠ {Γ l A B} (ΠA : [Γ ||-Π< l > A ≅ B]) : kripke (LRPi' ΠA).
+  Lemma wkLRΠ {Γ l A B sdom scod} (ΠA : [Γ ||-Π< l > A ≅ B @ sdom, scod]) : kripke (LRPi' ΠA).
   Proof.
     unshelve econstructor.
-    - intros; now apply LRPi', wkΠ.
+    - intros; exact (LRPi' (wkΠ ρ wfΔ ΠA)).
     - cbn ; intros * []; unshelve econstructor.
       1,2: now apply wkPiRedTerm.
       1: cbn; rewrite wk_prod; now eapply convtm_wk.
@@ -227,7 +227,7 @@ Section Weakenings.
   Lemma wkNeNfEq {Γ Δ k k' A s} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]) :
     [Γ ||-NeNf k ≅ k' : A @ s] -> [Δ ||-NeNf k⟨ρ⟩ ≅ k'⟨ρ⟩ : A⟨ρ⟩ @ s].
   Proof.
-    intros []; constructor; gen_typing.
+    intros []; constructor; [now eapply ty_wk|now eapply ty_wk|now eapply convneuat_wk].
   Qed.
 
 
@@ -243,7 +243,7 @@ Section Weakenings.
         change (tSort s) with (tSort s)⟨ρ⟩; gtyping.
       + cbn; intros * []; cbn in *; econstructor; cbn.
         1,2: now eapply redtmwf_wk.
-        gtyping.
+        now eapply convneuat_wk.
     - intros; eapply wkLRΠ.
     - intros; unshelve econstructor.
       + intros; now eapply LRNat_, wkNat.

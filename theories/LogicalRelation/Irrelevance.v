@@ -84,11 +84,11 @@ Section Irrelevance.
   Qed.
 
   Section IrrΠ.
-  Context {l1 l2 Γ A B1 B2} (ΠA: [Γ ||-Π< l1 > A ≅ B1]) (ΠA': [Γ ||-Π< l2 > A ≅ B2])
-    (ihdom: forall Δ (ρ : Δ ≤ Γ) (h : [|- Δ]) B2 (R2 : [Δ ||-< l2 > (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ B2 @ set]),
+  Context {l1 l2 Γ A B1 B2 sdom scod} (ΠA: [Γ ||-Π< l1 > A ≅ B1 @ sdom, scod]) (ΠA': [Γ ||-Π< l2 > A ≅ B2 @ sdom, scod])
+    (ihdom: forall Δ (ρ : Δ ≤ Γ) (h : [|- Δ]) B2 (R2 : [Δ ||-< l2 > (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ B2 @ sdom]),
       irr (PolyRed.shpRed ΠA ρ h) R2)
     (ihcod: forall Δ a b (ρ : Δ ≤ Γ) (h : [|- Δ]) (ha : [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : _ @ _ ]) B2
-      (R2 : [Δ ||-< l2 > (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ B2 @ set]), irr (PolyRed.posRed ΠA ρ h ha) R2)
+      (R2 : [Δ ||-< l2 > (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ B2 @ scod]), irr (PolyRed.posRed ΠA ρ h ha) R2)
     (eqdom: ParamRedTy.domL ΠA' = ParamRedTy.domL ΠA)
     (eqcod: ParamRedTy.codL ΠA' = ParamRedTy.codL ΠA).
 
@@ -198,7 +198,11 @@ Section Irrelevance.
       subst; intros ??; split; cbn.
       + intros []; econstructor; now rewrite eq.
       + intros [??]; econstructor; now rewrite eq in *.
-    - intros ΠA ihdom ihcod ?? [ΠA' [? eqdom eqcod]] ?; subst; cbn in *.
+    - intros sdom scod ΠA ihdom ihcod ?? i ?.
+      assert (∑ ΠA' : [Γ ||-Π<l2> A ≅ B2 @ sdom, scod],
+        [× R2 = LRPi' ΠA', ParamRedTy.domL ΠA' = ParamRedTy.domL ΠA & ParamRedTy.codL ΠA' = ParamRedTy.codL ΠA])
+        as [ΠA' [-> eqdom eqcod]] by now destruct scod.
+      cbn in *.
       now eapply irrΠ.
     - intros NA ?? [NA' ?] ?; subst; intros ??; split; now cbn.
     - intros s EA ?? i _.
@@ -240,7 +244,7 @@ Proof.
   - intros [] ? ; eapply LRU_; now econstructor.
   - intros [] ? ; eapply LRPROP_; now econstructor.
   - intros; now eapply LRne_.
-  - intros [] IHdom IHcod ?; cbn in *.
+  - intros ?? [] IHdom IHcod ?; cbn in *.
     eapply LRPi'; econstructor.
     5: now eapply cumPolyRed.
     all: tea.

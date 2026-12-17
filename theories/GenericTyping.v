@@ -150,10 +150,11 @@ Section RedDefinitions.
     reddecl_conv : ConvClass Γ A t u ;
   }.
 
-  Inductive isWfFun (Γ : context) (A B : term) : term -> Set :=
+  Inductive isWfFun (Γ : context) (A : term) (sA : sort) (B : term) (sB : sort) : term -> Set :=
     LamWfFun : forall (A' t : term),
-      [Γ |- A' @ set] -> [Γ |- A ≅ A' @ set] -> [Γ,, A @ set |- t : B @ set] -> [Γ,, A' @ set |- t : B @ set] -> isWfFun Γ A B (tLambda A' t)
-  | NeWfFun : forall f : term, [Γ |- f ~ f : tProd A B @ set] -> isWfFun Γ A B f.
+      [Γ |- A' @ sA] -> [Γ |- A ≅ A' @ sA] -> [Γ,, A @ sA |- t : B @ sB] -> [Γ,, A' @ sA |- t : B @ sB] ->
+      isWfFun Γ A sA B sB (tLambda A' sA t)
+  | NeWfFun : forall f : term, [Γ |- f ~ f : tProd A sA B @ sB] -> isWfFun Γ A sA B sB f.
 
   Inductive isWfPair (Γ : context) (A B : term) : term -> Set :=
     PairWfPair : forall (A' B' a b : term),
@@ -252,10 +253,10 @@ Section GenericTyping.
     wft_PROP {Γ} :
       [ |- Γ ] ->
       [ Γ |- PROP @ set ] ;
-    wft_prod {Γ} {A B} :
-      [ Γ |- A @ set ] ->
-      [Γ ,, A @ set |- B @ set ] ->
-      [ Γ |- tProd A B @ set ] ;
+    wft_prod {Γ} {A sA B sB} :
+      [ Γ |- A @ sA ] ->
+      [Γ ,, A @ sA |- B @ sB ] ->
+      [ Γ |- tProd A sA B @ sB ] ;
     wft_sig {Γ} {A B} :
       [ Γ |- A @ set ] ->
       [Γ ,, A @ set |- B @ set ] ->
@@ -278,18 +279,18 @@ Section GenericTyping.
       [   |- Γ ] ->
       in_ctx Γ n decl s ->
       [ Γ |- tRel n : decl @ s ] ;
-    ty_prod {Γ} {A B} :
-        [ Γ |- A : U @ set] ->
-        [Γ ,, A @ set |- B : U @ set ] ->
-        [ Γ |- tProd A B : U @ set ] ;
-    ty_lam {Γ}  {A B t} :
-        [ Γ |- A @ set ] ->
-        [ Γ ,, A @ set |- t : B @ set ] ->
-        [ Γ |- tLambda A t : tProd A B @ set] ;
-    ty_app {Γ}  {f a A B} :
-        [ Γ |- f : tProd A B @ set ] ->
-        [ Γ |- a : A @ set ] ->
-        [ Γ |- tApp f a : B[a ..] @ set ] ;
+    ty_prod {Γ} {A sA B sB} :
+        [ Γ |- A : tSort sA @ set] ->
+        [Γ ,, A @ sA |- B : tSort sB @ set ] ->
+        [ Γ |- tProd A sA B : tSort sB @ set ] ;
+    ty_lam {Γ}  {A sA B sB t} :
+        [ Γ |- A @ sA ] ->
+        [ Γ ,, A @ sA |- t : B @ sB ] ->
+        [ Γ |- tLambda A sA t : tProd A sA B @ sB] ;
+    ty_app {Γ}  {f a A sA B sB} :
+        [ Γ |- f : tProd A sA B @ sB ] ->
+        [ Γ |- a : A @ sA ] ->
+        [ Γ |- tApp f a sA : B[a ..] @ sB ] ;
     ty_nat {Γ} :
         [|-Γ] ->
         [Γ |- tNat : U @ set] ;
@@ -391,10 +392,10 @@ Section GenericTyping.
       [|- Γ] -> [Γ |- U ≅ U @ set] ;
     convty_PROP {Γ} :
       [|- Γ] -> [Γ |- PROP ≅ PROP @ set] ;
-    convty_prod {Γ A A' B B'} :
-      [Γ |- A @ set] ->
-      [Γ |- A ≅ A' @ set] -> [Γ,, A @ set |- B ≅ B' @ set] ->
-      [Γ |- tProd A B ≅ tProd A' B' @ set] ;
+    convty_prod {Γ A A' sA B B' sB} :
+      [Γ |- A @ sA] ->
+      [Γ |- A ≅ A' @ sA] -> [Γ,, A @ sA |- B ≅ B' @ sB] ->
+      [Γ |- tProd A sA B ≅ tProd A' sA B' @ sB] ;
     convty_sig {Γ A A' B B'} :
       [Γ |- A @ set] ->
       [Γ |- A ≅ A' @ set] -> [Γ,, A @ set |- B ≅ B' @ set] ->
@@ -420,28 +421,28 @@ Section GenericTyping.
     convtm_convneu {Γ n n' A s} :
       isPosType A ->
       [Γ |- n ~ n' : A @ s] -> [Γ |- n ≅ n' : A @ s] ;
-    convtm_prod {Γ A A' B B'} :
-      [Γ |- A : U @ set] ->
-      [Γ |- A ≅ A' : U @ set] -> [Γ,, A @ set |- B ≅ B' : U @ set] ->
-      [Γ |- tProd A B ≅ tProd A' B' : U @ set] ;
+    convtm_prod {Γ A A' sA B B' sB} :
+      [Γ |- A : tSort sA @ set] ->
+      [Γ |- A ≅ A' : tSort sA @ set] -> [Γ,, A @ sA |- B ≅ B' : tSort sB @ set] ->
+      [Γ |- tProd A sA B ≅ tProd A' sA B' : tSort sB @ set] ;
     convtm_sig {Γ A A' B B'} :
       [Γ |- A : U @ set] ->
       [Γ |- A ≅ A' : U @ set] -> [Γ,, A @ set |- B ≅ B' : U @ set] ->
       [Γ |- tSig A B ≅ tSig A' B' : U @ set] ;
-    convtm_lam {Γ A B t t'} :
-      [Γ |- A @ set] ->
-      [Γ |- A ≅ A @ set] ->
-      [Γ,, A @ set |- t ≅ t' : B @ set] ->
-      [Γ |- tLambda A t ≅ tLambda A t' : tProd A B @ set];
-    convtm_eta {Γ f g A B} :
-      [ Γ |- A @ set ] ->
-      [ Γ,, A @ set |- B @ set ] ->
-      [ Γ |- f : tProd A B @ set ] ->
-      isWfFun Γ A B f ->
-      [ Γ |- g : tProd A B @ set ] ->
-      isWfFun Γ A B g ->
-      [ Γ ,, A @ set |- eta_expand f ≅ eta_expand g : B @ set ] ->
-      [ Γ |- f ≅ g : tProd A B @ set ] ;
+    convtm_lam {Γ A sA B sB t t'} :
+      [Γ |- A @ sA] ->
+      [Γ |- A ≅ A @ sA] ->
+      [Γ,, A @ sA |- t ≅ t' : B @ sB] ->
+      [Γ |- tLambda A sA t ≅ tLambda A sA t' : tProd A sA B @ sB];
+    convtm_eta {Γ f g A sA B sB} :
+      [ Γ |- A @ sA ] ->
+      [ Γ,, A @ sA |- B @ sB ] ->
+      [ Γ |- f : tProd A sA B @ sB ] ->
+      isWfFun Γ A sA B sB f ->
+      [ Γ |- g : tProd A sA B @ sB ] ->
+      isWfFun Γ A sA B sB g ->
+      [ Γ ,, A @ sA |- eta_expand sA f ≅ eta_expand sA g : B @ sB ] ->
+      [ Γ |- f ≅ g : tProd A sA B @ sB ] ;
     convtm_nat {Γ} :
       [|-Γ] -> [Γ |- tNat ≅ tNat : U @ set] ;
     convtm_zero {Γ} :
@@ -471,6 +472,16 @@ Section GenericTyping.
       [Γ |- A ≅ A' @ set] ->
       [Γ |- x ≅ x' : A @ set] ->
       [Γ |- tRefl s A x ≅ tRefl s A' x' : tId s A x x @ s] ;
+    (* Any two well-formed irrelevant terms are convertible. *)
+    convtm_irrel {Γ A t t'} :
+      [Γ |- A @ prop] ->
+      (* Typing: required by declarative instance *)
+      [Γ |- t : A @ prop] ->
+      [Γ |- t' : A @ prop] ->
+      (* Reflexive conversion: required by realizability instance, for normalization *)
+      [Γ |- t ≅ t : A @ prop] ->
+      [Γ |- t' ≅ t' : A @ prop] ->
+      [Γ |- t ≅ t' : A @ prop]
   }.
 
   Class ConvNeuProperties :=
@@ -479,14 +490,13 @@ Section GenericTyping.
     convneu_conv {Γ t u A A' s} : [Γ |- t ~ u : A @ s] -> [Γ |- A ≅ A' @ s] -> [Γ |- t ~ u : A' @ s] ;
     convneu_wk {Γ Δ t u A s} (ρ : Δ ≤ Γ) :
       [|- Δ ] -> [Γ |- t ~ u : A @ s] -> [Δ |- t⟨ρ⟩ ~ u⟨ρ⟩ : A⟨ρ⟩ @ s] ;
-    (* Neutrality is only meaningful for relevant terms, see [convneu_irrel]. *)
-    convneu_whne {Γ A t u} : [Γ |- t ~ u : A @ set] -> whne t;
+    convneu_whne {Γ A t u s} : [Γ |- t ~ u : A @ s] -> whne t;
     convneu_var {Γ n A s} :
       [Γ |- tRel n : A @ s] -> [Γ |- tRel n ~ tRel n : A @ s] ;
-    convneu_app {Γ f g t u A B} :
-      [ Γ |- f ~ g : tProd A B @ set ] ->
-      [ Γ |- t ≅ u : A @ set ] ->
-      [ Γ |- tApp f t ~ tApp g u : B[t..] @ set ] ;
+    convneu_app {Γ f g t u A sA B sB} :
+      [ Γ |- f ~ g : tProd A sA B @ sB ] ->
+      [ Γ |- t ≅ u : A @ sA ] ->
+      [ Γ |- tApp f t sA ~ tApp g u sA : B[t..] @ sB ] ;
     convneu_natElim {Γ P P' hz hz' hs hs' n n'} :
         [Γ ,, tNat @ set |- P ≅ P' @ set] ->
         [Γ |- hz ≅ hz' : P[tZero..] @ set] ->
@@ -546,7 +556,7 @@ Section GenericTyping.
       [Γ |- t ≅ t' : A @ set] ->
       [Γ |- u ≅ u' : A @ set] ->
       [Γ |- e ~ e' : tId set tNat (tQuote A t) (tQuote A u) @ set ] ->
-      [Γ |- tInject A t u e ~ tInject A' t' u' e' : tId set A t u @ set];
+      [Γ |- tInject A t u e ~ tInject A' t' u' e' : tId set A t u @ set]
 (*     convneu_step {Γ t t' t₀ u u' u₀} : *)
 (*       [Γ |- t ≅ t' : arr tNat tNat @ set] -> *)
 (*       [Γ |- u ≅ u' : tNat @ set] -> *)
@@ -565,16 +575,6 @@ Section GenericTyping.
 (*       dnf t -> dnf t' -> dnf u -> dnf u' -> *)
 (*       (~ is_closedn 0 t) + (~ is_closedn 0 u) -> (~ is_closedn 0 t') + (~ is_closedn 0 u') -> *)
 (*       [Γ |- tReflect t u ~ tReflect t' u' : tTotal t₀ u₀ @ set]; *)
-    (* Any two well-formed irrelevant terms are convertible. *)
-    convneu_irrel {Γ A t t'} :
-      [Γ |- A @ prop] ->
-      (* Typing: required by declarative instance *)
-      [Γ |- t : A @ prop] ->
-      [Γ |- t' : A @ prop] ->
-      (* Reflexive conversion: required by realizability instance, for normalization *)
-      [Γ |- t ≅ t : A @ prop] ->
-      [Γ |- t' ≅ t' : A @ prop] ->
-      [Γ |- t ~ t' : A @ prop]
   }.
 
   Class RedTypeProperties :=
@@ -598,11 +598,11 @@ Section GenericTyping.
       [|- Δ ] -> [Γ |- t ⤳* u : A @ s] -> [Δ |- t⟨ρ⟩ ⤳* u⟨ρ⟩ : A⟨ρ⟩ @ s] ;
     redtm_sound {Γ A t u s} : [Γ |- t ⤳* u : A @ s] -> [t ⤳* u] ;
     redtm_ty_src {Γ A t u s} : [Γ |- t ⤳* u : A @ s] -> [Γ |- t : A @ s] ;
-    redtm_beta {Γ A B t u} :
-      [ Γ |- A @ set ] ->
-      [ Γ ,, A @ set |- t : B @ set ] ->
-      [ Γ |- u : A @ set ] ->
-      [ Γ |- tApp (tLambda A t) u ⤳* t[u..] : B[u..] @ set ] ;
+    redtm_beta {Γ A sA B sB t u} :
+      [ Γ |- A @ sA ] ->
+      [ Γ ,, A @ sA |- t : B @ sB ] ->
+      [ Γ |- u : A @ sA ] ->
+      [ Γ |- tApp (tLambda A sA t) u sA ⤳* t[u..] : B[u..] @ sB ] ;
     redtm_natElimZero {Γ P hz hs} :
         [Γ ,, tNat @ set |- P @ set ] ->
         [Γ |- hz : P[tZero..] @ set] ->
@@ -613,11 +613,11 @@ Section GenericTyping.
         [Γ |- hz : P[tZero..] @ set] ->
         [Γ |- hs : elimSuccHypTy P @ set] ->
         [Γ |- n : tNat @ set] ->
-        [Γ |- tNatElim P hz hs (tSucc n) ⤳* tApp (tApp hs n) (tNatElim P hz hs n) : P[(tSucc n)..] @ set] ;
-    redtm_app {Γ A B f f' t} :
-      [ Γ |- f ⤳* f' : tProd A B @ set ] ->
-      [ Γ |- t : A @ set ] ->
-      [ Γ |- tApp f t ⤳* tApp f' t : B[t..] @ set ];
+        [Γ |- tNatElim P hz hs (tSucc n) ⤳* tApp (tApp hs n set) (tNatElim P hz hs n) set : P[(tSucc n)..] @ set] ;
+    redtm_app {Γ A sA B sB f f' t} :
+      [ Γ |- f ⤳* f' : tProd A sA B @ sB ] ->
+      [ Γ |- t : A @ sA ] ->
+      [ Γ |- tApp f t sA ⤳* tApp f' t sA : B[t..] @ sB ];
     redtm_natelim {Γ P hz hs n n'} :
       [ Γ,, tNat @ set |- P @ set ] ->
       [ Γ |- hz : P[tZero..] @ set ] ->
@@ -778,6 +778,10 @@ Class SNTypingProperties `(ta : tag) `(WfContext ta) `(WfType ta) `(Typing ta) `
     ∑ (t₀ : term), ∑ (u₀ : term), isNf t t₀ × isNf u u₀ × [Γ |- t ≅ t₀ : A @ s] × [Γ |- u ≅ u₀ : A @ s] ×
     (* Convertible irrelevant terms are normalizing but have unrelated normal forms. *)
     (s = set -> eqnf t₀ u₀);
+  (* Terms are scoped in a way that is compatible with sorts, so that variables living in
+    propositions are indeed irrelevant. *)
+  snty_scoped_l : forall Γ A t u s, [ Γ |- t ≅ u : A @ s ] -> sscoped (ctx_sorts Γ) s t;
+  snty_scoped_ty_l : forall Γ A B s, [ Γ |- A ≅ B @ s ] -> sscoped (ctx_sorts Γ) set A;
 }.
 
 Class SNCompleteTypingProperties `(ta : tag) `(WfContext ta) `(WfType ta) `(Typing ta) `(ConvType ta) `(ConvTerm ta) `(ConvNeuConv ta)
@@ -1074,19 +1078,19 @@ Section GenericConsequences.
   Qed.
 
 
-  Lemma redtmwf_app {Γ A B f f' t} :
-    [ Γ |- f :⤳*: f' : tProd A B @ set ] ->
-    [ Γ |- t : A @ set ] ->
-    [ Γ |- tApp f t :⤳*: tApp f' t : B[t..] @ set ].
+  Lemma redtmwf_app {Γ A sA B sB f f' t} :
+    [ Γ |- f :⤳*: f' : tProd A sA B @ sB ] ->
+    [ Γ |- t : A @ sA ] ->
+    [ Γ |- tApp f t sA :⤳*: tApp f' t sA : B[t..] @ sB ].
   Proof.
     intros [] ?; constructor; gen_typing.
   Qed.
 
-  Lemma redtmwf_appwk {Γ Δ A B B' t u a} (ρ : Δ ≤ Γ) :
-    [Γ |- t :⤳*: u : tProd A B @ set] ->
-    [Δ |- a : A⟨ρ⟩ @ set] ->
+  Lemma redtmwf_appwk {Γ Δ A sA B B' sB t u a} (ρ : Δ ≤ Γ) :
+    [Γ |- t :⤳*: u : tProd A sA B @ sB] ->
+    [Δ |- a : A⟨ρ⟩ @ sA] ->
     B' = B⟨upRen_term_term ρ⟩[a..] ->
-    [Δ |- tApp t⟨ρ⟩ a :⤳*: tApp u⟨ρ⟩ a : B' @ set].
+    [Δ |- tApp t⟨ρ⟩ a sA :⤳*: tApp u⟨ρ⟩ a sA : B' @ sB].
   Proof.
     intros redtu **.
     eapply redtmwf_meta_conv_ty; tea.
@@ -1159,7 +1163,7 @@ Section GenericConsequences.
     [Γ |- B @ set] ->
     [Γ |- f : arr A B @ set] ->
     [Γ |- a : A @ set] ->
-    [Γ |- tApp f a : B @ set].
+    [Γ |- tApp f a set : B @ set].
   Proof.
     intros. replace B with B⟨shift⟩[a..] by now asimpl.
     eapply ty_app; tea.
@@ -1168,7 +1172,7 @@ Section GenericConsequences.
   Lemma convneu_simple_app {Γ f g t u A B} :
       [ Γ |- f ~ g : arr A B @ set ] ->
       [ Γ |- t ≅ u : A @ set ] ->
-      [ Γ |- tApp f t ~ tApp g u : B @ set ].
+      [ Γ |- tApp f t set ~ tApp g u set : B @ set ].
   Proof.
     intros.
     replace B with B⟨↑⟩[t..] by now asimpl.
@@ -1211,7 +1215,7 @@ Section GenericConsequences.
     [Γ |- A @ set] ->
     [Γ |- A ≅ A @ set] ->
     [Γ |- a : A @ set] ->
-    [Γ |- tApp (idterm A) a ⤳* a : A @ set].
+    [Γ |- tApp (idterm A) a set ⤳* a : A @ set].
   Proof.
     intros.
     eapply redtm_meta_conv.
@@ -1299,7 +1303,7 @@ Section GenericConsequences.
     [Γ |- f : arr A B @ set] ->
     [Γ |- g : arr B C @ set] ->
     [Γ |- a : A @ set] ->
-    [Γ |- tApp (comp A g f) a ⤳* tApp g (tApp f a) : C @ set].
+    [Γ |- tApp (comp A g f) a set ⤳* tApp g (tApp f a set) set : C @ set].
   Proof.
     intros hA hB hC hf hg ha.
     eapply redtm_meta_conv.
@@ -1324,8 +1328,8 @@ Section GenericConsequences.
     [Γ |- f' : arr A B @ set] ->
     [Γ |- g : arr B C @ set] ->
     [Γ |- g' : arr B C @ set] ->
-    [Γ,, A @ set |- tApp g⟨↑⟩ (tApp f⟨↑⟩ (tRel 0)) ≅ tApp g'⟨↑⟩ (tApp f'⟨↑⟩ (tRel 0)) : C⟨↑⟩ @ set] ->
-    [Γ ,, A @ set |- tApp (comp A g f)⟨↑⟩ (tRel 0) ≅ tApp (comp A g' f')⟨↑⟩ (tRel 0) : C⟨↑⟩ @ set].
+    [Γ,, A @ set |- tApp g⟨↑⟩ (tApp f⟨↑⟩ (tRel 0) set) set ≅ tApp g'⟨↑⟩ (tApp f'⟨↑⟩ (tRel 0) set) set : C⟨↑⟩ @ set] ->
+    [Γ ,, A @ set |- tApp (comp A g f)⟨↑⟩ (tRel 0) set ≅ tApp (comp A g' f')⟨↑⟩ (tRel 0) set : C⟨↑⟩ @ set].
   Proof.
     intros.
     eapply convtm_exp.
@@ -1371,7 +1375,7 @@ Section GenericConsequences.
     [Γ |- f' : arr A B @ set] ->
     [Γ |- g : arr B C @ set] ->
     [Γ |- g' : arr B C @ set] ->
-    [Γ,, A @ set |-[ ta ] tApp g⟨↑⟩ (tApp f⟨↑⟩ (tRel 0)) ≅ tApp g'⟨↑⟩ (tApp f'⟨↑⟩ (tRel 0)) : C⟨↑⟩ @ set] ->
+    [Γ,, A @ set |-[ ta ] tApp g⟨↑⟩ (tApp f⟨↑⟩ (tRel 0) set) set ≅ tApp g'⟨↑⟩ (tApp f'⟨↑⟩ (tRel 0) set) set : C⟨↑⟩ @ set] ->
     [Γ |- comp A g f ≅ comp A g' f' : arr A C @ set].
   Proof.
     intros.
@@ -1381,12 +1385,12 @@ Section GenericConsequences.
       now eapply wfc_cons. }
     eapply convtm_eta; tea.
     { renToWk; apply wft_wk; [eapply wfc_cons|]; tea. }
-    2:{ assert [Γ,, A @ set |-[ ta ] tApp g⟨↑⟩ (tApp f⟨↑⟩ (tRel 0)) : C⟨↑⟩ @ set].
+    2:{ assert [Γ,, A @ set |-[ ta ] tApp g⟨↑⟩ (tApp f⟨↑⟩ (tRel 0) set) set : C⟨↑⟩ @ set].
         { eapply (ty_simple_app (A := B⟨↑⟩)); first [now eapply wft_wk1|now apply Hup|idtac].
           eapply (ty_simple_app (A := A⟨↑⟩)); first [now eapply wft_wk1|now apply Hup|idtac].
           now eapply ty_var0. }
         econstructor; tea. }
-    3:{ assert [Γ,, A @ set |-[ ta ] tApp g'⟨↑⟩ (tApp f'⟨↑⟩ (tRel 0)) : C⟨↑⟩ @ set].
+    3:{ assert [Γ,, A @ set |-[ ta ] tApp g'⟨↑⟩ (tApp f'⟨↑⟩ (tRel 0) set) set : C⟨↑⟩ @ set].
         { eapply (ty_simple_app (A := B⟨↑⟩)); first [now eapply wft_wk1|now apply Hup|idtac].
           eapply (ty_simple_app (A := A⟨↑⟩)); first [now eapply wft_wk1|now apply Hup|idtac].
           now eapply ty_var0. }
@@ -1397,11 +1401,11 @@ Section GenericConsequences.
     eapply convtm_comp_app; cycle 4; tea.
   Qed.
 
-  Lemma typing_eta (Γ : context) A B f :
-    [Γ |- A @ set] ->
-    [Γ,, A @ set |- B @ set] ->
-    [Γ |- f : tProd A B @ set] ->
-    [Γ,, A @ set |- eta_expand f : B @ set].
+  Lemma typing_eta (Γ : context) A sA B sB f :
+    [Γ |- A @ sA] ->
+    [Γ,, A @ sA |- B @ sB] ->
+    [Γ |- f : tProd A sA B @ sB] ->
+    [Γ,, A @ sA |- eta_expand sA f : B @ sB].
   Proof.
     intros ? ? Hf.
     eapply typing_meta_conv.
@@ -1411,21 +1415,21 @@ Section GenericConsequences.
     fold ren_term. now bsimpl.
   Qed.
 
-  Lemma lambda_cong {Γ A A' B B' t t'} :
-    [Γ |- A @ set] ->
-    [Γ |- A' @ set] ->
-    [Γ,, A @ set |- B @ set] ->
-    [Γ,, A @ set |- t : B @ set] ->
-    [Γ,, A @ set |- t' : B @ set] ->
-    [Γ,, A' @ set |- t' : B' @ set] ->
-    [Γ |- A ≅ A' @ set] ->
-    [Γ,, A @ set |- B ≅ B' @ set] ->
-    [Γ,, A' @ set |- B ≅ B' @ set] ->
-    [Γ,, A @ set |- t ≅ t' : B @ set] ->
-    [Γ |- tLambda A t ≅ tLambda A' t' : tProd A B @ set].
+  Lemma lambda_cong {Γ A A' sA B B' sB t t'} :
+    [Γ |- A @ sA] ->
+    [Γ |- A' @ sA] ->
+    [Γ,, A @ sA |- B @ sB] ->
+    [Γ,, A @ sA |- t : B @ sB] ->
+    [Γ,, A @ sA |- t' : B @ sB] ->
+    [Γ,, A' @ sA |- t' : B' @ sB] ->
+    [Γ |- A ≅ A' @ sA] ->
+    [Γ,, A @ sA |- B ≅ B' @ sB] ->
+    [Γ,, A' @ sA |- B ≅ B' @ sB] ->
+    [Γ,, A @ sA |- t ≅ t' : B @ sB] ->
+    [Γ |- tLambda A sA t ≅ tLambda A' sA t' : tProd A sA B @ sB].
   Proof.
     intros.
-    assert [|- Γ,, A @ set] by gen_typing.
+    assert [|- Γ,, A @ sA] by gen_typing.
     eapply convtm_eta ; tea.
     - gen_typing.
     - econstructor; first[now eapply lrefl|tea].
@@ -1470,7 +1474,7 @@ Section GenericConsequences.
     [Γ |- A @ set] ->
     [Γ |- A ≅ A @ set] ->
     [Γ,, A @ set |- t ≅ t' : B⟨↑⟩ @ set] ->
-    [Γ |- tLambda A t ≅ tLambda A t' : arr A B @ set].
+    [Γ |- tLambda A set t ≅ tLambda A set t' : arr A B @ set].
   Proof.
   intros.
   eapply convtm_lam; tea.
@@ -1494,21 +1498,21 @@ Section GenericConsequences.
     + now apply convtm_succ.
   Qed.
 
-  Lemma ty_app_ren {Γ Δ A f a dom cod} (ρ : Δ ≤ Γ) :
-    [Γ |- f : A @ set] -> [Γ |- A ≅ tProd dom cod @ set] -> [Δ |- a : dom⟨ρ⟩ @ set] -> [Δ |- tApp f⟨ρ⟩ a : cod[a .: ρ >> tRel] @ set].
+  Lemma ty_app_ren {Γ Δ A f a dom sdom cod scod} (ρ : Δ ≤ Γ) :
+    [Γ |- f : A @ scod] -> [Γ |- A ≅ tProd dom sdom cod @ scod] -> [Δ |- a : dom⟨ρ⟩ @ sdom] -> [Δ |- tApp f⟨ρ⟩ a sdom : cod[a .: ρ >> tRel] @ scod].
   Proof.
-    intros; erewrite subst1_ren_wk_up.
+    intros; erewrite (subst1_ren_wk_up (s := sdom)).
     unshelve eapply ty_app. 3: eassumption.
     rewrite wk_prod; gtyping.
   Qed.
 
-  Lemma convneu_app_ren {Γ Δ A f g a b dom cod} (ρ : Δ ≤ Γ) :
-    [Γ |- f ~ g : A @ set] ->
-    [Γ |- A ≅ tProd dom cod @ set] ->
-    [Δ |- a ≅ b : dom⟨ρ⟩ @ set] ->
-    [Δ |- tApp f⟨ρ⟩ a ~ tApp g⟨ρ⟩ b : cod[a .: ρ >> tRel] @ set].
+  Lemma convneu_app_ren {Γ Δ A f g a b dom sdom cod scod} (ρ : Δ ≤ Γ) :
+    [Γ |- f ~ g : A @ scod] ->
+    [Γ |- A ≅ tProd dom sdom cod @ scod] ->
+    [Δ |- a ≅ b : dom⟨ρ⟩ @ sdom] ->
+    [Δ |- tApp f⟨ρ⟩ a sdom ~ tApp g⟨ρ⟩ b sdom : cod[a .: ρ >> tRel] @ scod].
   Proof.
-    intros; erewrite subst1_ren_wk_up.
+    intros; erewrite (subst1_ren_wk_up (s := sdom)).
     unshelve eapply convneu_app. 3: eassumption.
     rewrite wk_prod; gtyping.
   Qed.
@@ -1598,7 +1602,7 @@ Section GenericConsequences.
     destruct wht; cbn; now eapply redtmwf_whnf.
   Qed.
 
-  Lemma isWfFun_isFun : forall Γ A B t, isWfFun Γ A B t -> isFun t.
+  Lemma isWfFun_isFun : forall Γ A sA B sB t, isWfFun Γ A sA B sB t -> isFun t.
   Proof.
   intros * []; constructor; now eapply convneu_whne.
   Qed.
@@ -1680,17 +1684,17 @@ cbn; eapply (ty_simple_app (A := tNat)); tea.
   now eapply ty_var0.
 Qed.
 
-Definition tEvalBranchZero v := tLambda tPNat (tIsVal (tApp (tRel 0) tZero) v⟨↑⟩).
+Definition tEvalBranchZero v := tLambda tPNat set (tIsVal (tApp (tRel 0) tZero set) v⟨↑⟩).
 
 Definition tEvalBranchSucc :=
-  tLambda tNat
-    (tLambda (arr tPNat U)
-       (tLambda tPNat
-          (tAnd (tIsNil (tApp (tRel 0) tZero)) (tApp (tRel 1) (tShift (tRel 0)))))).
+  tLambda tNat set
+    (tLambda (arr tPNat U) set
+       (tLambda tPNat set
+          (tAnd (tIsNil (tApp (tRel 0) tZero set)) (tApp (tRel 1) (tShift (tRel 0)) set)))).
 
 Lemma ty_evalBranchZeroBody : forall Γ v,
   [Γ |- v : tNat @ set] ->
-  [Γ,, tPNat @ set |- tIsVal (tApp (tRel 0) tZero) v⟨↑⟩ : U @ set].
+  [Γ,, tPNat @ set |- tIsVal (tApp (tRel 0) tZero set) v⟨↑⟩ : U @ set].
 Proof.
 intros.
 assert [|- Γ] by gen_typing.
@@ -1720,7 +1724,7 @@ Qed.
 
 Lemma ty_evalBranchSuccBody : forall Γ t r k,
   [Γ |- t : tPNat @ set] -> [Γ |- k : tNat @ set] -> [Γ |- r : arr tPNat U @ set] ->
-  [Γ |- tAnd (tIsNil (tApp t k)) (tApp r (tShift t)) : U @ set].
+  [Γ |- tAnd (tIsNil (tApp t k set)) (tApp r (tShift t) set) : U @ set].
 Proof.
 intros.
 assert [|- Γ] by gen_typing.
@@ -1789,7 +1793,7 @@ Qed.
 
 Lemma redtm_simple_app : forall Γ A B f f' t,
   [Γ |- f ⤳* f' : arr A B @ set] ->
-  [Γ |- t : A @ set] -> [Γ |- tApp f t ⤳* tApp f' t : B @ set].
+  [Γ |- t : A @ set] -> [Γ |- tApp f t set ⤳* tApp f' t set : B @ set].
 Proof.
 intros.
 replace B with B⟨↑⟩[t..] by now bsimpl.
@@ -1799,7 +1803,7 @@ Qed.
 Lemma redtm_simple_beta : forall Γ A B t u,
   [Γ |- A @ set] ->
   [Γ,, A @ set |- t : B⟨↑⟩ @ set] ->
-  [Γ |- u : A @ set] -> [Γ |- tApp (tLambda A t) u ⤳* t[u..] : B @ set].
+  [Γ |- u : A @ set] -> [Γ |- tApp (tLambda A set t) u set ⤳* t[u..] : B @ set].
 Proof.
 intros.
 replace B with B⟨↑⟩[u..] by now bsimpl.
@@ -1809,7 +1813,7 @@ Qed.
 Lemma redtm_evalBranchZero : forall Γ t v,
   [Γ |- t : tPNat @ set] ->
   [Γ |- v : tNat @ set] ->
-  [Γ |- tEval t tZero v ⤳* tIsVal (tApp t tZero) v : U @ set].
+  [Γ |- tEval t tZero v ⤳* tIsVal (tApp t tZero set) v : U @ set].
 Proof.
 intros.
 assert [|- Γ] by gen_typing.
@@ -1828,7 +1832,7 @@ etransitivity.
   - now apply ty_evalBranchZero.
   - now apply ty_evalBranchSucc.
 + change U with U[t..].
-  match goal with |- [ _ |- tApp (tLambda _ ?t) ?u ⤳* ?r : _ @ _ ] =>
+  match goal with |- [ _ |- tApp (tLambda _ set ?t) ?u set ⤳* ?r : _ @ _ ] =>
     replace r with (t[u..])
   end.
   2:{ unfold tIsVal; cbn; now bsimpl. }
@@ -1847,7 +1851,7 @@ Lemma redtm_evalBranchSucc : forall Γ t k v,
   [Γ |- t : tPNat @ set] ->
   [Γ |- k : tNat @ set] ->
   [Γ |- v : tNat @ set] ->
-  [Γ |- tEval t (tSucc k) v ⤳* tAnd (tIsNil (tApp t tZero)) (tEval (tShift t) k v) : U @ set].
+  [Γ |- tEval t (tSucc k) v ⤳* tAnd (tIsNil (tApp t tZero set)) (tEval (tShift t) k v) : U @ set].
 Proof.
 intros.
 unfold tEval at 2.
@@ -1910,7 +1914,7 @@ etransitivity; [|etransitivity; [etransitivity; [etransitivity|]|]].
   - eapply ty_var; tea.
     change (arr tPNat U) with (arr tPNat U)⟨↑⟩⟨↑⟩.
     do 2 constructor.
-  - change (tProd (tProd tNat tNat) U) with (arr tPNat U)[k..].
+  - change (tProd (tProd tNat set tNat) set U) with (arr tPNat U)[k..].
     eapply ty_natElim; tea; [now apply ty_evalBranchZero|now apply ty_evalBranchSucc].
 + cbn - [tIsNil tIsVal tAnd].
   eapply redtm_simple_beta; tea.
@@ -2097,7 +2101,7 @@ Proof.
   intros; unfold tEval, tPNat.
   change U with (U[t..]).
   eapply convneu_app; [|tea].
-  change (tProd (arr tNat tNat) U) with (tProd (arr tNat tNat) U)[k..].
+  change (tProd (arr tNat tNat) set U) with (tProd (arr tNat tNat) set U)[k..].
   assert [|- Γ] by gen_typing.
   assert [Γ |- tNat @ set] by gen_typing.
   assert [|- Γ,, tNat @ set] by gen_typing.
@@ -2119,9 +2123,9 @@ Qed.
 
 (*
 Lemma tTotal_cong {Γ t t' u u'} :
-  [Γ |- tApp (tApp run (tQuote t)) u ≅ tApp (tApp run (tQuote t')) u' : arr tNat tNat @ set] ->
+  [Γ |- tApp (tApp run (tQuote t) set) u set ≅ tApp (tApp run (tQuote t') set) u' set : arr tNat tNat @ set] ->
   [Γ |- tStep t u ~ tStep t' u' : tNat @ set] ->
-  [Γ |- tApp t u ≅ tApp t' u' : tNat @ set] ->
+  [Γ |- tApp t u set ≅ tApp t' u' set : tNat @ set] ->
   [Γ |- tTotal t u ≅ tTotal t' u' : U @ set].
 Proof.
   intros * Hrun Hstep Hev; unfold tTotal.

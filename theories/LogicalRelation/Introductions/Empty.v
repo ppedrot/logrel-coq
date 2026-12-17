@@ -67,7 +67,7 @@ Section EmptyElimRedEq.
       assert [Γ |- n ≅ n' : tEmpty prop @ prop] by now eapply escapeEqTerm in Rnn'.
       assert [Γ |- n : tEmpty prop @ prop] by now eapply lrefl, escapeTerm in Rnn'.
       assert [Γ |- n' : tEmpty prop @ prop] by now eapply urefl, escapeTerm in Rnn'.
-      eapply irrLRConv; [|eapply neNfTermEq; constructor; [now eapply ty_emptyElim |..]].
+      eapply irrLRConv; [|eapply neTermEq; [now eapply ty_emptyElim |..]].
       - now eapply lrefl, RPQext.
       - eapply ty_conv; [now eapply ty_emptyElim|].
         symmetry; now eapply escapeEq, RPQext.
@@ -79,7 +79,7 @@ Section EmptyElimRedEq.
     + eapply redtm_emptyelim; tea; gen_typing.
     + destruct eq; eapply irrLRConv.
       (* gtyping/gen_typing not working well here... *)
-      2: eapply neNfTermEq; constructor; [now eapply ty_emptyElim |..].
+      2: eapply neTermEq; [now eapply ty_emptyElim |..].
       - eapply RPext'; now symmetry.
       - eapply ty_conv; [now eapply ty_emptyElim|].
         symmetry; now eapply escapeEq, RPQext.

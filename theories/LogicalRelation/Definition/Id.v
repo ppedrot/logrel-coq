@@ -58,7 +58,7 @@ Section IdRedTmEq.
     `{RedType ta} `{Typing ta} `{ConvNeuConv ta} `{ConvTerm ta}
     `{RedTerm ta} {Γ : context} {s : sort} {A B: term} {IA : IdRedTyPack@{i} Γ s A B}.
 
-  (** At sort [prop], all the inhabitants are neutral, including reflexivity proofs. *)
+  (** At sort [prop], all the inhabitants are handled by the neutral case, including reflexivity proofs. *)
   Inductive IdPropEq : term -> term -> Type :=
   | reflReq {A A' x x'} :
     s = set ->
@@ -89,14 +89,11 @@ Section IdRedTmEq.
   Section Def.
     Context `{!GenericTypingProperties _ _ _ _ _ _ _ _ _}.
 
-    Lemma convneu_set_whne {s' T t u} : s' = set -> [Γ |- t ~ u : T @ s'] -> whne t.
-    Proof. intros ->; eapply convneu_whne. Qed.
-
     Lemma IdPropEq_isId {t t'} : s = set -> IdPropEq t t' -> isId t × isId t'.
     Proof.
       intros Hs [|?? [?? conv]]; split; constructor.
-      - exact (convneu_set_whne Hs conv).
-      - symmetry in conv; exact (convneu_set_whne Hs conv).
+      - exact (convneuat_whne conv Hs).
+      - symmetry in conv; exact (convneuat_whne conv Hs).
     Defined.
 
     Definition whnfL {t u} : s = set -> IdPropEq t u -> whnf t.
@@ -114,7 +111,7 @@ Section IdRedTmEq.
 
 End IdRedTmEq.
 Arguments IdRedTmEq {_ _ _ _ _ _ _ _ _ _ _ _ _}.
-Arguments IdPropEq {_ _ _ _ _ _ _ _ _ _ _}.
+Arguments IdPropEq {_ _ _ _ _ _ _ _ _ _ _ _}.
 End IdRedTmEq.
 
 Export IdRedTmEq(IdRedTmEq,Build_IdRedTmEq, IdPropEq, IdPropEq_isId).

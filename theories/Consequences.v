@@ -139,35 +139,16 @@ intros Γ t; revert Γ; induction t; intros; cbn in *;
 repeat match goal with H : _ /\ _ |- _ => destruct H end;
 try match goal with s : sort |- _ => destruct s end;
 repeat (apply andb_true_intro; split); eauto.
-+ change (PeanoNat.Nat.ltb n (length Γ) = true).
+1:{ change (PeanoNat.Nat.ltb n (length Γ) = true).
   apply <- PeanoNat.Nat.ltb_lt; revert Γ H.
   induction n; intros [] H; cbn in *; try contradiction; try Lia.lia.
-  enough (n < #|l|) by Lia.lia; eauto.
-+ eapply (IHt2 (Γ ,, U @ set)), allfvImpl_term; [|tea].
-  intros [|]; cbn; eauto.
-+ eapply (IHt2 (Γ ,, U @ set)), allfvImpl_term; [|tea].
-  intros [|]; cbn; eauto.
-+ eapply (IHt1 (Γ ,, U @ set)), allfvImpl_term; [|tea].
-  intros [|]; cbn; eauto.
-+ eapply (IHt1 (Γ ,, U @ set)), allfvImpl_term; [|tea].
-  intros [|]; cbn; eauto.
-+ eapply (IHt1 (Γ ,, U @ set)), allfvImpl_term; [|tea].
-  intros [|]; cbn; eauto.
-+ eapply (IHt2 (Γ ,, U @ set)), allfvImpl_term; [|tea].
-  intros [|]; cbn; eauto.
-+ eapply (IHt3 (Γ ,, U @ set ,, U @ set)), allfvImpl_term; [|tea].
-  intros [|[|]]; cbn; eauto.
-+ eapply (IHt3 (Γ ,, U @ set)), allfvImpl_term; [|tea].
-  intros [|]; cbn; eauto.
-Qed.
-
-Lemma well_scoped_allfv : forall Γ t, well_scoped Γ t -> allfv_term (mem_ctx Γ) t.
-Proof.
-intros * H; eapply allfvImpl_term, H; cbn; clear t H.
-induction Γ; cbn; intros n Hn.
-+ now eelim PeanoNat.Nat.nlt_0_r.
-+ destruct n as [|n]; cbn; [constructor|].
-  now apply IHΓ, PeanoNat.lt_S_n.
+  enough (n < #|l|) by Lia.lia; eauto. }
+all: match goal with
+| IH : forall Γ, _ -> is_closedn _ ?t = true |- is_closedn (S (S _)) ?t = true =>
+  eapply (IH (Γ ,, U @ set ,, U @ set)), allfvImpl_term; [|tea]; intros [|[|]]; cbn; eauto
+| IH : forall Γ, _ -> is_closedn _ ?t = true |- is_closedn (S _) ?t = true =>
+  eapply (IH (Γ ,, U @ set)), allfvImpl_term; [|tea]; intros [|]; cbn; eauto
+end.
 Qed.
 
 (** ** There are no closed neutral terms *)
@@ -176,37 +157,37 @@ Qed.
   in the empty context. Hence, being a closed neutral is not contradictory by itself. But the
   eliminated proof is also closed and hereditarily neutral, so we can conclude by induction. *)
 
-Lemma well_scoped_prop_head : forall Γ t u, prop_head t = Some u -> well_scoped Γ t -> well_scoped Γ u.
+Lemma well_scoped_prop_head : forall Γ s t u, prop_head t = Some u -> well_scoped Γ s t -> well_scoped Γ prop u.
 Proof.
-unfold well_scoped; intros Γ t u; induction t; cbn; intros Hu Ht; try discriminate Hu.
+unfold well_scoped; intros Γ s t u; revert s; induction t; cbn; intros s₀ Hu Ht; try discriminate Hu.
 all: repeat match goal with H : _ /\ _ |- _ => destruct H end; eauto.
 + destruct s; [eauto|].
   injection Hu; intros; now subst.
 + injection Hu; intros; now subst.
 Qed.
 
-Lemma closed_HNe : forall t, well_scoped ε t -> HNe t -> False.
+Lemma closed_HNe : forall s t, well_scoped ε s t -> HNe t -> False.
 Proof.
-intros t Ht Hne; induction Hne as [t t₀ Hnf Hne _ IH].
-assert (Ht₀ : well_scoped ε t₀) by now eapply isNf_well_scoped.
+intros s t Ht Hne; revert s Ht; induction Hne as [t t₀ Hnf Hne _ IH]; intros s Ht.
+assert (Ht₀ : well_scoped ε s t₀) by now eapply isNf_well_scoped.
 destruct (prop_head t₀) as [u|] eqn:Hu.
 + eapply IH; [reflexivity|].
   now eapply well_scoped_prop_head.
 + eapply closed0_dne; tea.
-  now eapply (allfv_closed nil), well_scoped_allfv.
+  now eapply (sscoped_closedn _ nil).
 Qed.
 
-Lemma no_neutral_empty_ctx {A t u} : [ε |-[rz] t ~ u : A @ set] -> False.
+Lemma no_neutral_empty_ctx {A t u s} : [ε |-[rz] t ~ u : A @ s] -> False.
 Proof.
-  intros [??????? Hne]; destruct Hne as [Hne _]; [now left|].
-  now eapply (closed_HNe t).
+  intros [??????? Hne]; destruct Hne as [Hne _].
+  now eapply (closed_HNe s t).
 Qed.
 
 (** This also rules out closed proofs of void propositions in the realizability instance. *)
 Lemma no_void_empty_ctx {A t u} : isVoid A -> [ε |-[rz] t ≅ u : A @ prop] -> False.
 Proof.
   intros ? [????? Hne]; destruct Hne as [Hne _]; [reflexivity|tea|].
-  now eapply (closed_HNe t).
+  now eapply (closed_HNe prop t).
 Qed.
 
 Lemma no_empty_prop_empty_ctx {t u} : [ε |-[rz] t ≅ u : tEmpty prop @ prop] -> False.

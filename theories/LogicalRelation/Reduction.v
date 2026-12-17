@@ -30,7 +30,7 @@ Proof.
     econstructor; tea; now eapply red_redtywf_trans.
   - intros s [] **; apply LRne_.
     econstructor; tea; now eapply red_redtywf_trans.
-  - intros [???? []] **; cbn in *; apply LRPi'.
+  - intros ?? [???? []] **; cbn in *; eapply LRPi'.
     econstructor; tea; constructor; tea; now eapply red_redtywf_trans.
   - intros [] **; apply LRNat_.
     constructor; tea; now eapply red_redtywf_trans.
@@ -73,8 +73,8 @@ Proof.
   now eapply red_redtmwf_trans.
 Defined.
 
-Lemma redPiRedTm {Γ l A B t u} {h : [Γ ||-Π<l> A ≅ B]} :
-  [Γ |- t ⤳* u : A @ set] ->
+Lemma redPiRedTm {Γ l A B sdom scod t u} {h : [Γ ||-Π<l> A ≅ B @ sdom, scod]} :
+  [Γ |- t ⤳* u : A @ scod] ->
   PiRedTm h u ->
   PiRedTm h t.
 Proof.
@@ -113,7 +113,7 @@ Proof.
     eapply redTyRecBwd, redSubst; tea; now eapply redTyRecFwd.
   - intros * [] **; econstructor; tea.
     now eapply red_redtmwf_trans.
-  - intros * ?? * [] **; unshelve econstructor; tea.
+  - intros ??? ?? * [] **; unshelve econstructor; tea.
     1: now eapply redPiRedTm.
     all: cbn; eauto.
   - intros * [] **; econstructor; tea.
@@ -173,7 +173,7 @@ Proof.
   - intros s []; cbn in *; apply LRne_; econstructor.
     1,2: eapply redtywf_refl; gtyping.
     tea.
-  - intros [???? [] []] _ _; cbn in *; apply LRPi'; econstructor.
+  - intros ?? [???? [] []] _ _; cbn in *; eapply LRPi'; econstructor.
     1,2: econstructor; [eapply redtywf_refl|..]; tea; gtyping.
     all: tea.
   - intros []; cbn in *; apply LRNat_; econstructor; gtyping.
@@ -210,7 +210,7 @@ Proof.
   eapply redtmwf_refl; gtyping.
 Defined.
 
-Lemma redFwdPiRedTm {Γ l A B t} {ΠA : [Γ ||-Π<l> A ≅ B]}
+Lemma redFwdPiRedTm {Γ l A B sdom scod t} {ΠA : [Γ ||-Π<l> A ≅ B @ sdom, scod]}
   (Rt : PiRedTm ΠA t) : PiRedTm ΠA (PiRedTmEq.nf Rt).
 Proof.
   destruct Rt; econstructor; cbn; tea.
@@ -228,7 +228,7 @@ Lemma redTmFwd {Γ l s A B t u} {RA : [Γ ||-<l> A ≅ B @ s]}
   (Rtu : [Γ ||-<l> t ≅ u : A | RA]) :
   [Γ ||-<l> (whredtmL Rtu).(tmred_whnf) ≅ (whredtmR Rtu).(tmred_whnf) : _  | RA].
 Proof.
-  revert Rtu; caseLR RA; [| |intros s| | |intros s| |intros s]; intros h []; cbn in *; unshelve econstructor.
+  revert Rtu; caseLR RA; [| |intros s|intros sdom scod| |intros s| |intros s]; intros h []; cbn in *; unshelve econstructor.
   all: try match goal with
     | [|- URedTm _ _ _] => tea ; (unshelve now eapply redFwdURedTm) ; [| | | tea]
     | [|- PROPRedTm _ _ _] => tea ; (unshelve now eapply redFwdPROPRedTm) ; [| | | tea]

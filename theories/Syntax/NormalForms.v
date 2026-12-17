@@ -6,8 +6,9 @@ From LogRel.Syntax Require Import BasicAst Context Closed Computation Erasure.
 
 (** Deep normal forms *)
 
-Definition isLambda (t : term) := match t with
-| tLambda _ _ => true
+(** Only the abstractions whose domain has the right sort can be applied *)
+Definition isLambda (s : sort) (t : term) := match t with
+| tLambda _ s' _ => match s, s' with set, set | prop, prop => true | _, _ => false end
 | _ => false
 end.
 
@@ -32,8 +33,8 @@ Unset Elimination Schemes.
 
 Inductive dnf : term -> Set :=
   | dnf_tSort {s} : dnf (tSort s)
-  | dnf_tProd {A B} : dnf A -> dnf B -> dnf (tProd A B)
-  | dnf_tLambda {A t} : dnf t -> dnf (tLambda A t)
+  | dnf_tProd {s A B} : dnf A -> dnf B -> dnf (tProd A s B)
+  | dnf_tLambda {s A t} : dnf t -> dnf (tLambda A s t)
   | dnf_tNat : dnf tNat
   | dnf_tZero : dnf tZero
   | dnf_tSucc {n} : dnf n -> dnf (tSucc n)
@@ -45,7 +46,8 @@ Inductive dnf : term -> Set :=
   | dnf_dne {n} : dne n -> dnf n
 with dne : term -> Set :=
   | dne_tRel {v} : dne (tRel v)
-  | dne_tApp {n t} : dne n -> dnf t -> dne (tApp n t)
+  | dne_tApp {n t} : dne n -> dnf t -> dne (tApp n t set)
+  | dne_tAppProp {n t} : dne n -> dne (tApp n t prop) (* irrelevant argument *)
   | dne_tNatElim {P hz hs n} : dnf P -> dnf hz -> dnf hs -> dne n -> dne (tNatElim P hz hs n)
   | dne_tEmptyElim {P n} : dnf P -> dne n -> dne (tEmptyElim set P n)
   | dne_tEmptyPropElim {P n} : dnf P -> dne (tEmptyElim prop P n) (* irrelevant argument *)
@@ -65,17 +67,17 @@ Scheme
   Induction for dnf Sort Type with
   Induction for dne Sort Type.
 
-Definition dnf_dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 :=
+Definition dnf_dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 :=
   pair
-    (dnf_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23)
-    (dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23).
+    (dnf_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24)
+    (dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24).
 
 (** ** Weak-head normal forms and neutrals. *)
 
 Inductive whnf : term -> Type :=
   | whnf_tSort {s} : whnf (tSort s)
-  | whnf_tProd {A B} : whnf (tProd A B)
-  | whnf_tLambda {A t} : whnf (tLambda A t)
+  | whnf_tProd {s A B} : whnf (tProd A s B)
+  | whnf_tLambda {s A t} : whnf (tLambda A s t)
   | whnf_tNat : whnf tNat
   | whnf_tZero : whnf tZero
   | whnf_tSucc {n} : whnf (tSucc n)
@@ -87,7 +89,7 @@ Inductive whnf : term -> Type :=
   | whnf_whne {n} : whne n -> whnf n
 with whne : term -> Type :=
   | whne_tRel {v} : whne (tRel v)
-  | whne_tApp {n t} : whne n -> whne (tApp n t)
+  | whne_tApp {s n t} : whne n -> whne (tApp n t s)
   | whne_tNatElim {P hz hs n} : whne n -> whne (tNatElim P hz hs n)
   | whne_tEmptyElim {P e} : whne e -> whne (tEmptyElim set P e)
   | whne_tEmptyPropElim {P e} : whne (tEmptyElim prop P e)
@@ -141,12 +143,12 @@ Proof.
   inversion 1.
 Qed.
 
-Lemma nePi A B : whne (tProd A B) -> False.
+Lemma nePi s A B : whne (tProd A s B) -> False.
 Proof.
   inversion 1.
 Qed.
 
-Lemma neLambda A t : whne (tLambda A t) -> False.
+Lemma neLambda s A t : whne (tLambda A s t) -> False.
 Proof.
   inversion 1.
 Qed.
@@ -156,7 +158,7 @@ Qed.
 (** The irrelevant argument blocking a neutral term, if there is one at its head. *)
 Fixpoint prop_head (t : term) : option term :=
 match t with
-| tApp t _ | tNatElim _ _ _ t | tEmptyElim set _ t | tFst t | tSnd t
+| tApp t _ _ | tNatElim _ _ _ t | tEmptyElim set _ t | tFst t | tSnd t
 | tIdElim _ _ _ _ _ t | tInject _ _ _ t => prop_head t
 | tEmptyElim prop _ t | tTransport _ _ _ _ _ t => Some t
 | _ => None
@@ -254,11 +256,11 @@ End RenDnf.
 
 Inductive is_eta_expanded : term -> Type :=
 | is_eta_expanded_intro :
-  forall f, is_eta_expanded (tApp f⟨↑⟩ (tRel 0)).
+  forall s f, is_eta_expanded (tApp f⟨↑⟩ (tRel 0) s).
 
 Inductive isType : term -> Type :=
   | UnivType {s} : isType (tSort s)
-  | ProdType { A B} : isType (tProd A B)
+  | ProdType {s  A B} : isType (tProd A s B)
   | NatType : isType tNat
   | EmptyType {s} : isType (tEmpty s)
   | SigType {A B} : isType (tSig A B)
@@ -275,7 +277,7 @@ Inductive isPosType : term -> Type :=
   | NePos {A}  : whne A -> isPosType A.
 
 Inductive isFun : term -> Type :=
-  | LamFun {A t} : isFun (tLambda A t)
+  | LamFun {s A t} : isFun (tLambda A s t)
   | NeFun  {f} : whne f -> isFun f.
 
 Inductive isNat : term -> Type :=
@@ -401,8 +403,8 @@ Qed.
 
 Inductive isCanonical : term -> Type :=
   | can_tSort {s} : isCanonical (tSort s)
-  | can_tProd {A B} : isCanonical (tProd A B)
-  | can_tLambda {A t} : isCanonical (tLambda A t)
+  | can_tProd {s A B} : isCanonical (tProd A s B)
+  | can_tLambda {s A t} : isCanonical (tLambda A s t)
   | can_tNat : isCanonical tNat
   | can_tZero : isCanonical tZero
   | can_tSucc {n} : isCanonical (tSucc n)
@@ -449,7 +451,7 @@ Qed.
 Variant dest_entry : Type :=
 | eEmptyElim (s : sort) (P : term)
 | eNatElim (P : term) (hs hz : term)
-| eApp (u : term)
+| eApp (u : term) (s : sort)
 | eFst
 | eSnd
 | eIdElim (A x P hr y : term).
@@ -458,7 +460,7 @@ Definition zip1 (t : term) (e : dest_entry) : term :=
 match e with
   | eEmptyElim s P => (tEmptyElim s P t)
   | eNatElim P hs hz => (tNatElim P hs hz t)
-  | eApp u => (tApp t u)
+  | eApp u s => (tApp t u s)
   | eFst => tFst t
   | eSnd => tSnd t
   | eIdElim A x P hr y => tIdElim A x P hr y t
@@ -474,7 +476,7 @@ end.
 
 Variant ty_entry : term -> Type :=
 | eSort s : ty_entry (tSort s)
-| eProd A B : ty_entry (tProd A B)
+| eProd s A B : ty_entry (tProd A s B)
 | eNat : ty_entry tNat
 | eEmpty s : ty_entry (tEmpty s)
 | eSig A B : ty_entry (tSig A B)
@@ -602,15 +604,16 @@ End RenWhnf.
 
 Fixpoint is_nf ne t {struct t} := match t with
 | tSort _ | tNat | tZero | tEmpty _ => negb ne
-| tProd A B => negb ne && is_nf false A && is_nf false B
-| tLambda A t => negb ne && is_nf false t
+| tProd A s B => negb ne && is_nf false A && is_nf false B
+| tLambda A s t => negb ne && is_nf false t
 | tSucc t => negb ne && is_nf false t
 | tSig A B => negb ne && is_nf false A && is_nf false B
 | tPair A B a b => negb ne && is_nf false a && is_nf false b
 | tId _ A t u => negb ne && is_nf false A && is_nf false t && is_nf false u
 | tRefl _ A t => negb ne && is_nf false A && is_nf false t
 | tRel _ => true
-| tApp t u => is_nf true t && is_nf false u
+| tApp t u set => is_nf true t && is_nf false u
+| tApp t _ prop => is_nf true t
 | tNatElim P hz hs n => is_nf false P && is_nf false hz && is_nf false hs && is_nf true n
 | tEmptyElim set P e => is_nf false P && is_nf true e
 | tEmptyElim prop P _ => is_nf false P
@@ -629,15 +632,15 @@ Definition is_dne t := is_nf true t.
 
 Fixpoint is_wnf ne t {struct t} := match t with
 | tSort _ | tNat | tZero | tEmpty _ => negb ne
-| tProd A B => negb ne
-| tLambda A t => negb ne
+| tProd A s B => negb ne
+| tLambda A s t => negb ne
 | tSucc t => negb ne
 | tSig A B => negb ne
 | tPair A B a b => negb ne
 | tId _ A t u => negb ne
 | tRefl _ A t => negb ne
 | tRel _ => true
-| tApp t u => is_wnf true t
+| tApp t u s => is_wnf true t
 | tNatElim P hz hs n => is_wnf true n
 | tEmptyElim set P e => is_wnf true e
 | tEmptyElim prop P e => true
@@ -655,7 +658,7 @@ Definition is_whne t := is_wnf true t.
 Lemma is_nf_incl : forall t, is_dne t -> is_dnf t.
 Proof.
 induction t; cbn; intros.
-all: try match goal with s : sort |- _ => destruct s; cbn in * end.
+all: case_sorts; cbn in *.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: repeat (apply andb_true_intro; split); eauto.
 Qed.
@@ -674,7 +677,7 @@ Lemma is_nf_dnf_dne :
   forall t, (is_dnf t = true -> dnf t) × (is_dne t = true -> dne t).
 Proof.
 induction t; split; intros; cbn in *.
-all: try match goal with s : sort |- _ => destruct s; cbn in * end.
+all: case_sorts; cbn in *.
 all: repeat match goal with H : _ × _ |- _ => destruct H end.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: try discriminate.

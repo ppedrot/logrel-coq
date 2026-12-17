@@ -26,7 +26,7 @@ Section SimpleArrValidity.
     (VΠ : [Γ ||-v<l> arr F G ≅ arr F' G' @ set | VΓ])
     (Vt : [Γ ||-v<l> t ≅ t' : arr F G | _ | VΠ])
     (Vu : [Γ ||-v<l> u ≅ u' : F | _ | VF]) :
-    [Γ ||-v<l> tApp t u ≅ tApp t' u' : G| _ | VG].
+    [Γ ||-v<l> tApp t u set ≅ tApp t' u' set : G| _ | VG].
   Proof.
     unshelve (eapply irrValidTmRfl;[|now eapply appcongValid]).
     1: now eapply irrValidTmRfl.

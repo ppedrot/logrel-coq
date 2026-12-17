@@ -168,11 +168,11 @@ Section EvenMoreDefs.
     `{!ConvType ta} `{!ConvTerm ta} `{!ConvNeuConv ta}
     `{!RedType ta} `{!RedTerm ta}.
 
-  Definition PiRedTy@{i j k l} Γ l A B := ParamRedTy@{i j k l} tProd Γ l A B set set.
+  Definition PiRedTy@{i j k l} Γ l A B sdom scod := ParamRedTy@{i j k l} (fun dom cod => tProd dom sdom cod) Γ l A B sdom scod.
   Definition SigRedTy@{i j k l} Γ l A B := ParamRedTy@{i j k l} tSig Γ l A B set set.
 
-  Definition LRPi'@{i j k l} {l Γ A B} (ΠA : PiRedTy@{i j k l} Γ l A B)
-    : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ set ] :=
+  Definition LRPi'@{i j k l} {l Γ A B sdom scod} (ΠA : PiRedTy@{i j k l} Γ l A B sdom scod)
+    : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ scod ] :=
     LRbuild (LRPi (LogRelRec l) _ (ParamRedTy.toAd ΠA)).
 
   Definition LRSig' @{i j k l} {l Γ A B} (ΠA : SigRedTy@{i j k l} Γ l A B)
@@ -181,7 +181,8 @@ Section EvenMoreDefs.
 
 End EvenMoreDefs.
 
-Notation "[ Γ ||-Π< l > A ≅ B ]" := (PiRedTy Γ l A B) (at level 0, Γ, l, A, B at level 50).
+(** The sorts are respectively those of the domain and of the codomain. *)
+Notation "[ Γ ||-Π< l > A ≅ B @ sdom , scod ]" := (PiRedTy Γ l A B sdom scod) (at level 0, Γ, l, A, B, sdom, scod at level 50).
 Notation "[ Γ ||-Σ< l > A ≅ B ]" := (SigRedTy Γ l A B) (at level 0, Γ, l, A, B at level 50).
 Notation "[ Γ ||-Π t ≅ u : A | ΠA ]" := (PiRedTmEq (Γ:=Γ) (A:=A) t u (ParamRedTy.toPack ΠA)).
 Notation "[ Γ ||-Σ t ≅ u : A | ΣA ]" := (SigRedTmEq (Γ:=Γ) (A:=A) t u (ParamRedTy.toPack ΣA)).
@@ -191,25 +192,27 @@ Module PiRedTy.
 
   Section PiRedTy.
   Context `{GenericTypingProperties}.
-  Definition whredL  {l Γ A B} : PiRedTy Γ l A B -> [Γ |- A ↘ @ set ] :=
-    ParamRedTyPack.whredL0 (T:=tProd) ltac:(intros; constructor).
-  Definition whredR  {l Γ A B} : PiRedTy Γ l A B -> [Γ |- B ↘ @ set ] :=
-    ParamRedTyPack.whredR0 (T:=tProd) ltac:(intros; constructor).
+  Definition whredL  {l Γ A B sdom scod} : PiRedTy Γ l A B sdom scod -> [Γ |- A ↘ @ scod ] :=
+    ParamRedTyPack.whredL0 (T:=fun dom cod => tProd dom sdom cod) ltac:(intros; constructor).
+  Definition whredR  {l Γ A B sdom scod} : PiRedTy Γ l A B sdom scod -> [Γ |- B ↘ @ scod ] :=
+    ParamRedTyPack.whredR0 (T:=fun dom cod => tProd dom sdom cod) ltac:(intros; constructor).
+  Definition wf_outTyL {l Γ A B sdom scod} (ΠA : PiRedTy Γ l A B sdom scod) : [Γ |- outTyL ΠA @ scod] :=
+    tyr_wf_r (ParamRedTyPack.red (ParamRedTy.redL (T:=fun dom cod => tProd dom sdom cod) ΠA)).
   End PiRedTy.
 End PiRedTy.
 
 #[program]
-Instance PiRedTyWhRed `{GenericTypingProperties} {Γ l} : WhRedTyRel Γ set (PiRedTy Γ l) :=
+Instance PiRedTyWhRed `{GenericTypingProperties} {Γ l sdom scod} : WhRedTyRel Γ scod (fun A B => PiRedTy Γ l A B sdom scod) :=
   {| whredtyL := fun A B RAB => PiRedTy.whredL RAB ;
      whredtyR := fun A B RAB => PiRedTy.whredR RAB ; |}.
 Next Obligation. now destruct h. Qed.
 
-Instance PiRedTmWhRed `{GenericTypingProperties} {Γ l A B} (ΠA : [Γ ||-Π<l> A ≅ B])
-  : WhRedTm Γ set (outTyL ΠA) (PiRedTm ΠA) := fun t Rt => PiRedTmEq.whred Rt.
+Instance PiRedTmWhRed `{GenericTypingProperties} {Γ l A B sdom scod} (ΠA : [Γ ||-Π<l> A ≅ B @ sdom, scod])
+  : WhRedTm Γ scod (outTyL ΠA) (PiRedTm ΠA) := fun t Rt => PiRedTmEq.whred Rt.
 
 #[program]
-Instance PiRedTmWhRedRel `{GenericTypingProperties} {Γ l A B} (ΠA : [Γ ||-Π<l> A ≅ B])
-  : WhRedTmRel Γ set (outTyL ΠA) (PiRedTmEq ΠA) :=
+Instance PiRedTmWhRedRel `{GenericTypingProperties} {Γ l A B sdom scod} (ΠA : [Γ ||-Π<l> A ≅ B @ sdom, scod])
+  : WhRedTmRel Γ scod (outTyL ΠA) (PiRedTmEq ΠA) :=
   {| whredtmL := fun t u Rtu => PiRedTmEq.whredL Rtu ;
      whredtmR := fun t u Rtu => PiRedTmEq.whredR Rtu ; |}.
 Next Obligation. now destruct h. Qed.

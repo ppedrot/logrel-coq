@@ -20,6 +20,7 @@ theories/Syntax/TermNotations.v
 theories/Syntax/NormalForms.v
 theories/Syntax/Weakening.v
 theories/Syntax/UntypedReduction.v
+theories/Syntax/Scoping.v
 theories/Syntax/Sections.v
 theories/Syntax/Nf.v
 theories/Syntax/Simulation.v

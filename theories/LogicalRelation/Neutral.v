@@ -96,17 +96,19 @@ Proof.
   intros ? **. pose proof (h := whredL_conv (LRne_ l RA)); cbn in h.
   exists n n'; cbn.
   1,2: eapply redtmwf_refl ; eapply ty_conv; gen_typing.
-  gen_typing.
+  eapply convneuat_convneu.
+  - destruct RA; cbn in *; constructor; now eapply convneu_whne.
+  - now eapply convneu_conv.
 Qed.
 
 
 Section ReflectPi.
-Context {l Γ A B} (RA : [Γ ||-Π< l > A ≅ B]).
+Context {l Γ A B sdom scod} (RA : [Γ ||-Π< l > A ≅ B @ sdom, scod]).
 
-Let convΠ : [Γ |- A ≅ outTyL RA @ set] := whredL_conv (LRPi' RA).
+Let convΠ : [Γ |- A ≅ outTyL RA @ scod] := whredL_conv (LRPi' RA).
 
 #[local]
-Definition funred {n} : [Γ |- n : A @ set] -> [Γ |- n ~ n : A @ set] -> PiRedTm RA n.
+Definition funred {n} : [Γ |- n : A @ scod] -> [Γ |- n ~ n : A @ scod] -> PiRedTm RA n.
 Proof.
   intros. exists n; cbn.
   - now eapply redtmwf_refl, ty_conv.
@@ -128,8 +130,8 @@ Proof.
   1,2: now apply funred.
   * cbn; eapply convtm_eta ; tea.
     1-4: first [now eapply ty_conv| constructor; now eapply convneu_conv].
-    rewrite <-(@var0_wk1_id Γ set RA.(ParamRedTy.domL) RA.(ParamRedTy.codL)).
-    assert [Γ,, PiRedTy.domL RA @ set |-[ ta ] tRel 0 : (PiRedTy.domL RA)⟨@wk1 Γ set (PiRedTy.domL RA)⟩ @ set]
+    rewrite <-(@var0_wk1_id Γ sdom RA.(ParamRedTy.domL) RA.(ParamRedTy.codL)).
+    assert [Γ,, PiRedTy.domL RA @ sdom |-[ ta ] tRel 0 : (PiRedTy.domL RA)⟨@wk1 Γ sdom (PiRedTy.domL RA)⟩ @ sdom]
     by (rewrite wk1_ren_on; eapply ty_var0; now destruct RA as [???? []]).
     unshelve eapply escapeTm, ihcod.
     2: gtyping.
@@ -247,7 +249,7 @@ Proof.
   assert [Γ |- n' : tEmpty s @ s] by now eapply ty_conv.
   econstructor.
   1,2: eapply redtmwf_refl; tea; now eapply ty_conv.
-  constructor; tea; now eapply convneu_conv.
+  constructor; tea; eapply convneuat_convneu; [constructor|]; now eapply convneu_conv.
 Qed.
 
 Lemma reflect_Id {l s Γ A B} (IA : [Γ ||-Id<l> A ≅ B @ s]) :
@@ -260,6 +262,7 @@ Proof.
   1,2: eapply redtmwf_refl; tea; now eapply ty_conv.
   2: do 2 constructor; tea.
   1: eapply convtm_convneu ; [now constructor|..].
+  2: eapply convneuat_convneu; [now constructor|..].
   all: now eapply convneu_conv.
 Qed.
 
@@ -279,7 +282,11 @@ Qed.
 Definition neuTerm {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) {n} :=
   reflect_diag RA (reflectLR RA) n.
 
-Lemma neNfTermEq {Γ l s A n n'} (RA : [Γ ||-<l> A @ s]) : [Γ ||-NeNf n ≅ n' : A @ s] -> [RA | Γ ||- n ≅ n' : A @ _].
+Lemma neTermEq {Γ l s A n n'} (RA : [Γ ||-<l> A @ s]) :
+  [Γ |- n : A @ s] -> [Γ |- n' : A @ s] -> [Γ |- n ~ n' : A @ s] -> [RA | Γ ||- n ≅ n' : A @ _].
+Proof. apply reflectLR. Qed.
+
+Lemma neNfTermEq {Γ l A n n'} (RA : [Γ ||-<l> A @ set]) : [Γ ||-NeNf n ≅ n' : A @ set] -> [RA | Γ ||- n ≅ n' : A @ _].
 Proof. intros []; now eapply reflectLR. Qed.
 
 

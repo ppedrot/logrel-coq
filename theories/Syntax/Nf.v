@@ -111,12 +111,12 @@ intros t u ?? [t₀ u₀ Ht Hu Heq].
 apply isNf_dnf_det in Ht; [|tea]; apply isNf_dnf_det in Hu; [|tea]; now subst.
 Qed.
 
-Lemma isNf_tProd : forall A A₀ B B₀, isNf A A₀ -> isNf B B₀ -> isNf (tProd A B) (tProd A₀ B₀).
+Lemma isNf_tProd : forall s A A₀ B B₀, isNf A A₀ -> isNf B B₀ -> isNf (tProd A s B) (tProd A₀ s B₀).
 Proof.
 intros * [] []; split; eauto using dredalg_prod, dnf.
 Qed.
 
-Lemma isNf_tLambda : forall A t t₀, isNf t t₀ -> isNf (tLambda A t) (tLambda A t₀).
+Lemma isNf_tLambda : forall s A t t₀, isNf t t₀ -> isNf (tLambda A s t) (tLambda A s t₀).
 Proof.
 intros * []; split; eauto using dredalg_lambda, dnf.
 Qed.
@@ -146,9 +146,14 @@ Proof.
 intros * []; split; eauto using dredalg_succ, dnf.
 Qed.
 
-Lemma isNf_tApp : forall t t₀ u u₀, whne t -> isNf t t₀ -> isNf u u₀ -> isNf (tApp t u) (tApp t₀ u₀).
+Lemma isNf_tApp : forall t t₀ u u₀, whne t -> isNf t t₀ -> isNf u u₀ -> isNf (tApp t u set) (tApp t₀ u₀ set).
 Proof.
 intros * ? [] []; split; eauto using dredalg_app, dnf, dne, dne_dnf_whne, dredalg_whne.
+Qed.
+
+Lemma isNf_tAppProp : forall t t₀ u, whne t -> isNf t t₀ -> isNf (tApp t u prop) (tApp t₀ u prop).
+Proof.
+intros * ? []; split; eauto using dredalg_app_head, dnf, dne, dne_dnf_whne, dredalg_whne.
 Qed.
 
 Lemma isNf_tFst : forall t t₀, whne t -> isNf t t₀ -> isNf (tFst t) (tFst t₀).
@@ -209,22 +214,26 @@ intros * ? [] [] [] [].
 split; eauto using dredalg_inject, dnf, dne, dne_dnf_whne, dredalg_whne.
 Qed.
 
-Lemma isNf_eta_tLambda : forall t t₀,
-  isNf (eta_expand t) t₀ -> ∑ r₀, isNf t r₀ × ((∑ A, r₀ = tLambda A t₀) + (eta_expand r₀ = t₀)).
+(** We generalize over the argument, as the only occurrences of the bound variable may be irrelevant *)
+Lemma isNf_eta_tLambda_gen : forall s t u t₀,
+  (forall A v, [t ⤳* tLambda A s v] -> v⟨upRen_term_term ↑⟩[u..] = v) ->
+  (s = set -> dnf u) ->
+  isNf (tApp t⟨↑⟩ u s) t₀ -> ∑ r₀, isNf t r₀ × ((∑ A, r₀ = tLambda A s t₀) + (tApp r₀⟨↑⟩ u s = t₀)).
 Proof.
-intros t t₀ [? Hnf].
-assert (Hr : [eta_expand t ⇊ t₀]) by eauto using dredalg_bigstep.
+intros s t u t₀ Hβ Hu [? Hnf].
+assert (Hr : [tApp t⟨↑⟩ u s ⇊ t₀]) by eauto using dredalg_bigstep.
 inversion Hr; subst; clear Hr;
 repeat match goal with [ H : bigstep _ _ _ |- _ ] => apply bigstep_dredalg in H end.
 + let H := match goal with [H : [ _ ⤳* _ ] |- _] => H end in
-  destruct (dredalg_ren_adj _ _ _ _ shift_inj H) as [u₀ Hu];
-  destruct u₀; cbn in *; try congruence; injection Hu; intros; subst; clear Hu.
-  match goal with [H : [t⟨↑⟩ ⤳* tLambda ?A⟨↑⟩ ?v⟨_⟩] |- _] => rename A into A₀, v into v₀ end.
-  assert [t ⤳* tLambda A₀ v₀].
+  destruct (dredalg_ren_adj _ _ _ _ shift_inj H) as [u₀ Hu₀];
+  destruct u₀; cbn in *; try congruence; injection Hu₀; intros; subst; clear Hu₀.
+  match goal with [H : [t⟨↑⟩ ⤳* tLambda ?A⟨↑⟩ _ ?v⟨_⟩] |- _] => rename A into A₀, v into v₀ end.
+  match goal with s' : sort |- _ => rename s' into s end.
+  assert [t ⤳* tLambda A₀ s v₀].
   { eapply redalg_ren_inv; [apply shift_inj|tea]. }
-  assert (Hrw : v₀⟨upRen_term_term ↑⟩[(tRel 0)..] = v₀) by now bsimpl.
+  assert (Hrw : v₀⟨upRen_term_term ↑⟩[u..] = v₀) by now eapply Hβ.
   assert [v₀ ⇶* t₀] by now rewrite <- Hrw.
-  exists (tLambda A₀ t₀); split; [split|]; [|eauto using dnf|].
+  exists (tLambda A₀ s t₀); split; [split|]; [|eauto using dnf|].
   - etransitivity; [now eapply dred_red|].
     now apply dredalg_lambda.
   - left; eexists; reflexivity.
@@ -236,15 +245,35 @@ repeat match goal with [ H : bigstep _ _ _ |- _ ] => apply bigstep_dredalg in H 
   destruct (dredalg_ren_adj _ _ _ _ shift_inj H) as [w₀ Hw]; subst.
   assert [v₀ ⇶* w₀].
   { eapply redalg_ren_inv; [apply shift_inj|tea]. }
-  match goal with [H : [ tRel 0 ⇶* ?v ] |- _] =>
-    assert (tRel 0 = v) by eauto using dred_dnf, dne, dnf; subst v
+  match goal with [H : [ u ⇶* ?v ] |- _] =>
+    assert (u = v) by eauto using dred_dnf; subst v
   end.
-  inversion Hnf; subst; inversion H5; subst.
+  inversion Hnf as [| | | | | | | | | | |? Hne]; subst; inversion Hne; subst.
   assert (dne w₀) by eauto using dne_ren_rev.
-  exists w₀; split; [split|]; [|tea|right; reflexivity].
-  - etransitivity; [|tea].
-    now eapply dred_red.
-  - eauto using dnf.
+  exists w₀; split; [split|]; [|eauto using dnf|right; reflexivity].
+  etransitivity; [|tea].
+  now eapply dred_red.
++ let H := match goal with [H : [ _ ⤳* _ ] |- _] => H end in
+  destruct (dredalg_ren_adj _ _ _ _ shift_inj H) as [v₀ Hv]; subst.
+  assert [t ⤳* v₀].
+  { eapply redalg_ren_inv; [apply shift_inj|tea]. }
+  let H := match goal with [H : [ _⟨_⟩ ⇶* _ ] |- _] => H end in
+  destruct (dredalg_ren_adj _ _ _ _ shift_inj H) as [w₀ Hw]; subst.
+  assert [v₀ ⇶* w₀].
+  { eapply redalg_ren_inv; [apply shift_inj|tea]. }
+  inversion Hnf as [| | | | | | | | | | |? Hne]; subst; inversion Hne; subst.
+  assert (dne w₀) by eauto using dne_ren_rev.
+  exists w₀; split; [split|]; [|eauto using dnf|right; reflexivity].
+  etransitivity; [|tea].
+  now eapply dred_red.
+Qed.
+
+Lemma isNf_eta_tLambda : forall s t t₀,
+  isNf (eta_expand s t) t₀ -> ∑ r₀, isNf t r₀ × ((∑ A, r₀ = tLambda A s t₀) + (eta_expand s r₀ = t₀)).
+Proof.
+intros; apply isNf_eta_tLambda_gen; tea.
++ intros; now bsimpl.
++ eauto using dnf, dne.
 Qed.
 
 Lemma isNf_eta_tPair : forall t p₀ q₀,
@@ -292,24 +321,24 @@ econstructor; try eapply isNf_U.
 reflexivity.
 Qed.
 
-Lemma eqNf_tProd : forall A A' B B', eqNf A A' -> eqNf B B' -> eqNf (tProd A B) (tProd A' B').
+Lemma eqNf_tProd : forall s A A' B B', eqNf A A' -> eqNf B B' -> eqNf (tProd A s B) (tProd A' s B').
 Proof.
-intros * [A₀ A₁] [B₀ B₁]; exists (tProd A₀ B₀) (tProd A₁ B₁);
+intros * [A₀ A₁] [B₀ B₁]; exists (tProd A₀ s B₀) (tProd A₁ s B₁);
 eauto using isNf_tProd, eqnf_tProd.
 Qed.
 
-Lemma eqNf_tLambda : forall A A' t t', eqNf t t' -> eqNf (tLambda A t) (tLambda A' t').
+Lemma eqNf_tLambda : forall s A A' t t', eqNf t t' -> eqNf (tLambda A s t) (tLambda A' s t').
 Proof.
-intros * [t₀ t₁]; exists (tLambda A t₀) (tLambda A' t₁);
+intros * [t₀ t₁]; exists (tLambda A s t₀) (tLambda A' s t₁);
 eauto using isNf_tLambda, eqnf_tLambda.
 Qed.
 
-Lemma eqNf_eta_tLambda : forall t t',
-  eqNf (tApp t⟨↑⟩ (tRel 0)) (tApp t'⟨↑⟩ (tRel 0)) -> eqNf t t'.
+Lemma eqNf_eta_tLambda : forall s t t',
+  eqNf (tApp t⟨↑⟩ (tRel 0) s) (tApp t'⟨↑⟩ (tRel 0) s) -> eqNf t t'.
 Proof.
 intros * [t₀ t₁ H₀ H₁ Heq].
-destruct (isNf_eta_tLambda _ _ H₀) as (v₀&?&Heq₀).
-destruct (isNf_eta_tLambda _ _ H₁) as (v₁&?&Heq₁).
+destruct (isNf_eta_tLambda _ _ _ H₀) as (v₀&?&Heq₀).
+destruct (isNf_eta_tLambda _ _ _ H₁) as (v₁&?&Heq₁).
 exists v₀ v₁; tea.
 destruct Heq₀ as [[A₀ ?]|]; destruct Heq₁ as [[A₁ ?]|]; subst.
 + now apply eqnf_tLambda.
@@ -357,10 +386,16 @@ intros * [t₀ t₁]; exists (tSucc t₀) (tSucc t₁);
 eauto using isNf_tSucc, eqnf_tSucc.
 Qed.
 
-Lemma eqNf_tApp : forall t t' u u', whne t -> whne t' -> eqNf t t' -> eqNf u u' -> eqNf (tApp t u) (tApp t' u').
+Lemma eqNf_tApp : forall t t' u u', whne t -> whne t' -> eqNf t t' -> eqNf u u' -> eqNf (tApp t u set) (tApp t' u' set).
 Proof.
-intros * ?? [t₀ t₁] [u₀ u₁]; exists (tApp t₀ u₀) (tApp t₁ u₁);
+intros * ?? [t₀ t₁] [u₀ u₁]; exists (tApp t₀ u₀ set) (tApp t₁ u₁ set);
 eauto using isNf_tApp, eqnf_tApp.
+Qed.
+
+Lemma eqNf_tAppProp : forall t t' u u', whne t -> whne t' -> eqNf t t' -> eqNf (tApp t u prop) (tApp t' u' prop).
+Proof.
+intros * ?? [t₀ t₁]; exists (tApp t₀ u prop) (tApp t₁ u' prop);
+eauto using isNf_tAppProp, eqnf_tAppProp.
 Qed.
 
 Lemma eqNf_tFst : forall t t', whne t -> whne t' -> eqNf t t' -> eqNf (tFst t) (tFst t').
@@ -501,6 +536,28 @@ intros [] * ???????? HA HP Hhr; cbn in *; [now apply eqNf_tTransport|destruct Hh
 split; apply eqNf_tTransport; eauto using eqNf_refl_l, eqNf_refl_r; reflexivity.
 Qed.
 
+Lemma eqNfAt_tApp : forall s s' t t' u u', whne t -> whne t' ->
+  eqNfAt s t t' -> eqNfAt s' u u' -> eqNfAt s (tApp t u s') (tApp t' u' s').
+Proof.
+assert (H : forall s' t t' u u', whne t -> whne t' -> eqNf t t' -> eqNfAt s' u u' -> eqNf (tApp t u s') (tApp t' u' s')).
+{ intros [] **; [now apply eqNf_tApp|now apply eqNf_tAppProp]. }
+intros [] s' * ?? Ht Hu; cbn in *; [now apply H|destruct Ht; split; apply H; tea].
++ etransitivity; [tea|now symmetry].
++ etransitivity; [now symmetry|tea].
+Qed.
+
+Lemma eqNfAt_tLambda : forall s s' A A' t t', eqNfAt s t t' -> eqNfAt s (tLambda A s' t) (tLambda A' s' t').
+Proof.
+intros [] **; cbn in *; [now apply eqNf_tLambda|].
+split; now apply eqNf_tLambda.
+Qed.
+
+Lemma eqNfAt_eta_tLambda : forall s s' t t', eqNfAt s (eta_expand s' t) (eta_expand s' t') -> eqNfAt s t t'.
+Proof.
+intros [] **; cbn in *; [now eapply eqNf_eta_tLambda|].
+split; now eapply eqNf_eta_tLambda.
+Qed.
+
 (** ** Hereditarily neutral terms *)
 
 (** A term is hereditarily neutral when its normal form is neutral and, if the latter is blocked
@@ -543,9 +600,12 @@ Proof.
 intros n; exists (tRel n); eauto using dnf_isNf, dnf, dne; discriminate.
 Qed.
 
-Lemma HNe_tApp : forall t u, whne t -> HNe t -> eqNf u u -> HNe (tApp t u).
+Lemma HNe_tApp : forall t u s, whne t -> HNe t -> (s = set -> eqNf u u) -> HNe (tApp t u s).
 Proof.
-intros t u ? [t₀] [u₀]; exists (tApp t₀ u₀); eauto using isNf_tApp, dne, isnf_dnf.
+intros t u [] ? [t₀] Hu.
++ destruct Hu as [u₀]; [reflexivity|].
+  exists (tApp t₀ u₀ set); eauto using isNf_tApp, dne, isnf_dnf.
++ exists (tApp t₀ u prop); eauto using isNf_tAppProp, dne.
 Qed.
 
 Lemma HNe_tNatElim : forall P hz hs t,
@@ -606,13 +666,13 @@ Qed.
 Lemma eqnf_tEmpty_inv : forall t s, dnf t -> eqnf t (tEmpty s) -> t = tEmpty s.
 Proof.
 intros t s Ht Heq; unfold eqnf in Heq; cbn in Heq.
-destruct Ht as [| | A t Ht | | | | | | A B a b Ha Hb | | | n Hn]; cbn in Heq; try discriminate Heq.
+destruct Ht as [| | s0 A t Ht | | | | | | A B a b Ha Hb | | | n Hn]; cbn in Heq; try discriminate Heq.
 + remember (erase t) as t₀ eqn:Ht₀.
-  destruct (eta_fun_intro t₀); [discriminate Heq|subst].
+  destruct (eta_fun_intro s0 t₀); [discriminate Heq|subst].
   apply dnf_erase in Ht; rewrite <- Ht₀ in Ht; cbn in Ht.
   inversion Ht; subst.
-  match goal with H : dne (tApp _ _) |- _ => inversion H; subst end.
-  match goal with H : dne _ |- _ => now inversion H end.
+  match goal with H : dne (tApp _ _ _) |- _ => inversion H; subst end.
+  all: match goal with H : dne _ |- _ => now inversion H end.
 + congruence.
 + remember (erase a) as a₀ eqn:Ha₀; remember (erase b) as b₀ eqn:Hb₀.
   destruct (eta_pair_intro a₀ b₀); [discriminate Heq|subst].
@@ -641,13 +701,13 @@ Lemma eqnf_tId_inv : forall t s A x y, dnf t -> eqnf t (tId s A x y) ->
   ∑ A' x' y', t = tId s A' x' y' × eqnf A' A × eqnf x' x × eqnf y' y.
 Proof.
 intros t s A x y Ht Heq; unfold eqnf in Heq; cbn in Heq.
-destruct Ht as [| | B t Ht | | | | | | B C a b Ha Hb | | | n Hn]; cbn in Heq; try discriminate Heq.
+destruct Ht as [| | s0 B t Ht | | | | | | B C a b Ha Hb | | | n Hn]; cbn in Heq; try discriminate Heq.
 + exfalso; remember (erase t) as t₀ eqn:Ht₀.
-  destruct (eta_fun_intro t₀); [discriminate Heq|subst].
+  destruct (eta_fun_intro s0 t₀); [discriminate Heq|subst].
   apply dnf_erase in Ht; rewrite <- Ht₀ in Ht; cbn in Ht.
   inversion Ht; subst.
-  match goal with H : dne (tApp _ _) |- _ => inversion H; subst end.
-  match goal with H : dne _ |- _ => now inversion H end.
+  match goal with H : dne (tApp _ _ _) |- _ => inversion H; subst end.
+  all: match goal with H : dne _ |- _ => now inversion H end.
 + exfalso; remember (erase a) as a₀ eqn:Ha₀; remember (erase b) as b₀ eqn:Hb₀.
   destruct (eta_pair_intro a₀ b₀); [discriminate Heq|subst].
   apply dnf_erase in Ha; rewrite <- Ha₀ in Ha.
@@ -696,6 +756,12 @@ intros * [x₀ y₀] [H|A₁ x₁ y₁ H Hne]; destruct (isNf_tId_shape _ _ _ _ 
 injection Heq; intros Hy Hx _ _; apply Hne; rewrite Hx Hy.
 assert (Hx₂ : x₂ = x₀) by (now eapply isNf_irr); assert (Hy₂ : y₂ = y₀) by (now eapply isNf_irr).
 now rewrite Hx₂ Hy₂.
+Qed.
+
+Lemma isVoid_tProd : forall s A B, isVoid (tProd A s B) -> False.
+Proof.
+intros * [[Hr]|? ? ? [Hr]].
+all: apply dredalg_bigstep in Hr; [inversion Hr; subst; now inv_whne|eauto using dnf].
 Qed.
 
 Lemma isVoid_wk_rev : forall {Γ Δ} A (ρ : Δ ≤ Γ), isVoid A⟨ρ⟩ -> isVoid A.
