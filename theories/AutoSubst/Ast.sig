@@ -20,9 +20,10 @@ tPair : term -> (bind term in term) -> term -> term -> term
 tFst : term -> term
 tSnd : term -> term
 
-tId : term -> term -> term -> term
-tRefl : term -> term -> term
+tId : sort -> term -> term -> term -> term
+tRefl : sort -> term -> term -> term
 tIdElim : term -> term -> (bind term , term in term) -> term -> term -> term -> term
+tTransport : term -> term -> (bind term in term) -> term -> term -> term -> term
 
 tQuote : term -> term -> term
 tInject : term -> term -> term -> term -> term

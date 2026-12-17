@@ -355,6 +355,15 @@ Section Definitions.
     [Γ |- x ≅ y : A @ set] ->
     [Γ |- x ≅ z : A @ set] ->
     [Γ |- tIdElim A x P hr y (tRefl A' z) ≅ hr : P[tRefl A' z .: y..] @ s]
+  | TermTransportRefl {Γ A x P hr y e s} :
+    [Γ |- A @ set] ->
+    [Γ |- x : A @ set] ->
+    [Γ ,, A @ set |- P @ s] ->
+    [Γ |- hr : P[x..] @ s] ->
+    [Γ |- y : A @ set] ->
+    [Γ |- x ≅ y : A @ set] ->
+    [Γ |- e : tId A x y @ prop] ->
+    [Γ |- tTransport A x P hr y e ≅ hr : P[tRefl A' z .: y..] @ s]
   | TermRefl {Γ} {t A s} :
     [Γ |- t : A @ s] -> 
     [Γ |- t ≅ t : A @ s]
