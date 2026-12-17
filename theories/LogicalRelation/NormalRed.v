@@ -67,10 +67,10 @@ Solve All Obligations with
     constructor; tea; eapply redtywf_refl; gtyping).
 
 
-Definition normRedΠ {Γ F F' G G' l} (h : [Γ ||-<l> tProd F G ≅ tProd F' G']) : [Γ ||-Π<l> tProd F G ≅ tProd F' G'] :=
+Definition normRedΠ {Γ F F' G G' l} (h : [Γ ||-<l> tProd F G ≅ tProd F' G' @ set]) : [Γ ||-Π<l> tProd F G ≅ tProd F' G'] :=
   normRedΠr (normRedΠl (invLRΠ h)).
 
-Definition normRedΣ {Γ F F' G G' l} (h : [Γ ||-<l> tSig F G ≅ tSig F' G']) : [Γ ||-Σ<l> tSig F G ≅ tSig F' G'] :=
+Definition normRedΣ {Γ F F' G G' l} (h : [Γ ||-<l> tSig F G ≅ tSig F' G' @ set]) : [Γ ||-Σ<l> tSig F G ≅ tSig F' G'] :=
   normRedΣr (normRedΣl (invLRΣ h)).
 
 
@@ -93,7 +93,7 @@ Solve All Obligations with
   tea; first [now eapply irrLR | eapply redtywf_refl; gtyping].
 
 
-Definition normRedId {Γ A A' x x' y y' l} (h : [Γ ||-<l> tId A x y ≅ tId A' x' y']) : [Γ ||-Id<l> tId A x y ≅ tId A' x' y'] :=
+Definition normRedId {Γ A A' x x' y y' l} (h : [Γ ||-<l> tId A x y ≅ tId A' x' y' @ set]) : [Γ ||-Id<l> tId A x y ≅ tId A' x' y'] :=
   normRedIdr (normRedIdl (invLRId h)).
 
 End Normalization.

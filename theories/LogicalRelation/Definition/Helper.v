@@ -7,8 +7,8 @@ Set Primitive Projections.
 Set Universe Polymorphism.
 Set Polymorphic Inductive Cumulativity.
 
-Lemma instKripke `{GenericTypingProperties} {Γ A B l} (wfΓ : [|-Γ])
-  (h : forall Δ (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]), [Δ ||-<l> A⟨ρ⟩ ≅ B⟨ρ⟩]) : [Γ ||-<l> A ≅ B].
+Lemma instKripke `{GenericTypingProperties} {Γ A B l s} (wfΓ : [|-Γ])
+  (h : forall Δ (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]), [Δ ||-<l> A⟨ρ⟩ ≅ B⟨ρ⟩ @ s]) : [Γ ||-<l> A ≅ B @ s].
 Proof.
   specialize (h Γ wk_id wfΓ); now rewrite 2!wk_id_ren_on in h.
 Qed.
@@ -26,26 +26,26 @@ Section PolyRed.
     `{!WfContext ta} `{!WfType ta} `{!Typing ta}
     `{!ConvType ta} `{!ConvTerm ta} `{!ConvNeuConv ta}
     `{!RedType ta} `{!RedTerm ta}
-    {Γ : context} {l : TypeLevel} {shp shp' pos pos' : term}.
+    {Γ : context} {l : TypeLevel} {shp shp' pos pos' : term} {sdom scod : sort}.
 
   Record PolyRed@{i j k l} : Type@{l} :=
     {
-      shpRed [Δ] (ρ : Δ ≤ Γ) : [ |- Δ ] -> [ LogRel@{i j k l} l | Δ ||- shp⟨ρ⟩ ≅ shp'⟨ρ⟩ ] ;
+      shpRed [Δ] (ρ : Δ ≤ Γ) : [ |- Δ ] -> [ LogRel@{i j k l} l | Δ ||- shp⟨ρ⟩ ≅ shp'⟨ρ⟩ @ sdom ] ;
       posRed [Δ a b] (ρ : Δ ≤ Γ) (h : [ |- Δ ]) :
-          [ (shpRed ρ h) |  Δ ||- a ≅ b : shp⟨ρ⟩] ->
-          [ LogRel@{i j k l} l | Δ ||- pos[a .: (ρ >> tRel)] ≅ pos'[b .: (ρ >> tRel)]] ;
+          [ (shpRed ρ h) |  Δ ||- a ≅ b : shp⟨ρ⟩ @ _] ->
+          [ LogRel@{i j k l} l | Δ ||- pos[a .: (ρ >> tRel)] ≅ pos'[b .: (ρ >> tRel)] @ scod] ;
     }.
 
-  Definition from@{i j k l} {PA : PolyRedPack@{k} Γ shp shp' pos pos'}
+  Definition from@{i j k l} {PA : PolyRedPack@{k} Γ shp shp' pos pos' sdom scod}
     (PAad : PolyRedPackAdequate@{k l} (LogRel@{i j k l} l) PA)
     : PolyRed@{i j k l}.
   Proof.
     unshelve econstructor; intros.
-    - econstructor; unshelve eapply PolyRedPack.shpAd; cycle 2; tea.
-    - econstructor; unshelve eapply PolyRedPack.posAd; cycle 2; tea.
+    - econstructor; unshelve eapply (PolyRedPack.shpAd PAad); tea.
+    - econstructor; unshelve eapply (PolyRedPack.posAd PAad); tea.
   Defined.
 
-  Definition toPack@{i j k l} (PA : PolyRed@{i j k l}) : PolyRedPack@{k} Γ shp shp' pos pos'.
+  Definition toPack@{i j k l} (PA : PolyRed@{i j k l}) : PolyRedPack@{k} Γ shp shp' pos pos' sdom scod.
   Proof.
     unshelve econstructor.
     - now eapply shpRed.
@@ -62,12 +62,12 @@ Section PolyRed.
   Lemma eta@{i j k l} (PA : PolyRed@{i j k l}) : from (toAd PA) = PA.
   Proof. destruct PA; reflexivity. Qed.
 
-  Lemma beta_pack@{i j k l} {PA : PolyRedPack@{k} Γ shp shp' pos pos'}
+  Lemma beta_pack@{i j k l} {PA : PolyRedPack@{k} Γ shp shp' pos pos' sdom scod}
     (PAad : PolyRedPackAdequate@{k l} (LogRel@{i j k l} l) PA)
     : toPack (from PAad) = PA.
   Proof. destruct PA, PAad; reflexivity. Qed.
 
-  Lemma beta_ad@{i j k l} {PA : PolyRedPack@{k} Γ shp shp' pos pos'}
+  Lemma beta_ad@{i j k l} {PA : PolyRedPack@{k} Γ shp shp' pos pos' sdom scod}
     (PAad : PolyRedPackAdequate@{k l} (LogRel@{i j k l} l) PA)
     : toAd (from PAad) = PAad.
   Proof. destruct PA, PAad; reflexivity. Qed.
@@ -75,7 +75,7 @@ Section PolyRed.
 End PolyRed.
 
 Arguments PolyRed : clear implicits.
-Arguments PolyRed {_ _ _ _ _ _ _ _ _} _ _ _ _ _.
+Arguments PolyRed {_ _ _ _ _ _ _ _ _} _ _ _ _ _ _ _ _.
 
 End PolyRed.
 
@@ -88,7 +88,7 @@ Section ParamRedTy.
     `{!WfContext ta} `{!WfType ta} `{!Typing ta}
     `{!ConvType ta} `{!ConvTerm ta} `{!ConvNeuConv ta}
     `{!RedType ta} `{!RedTerm ta}
-    {Γ : context} {l : TypeLevel} {A B : term}.
+    {Γ : context} {l : TypeLevel} {A B : term} {sdom scod : sort}.
 
   Record ParamRedTy@{i j k l} : Type@{l} :=
     {
@@ -100,10 +100,10 @@ Section ParamRedTy.
       redR : ParamRedTyPack.ParamTy (T:=T) Γ B domR codR ;
       eqdom : [Γ |- domL ≅ domR];
       eq : [Γ |- T domL codL ≅ T domR codR] ;
-      polyRed :> PolyRed@{i j k l} Γ l domL domR codL codR
+      polyRed :> PolyRed@{i j k l} Γ l domL domR codL codR sdom scod
     }.
 
-  Definition from@{i j k l} {PA : ParamRedTyPack@{k} (T:=T) Γ A B}
+  Definition from@{i j k l} {PA : ParamRedTyPack@{k} (T:=T) Γ A B sdom scod}
     (PAad : PolyRedPackAdequate@{k l} (LogRel@{i j k l} l) PA) :
     ParamRedTy@{i j k l}.
   Proof.
@@ -117,7 +117,7 @@ Section ParamRedTy.
   Defined.
 
   Definition toPack@{i j k l} (PA : ParamRedTy@{i j k l}) :
-    ParamRedTyPack@{k} (T:=T) Γ A B.
+    ParamRedTyPack@{k} (T:=T) Γ A B sdom scod.
   Proof.
     exists (domL PA) (domR PA) (codL PA) (codR PA).
     - now eapply redL.
@@ -134,12 +134,12 @@ Section ParamRedTy.
   Lemma eta@{i j k l} (PA : ParamRedTy@{i j k l}) : from (toAd PA) = PA.
   Proof. destruct PA; reflexivity. Qed.
 
-  Lemma beta_pack@{i j k l} {PA : ParamRedTyPack@{k} (T:=T) Γ A B}
+  Lemma beta_pack@{i j k l} {PA : ParamRedTyPack@{k} (T:=T) Γ A B sdom scod}
     (PAad : PolyRedPackAdequate@{k l} (LogRel@{i j k l} l) PA)
     : toPack (from PAad) = PA.
   Proof. destruct PA, PAad; reflexivity. Qed.
 
-  Lemma beta_ad@{i j k l} {PA : ParamRedTyPack@{k} (T:=T) Γ A B}
+  Lemma beta_ad@{i j k l} {PA : ParamRedTyPack@{k} (T:=T) Γ A B sdom scod}
     (PAad : PolyRedPackAdequate@{k l} (LogRel@{i j k l} l) PA)
     : toAd (from PAad) = PAad.
   Proof. destruct PA, PAad; reflexivity. Qed.
@@ -168,15 +168,15 @@ Section EvenMoreDefs.
     `{!ConvType ta} `{!ConvTerm ta} `{!ConvNeuConv ta}
     `{!RedType ta} `{!RedTerm ta}.
 
-  Definition PiRedTy@{i j k l} Γ l A B := ParamRedTy@{i j k l} tProd Γ l A B.
-  Definition SigRedTy@{i j k l} Γ l A B := ParamRedTy@{i j k l} tSig Γ l A B.
+  Definition PiRedTy@{i j k l} Γ l A B := ParamRedTy@{i j k l} tProd Γ l A B set set.
+  Definition SigRedTy@{i j k l} Γ l A B := ParamRedTy@{i j k l} tSig Γ l A B set set.
 
   Definition LRPi'@{i j k l} {l Γ A B} (ΠA : PiRedTy@{i j k l} Γ l A B)
-    : [ LogRel@{i j k l} l | Γ ||- A ≅ B ] :=
+    : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ set ] :=
     LRbuild (LRPi (LogRelRec l) _ (ParamRedTy.toAd ΠA)).
 
   Definition LRSig' @{i j k l} {l Γ A B} (ΠA : SigRedTy@{i j k l} Γ l A B)
-    : [ LogRel@{i j k l} l | Γ ||- A ≅ B] :=
+    : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ set] :=
     LRbuild (LRSig (LogRelRec l) _ (ParamRedTy.toAd ΠA)).
 
 End EvenMoreDefs.
@@ -263,9 +263,9 @@ Section IdRedTy.
     redL : [Γ |- A :⤳*: tId tyL lhsL rhsL] ;
     redR : [Γ |- B :⤳*: tId tyR lhsR rhsR] ;
     eq : [Γ |- tId tyL lhsL rhsL ≅ tId tyR lhsR rhsR] ;
-    tyRed : [ LogRel@{i j k l} l | Γ ||- tyL ≅ tyR ] ;
-    lhsRed : [ tyRed | Γ ||- lhsL ≅ lhsR : _ ] ;
-    rhsRed : [ tyRed | Γ ||- rhsL ≅ rhsR : _ ] ;
+    tyRed : [ LogRel@{i j k l} l | Γ ||- tyL ≅ tyR @ set ] ;
+    lhsRed : [ tyRed | Γ ||- lhsL ≅ lhsR : _ @ _ ] ;
+    rhsRed : [ tyRed | Γ ||- rhsL ≅ rhsR : _ @ _ ] ;
     (* Bake in PER property for reducible conversion at ty  to cut dependency cycles *)
     tyPER : PER tyRed.(LRPack.eqTm) ;
   }.
@@ -313,7 +313,7 @@ Section IdRedTy.
   Definition IdPropEq {Γ l A B} (IA : @IdRedTy Γ l A B) := IdPropEq (toPack IA).
 
   Definition LRId'@{i j k l} {l Γ A B} (IA : @IdRedTy@{i j k l} Γ l A B)
-    : [ LogRel@{i j k l} l | Γ ||- A ≅ B] :=
+    : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ set] :=
     LRbuild (LRId (LogRelRec l) _ (to IA)).
 End IdRedTy.
 

@@ -9,13 +9,13 @@ Set Printing Primitive Projection Parameters.
 Section Universe.
 Context `{GenericTypingProperties} {Γ Γ' : context}.
 
-Lemma UValid (VΓ : [||-v Γ ≅ Γ' ]) : [Γ ||-v<one> U | VΓ].
+Lemma UValid (VΓ : [||-v Γ ≅ Γ' ]) : [Γ ||-v<one> U @ set | VΓ].
 Proof.  unshelve econstructor; intros; now eapply LRU_, redUOneCtx. Defined.
 
 Lemma univValid {A A' l} l' {VΓ : [||-v Γ ≅ Γ']}
-  {VU : [Γ ||-v<l> U | VΓ]}
+  {VU : [Γ ||-v<l> U @ set | VΓ]}
   (VA : [Γ ||-v<l> A ≅ A' : U | VΓ | VU]) :
-  [Γ ||-v<l'> A ≅ A' | VΓ].
+  [Γ ||-v<l'> A ≅ A' @ set | VΓ].
 Proof. constructor; intros ???? Vσ ; eapply UnivEq; exact (validTmExt VA _ Vσ). Qed.
 
 End Universe.

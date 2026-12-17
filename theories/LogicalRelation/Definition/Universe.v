@@ -130,7 +130,7 @@ Module URedTm.
       redL : URedTm R.(URedTy.level) Γ t ;
       redR : URedTm R.(URedTy.level) Γ u ;
       eq   : [ Γ |- redL.(te) ≅ redR.(te) : U ];
-      relEq : [ rec R.(URedTy.lt) | Γ ||- t ≅ u ] ;
+      relEq : [ rec R.(URedTy.lt) | Γ ||- t ≅ u @ set ] ;
   }.
 
   Arguments URedTmEq {_ _ _ _ _ _ _ } rec.

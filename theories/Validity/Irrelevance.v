@@ -20,7 +20,8 @@ Proof.
   revert veqsubst' vr'.  pattern Γ, Γ', veqsubst, vr.
   apply VR_rect; clear Γ Γ' veqsubst vr.
   - intros ? h; inversion h; intros; split; intros; constructor.
-  - intros ???????? ih ? h; inversion h as [|?????? VΓad' VA' ]; subst.
+  - intros ????? s ??? ih ? h; inversion h as [|????? s' ? VΓad' VA' ]; subst.
+    destruct (sort_unique s s').
     specialize (ih _ VΓad').
     intros; split; intros []; unshelve econstructor.
     1,2: now eapply ih.
@@ -56,14 +57,14 @@ Proof.
   revert VΓ'; induction Γ, Γ', VΓ using validity_rect; intros VΓ'.
   - rewrite (invValidityEmpty VΓ'). constructor.
   - pose proof (x := invValiditySnoc VΓ').
-    destruct x as [lA'[ VΓ'' [VA' ->]]].
+    destruct x as [lA' [s' [VΓ'' [VA' ->]]]]; destruct (sort_unique s s').
     intros ????? [tleq hdeq].
     pose (tleq' := IHVΓ VΓ'' _ _ _ wfΔ wfΔ' tleq).
     exists tleq'; now eapply symLR, irrLR.
 Qed.
 
-Lemma symValidTy {Γ Γ' l A B} {VΓ : [||-v Γ ≅ Γ']} (VΓ' : [||-v Γ' ≅ Γ]) :
-  [Γ ||-v<l> A ≅ B | VΓ] -> [Γ' ||-v<l> B ≅ A | VΓ'].
+Lemma symValidTy {Γ Γ' l s A B} {VΓ : [||-v Γ ≅ Γ']} (VΓ' : [||-v Γ' ≅ Γ]) :
+  [Γ ||-v<l> A ≅ B @ s | VΓ] -> [Γ' ||-v<l> B ≅ A @ s | VΓ'].
 Proof.
   intros; constructor; intros; symmetry.
   now unshelve (eapply validTyExt; tea; now eapply symSubst).
@@ -85,7 +86,8 @@ Lemma convSubst {Γ Γ' Γ''}
 Proof.
   revert Γ' VΓ; indValid VΓ'.
   - constructor.
-  - intros * ih ? VΓ0 *; pose proof (invValidity VΓ0) as (?&?&?&?&?&e&h); subst; cbn in h; subst.
+  - intros ????? s ?? ih ? VΓ0 *; pose proof (invValidity VΓ0) as (?&s'&?&?&?&?&e&h); subst; cbn in h; subst.
+    destruct (sort_unique s s').
     intros [tl hd]; pose proof (tl' := ih _ _ _ _ _ _ tl).
     exists tl'; now eapply irrLREqCum.
 Qed.
@@ -101,13 +103,13 @@ Proof.
 Qed.
 
 Lemma convValidTy {Γ Γ' Γ''}
-  (VΓ : [||-v Γ ≅ Γ']) (VΓ' : [||-v Γ ≅ Γ'']) {l A B} :
-  [_ ||-v<l> A ≅ B | VΓ] -> [_ ||-v<l> A ≅ B | VΓ'].
+  (VΓ : [||-v Γ ≅ Γ']) (VΓ' : [||-v Γ ≅ Γ'']) {l s A B} :
+  [_ ||-v<l> A ≅ B @ s | VΓ] -> [_ ||-v<l> A ≅ B @ s | VΓ'].
 Proof. intros VA; constructor; intros; eapply validTyExt; tea; now eapply convSubst. Qed.
 
 Lemma convValidTy' {Γ Γ' Γ''}
-  (VΓ : [||-v Γ ≅ Γ']) (VΓ' : [||-v Γ'' ≅ Γ']) {l A B} :
-  [_ ||-v<l> A ≅ B | VΓ] -> [_ ||-v<l> A ≅ B | VΓ'].
+  (VΓ : [||-v Γ ≅ Γ']) (VΓ' : [||-v Γ'' ≅ Γ']) {l s A B} :
+  [_ ||-v<l> A ≅ B @ s | VΓ] -> [_ ||-v<l> A ≅ B @ s | VΓ'].
 Proof.
   intros ?%(symValidTy (symValid VΓ)).
   unshelve now eapply symValidTy, convValidTy.
@@ -124,17 +126,18 @@ Lemma transSubst {Γ Γ' Γ''}
 Proof.
   revert  Γ' VΓ VΓ'; indValid VΓ''.
   - constructor.
-  - intros ????? VΓ VA ih ? VΓ0'.
-    pose proof (invValidity VΓ0') as (?&?&?&?&?&e&?); subst; cbn in *.
-    intros VΓ'; pose proof (invValiditySnoc VΓ') as (?&?&?&?); subst.
+  - intros ????? s VΓ VA ih ? VΓ0'.
+    pose proof (invValidity VΓ0') as (?&s'&?&?&?&?&e&?); subst; cbn in *.
+    intros VΓ'; pose proof (invValiditySnoc VΓ') as (?&s''&?&?&?); subst.
+    destruct (sort_unique s s'), (sort_unique s s'').
     intros ???? wfΔ [tl hd] [tl' hd'].
     pose (tl'' := ih _ _ _ _ _ _ _ _ tl tl').
     exists tl''; etransitivity; [now eapply irrLR|].
     eapply irrLRCum; tea; symmetry; now eapply validTyExt.
 Qed.
 
-Lemma ureflValidTy {Γ Γ' l A B} (VΓ : [||-v Γ ≅ Γ']) (VΓ' : [||-v Γ' ≅ Γ']) :
-  [Γ ||-v<l> A ≅ B | VΓ] -> [Γ' ||-v<l> B ≅ B | VΓ'].
+Lemma ureflValidTy {Γ Γ' l s A B} (VΓ : [||-v Γ ≅ Γ']) (VΓ' : [||-v Γ' ≅ Γ']) :
+  [Γ ||-v<l> A ≅ B @ s | VΓ] -> [Γ' ||-v<l> B ≅ B @ s | VΓ'].
 Proof.
   constructor; intros; etransitivity.
   2: eapply validTyExt; tea; now eapply convSubst'.
@@ -146,12 +149,12 @@ Qed.
 Lemma ureflValid {Γ Γ'} (VΓ : [||-v Γ ≅ Γ']) : [||-v Γ' ≅ Γ'].
 Proof.
   indValid VΓ; [apply validEmpty|].
-  intros ????? ? VA ih; eapply (validSnoc ih).
+  intros ?????? ? VA ih; eapply (validSnoc ih).
   now eapply ureflValidTy.
 Qed.
 
-Lemma irrLvlValidTy {Γ Γ' l l' A B C} (VΓ : [||-v Γ ≅ Γ']) :
-  [Γ ||-v<l> A ≅ B | VΓ ] -> [Γ ||-v<l'> B ≅ C | VΓ] -> [Γ ||-v<l> B ≅ C | VΓ].
+Lemma irrLvlValidTy {Γ Γ' l s l' A B C} (VΓ : [||-v Γ ≅ Γ']) :
+  [Γ ||-v<l> A ≅ B @ s | VΓ ] -> [Γ ||-v<l'> B ≅ C @ s | VΓ] -> [Γ ||-v<l> B ≅ C @ s | VΓ].
 Proof.
   constructor; intros.
   eapply transLR; [eapply urefl|];  eapply validTyExt; tea.
@@ -160,9 +163,9 @@ Proof.
   now eapply ureflValid.
 Qed.
 
-Lemma transValidTy {Γ Γ' Γ'' l l' A B C}
+Lemma transValidTy {Γ Γ' Γ'' l s l' A B C}
   (VΓ : [||-v Γ ≅ Γ']) (VΓ' : [||-v Γ' ≅ Γ'']) (VΓ'' : [||-v Γ ≅ Γ'']) :
-  [Γ ||-v<l> A ≅ B | VΓ ] -> [Γ' ||-v<l'> B ≅ C | VΓ'] -> [Γ ||-v<l> A ≅ C | VΓ''].
+  [Γ ||-v<l> A ≅ B @ s | VΓ ] -> [Γ' ||-v<l'> B ≅ C @ s | VΓ'] -> [Γ ||-v<l> A ≅ C @ s | VΓ''].
 Proof.
   constructor; intros; etransitivity; eapply validTyExt; tea.
   2: eapply irrLvlValidTy; [now eapply convValidTy|now eapply convValidTy'].
@@ -176,8 +179,9 @@ Lemma transValid {Γ Γ' Γ''} : [||-v Γ ≅ Γ'] -> [||-v Γ' ≅ Γ''] -> [||
 Proof.
   intros VΓ; revert Γ''; indValid VΓ.
   - easy.
-  - intros * VA ih ? VΓ0.
-    pose proof (invValidity VΓ0) as (?&?&?&VΓ'&?&e&?); subst; cbn in *; subst.
+  - intros ????? s ? VA ih ? VΓ0.
+    pose proof (invValidity VΓ0) as (?&s'&?&?&VΓ'&?&e&?); subst; cbn in *; subst.
+    destruct (sort_unique s s').
      eapply (validSnoc (ih _ VΓ')), transValidTy; tea.
 Qed.
 
@@ -196,7 +200,7 @@ Proof.
     now eapply urefl.
 Qed.
 
-Instance perValidTy {Γ Γ' l} (VΓ : [||-v Γ ≅ Γ']) : PER (typeValidity _ _ VΓ l).
+Instance perValidTy {Γ Γ' l s} (VΓ : [||-v Γ ≅ Γ']) : PER (typeValidity _ _ VΓ l s).
 Proof.
   constructor; red; intros.
   - unshelve now eapply symValidTy, convValidTy, convValidTy'.
@@ -205,7 +209,7 @@ Proof.
     now eapply urefl.
 Qed.
 
-Instance iperValidTy l : IPER (VAdequate VR) (fun _ => term) (fun _ _ VΓ => typeValidity _ _ VΓ l).
+Instance iperValidTy l s : IPER (VAdequate VR) (fun _ => term) (fun _ _ VΓ => typeValidity _ _ VΓ l s).
 Proof.
   constructor.
   - intros; now eapply symValidTy.
@@ -222,44 +226,44 @@ Proof.
   now etransitivity.
 Qed.
 
-Lemma irrValidTy  {Γ0 Γ0' Γ1 Γ1' l A B}
+Lemma irrValidTy  {Γ0 Γ0' Γ1 Γ1' l s A B}
   {VΓ0 : [||-v Γ0 ≅ Γ0']}
   {VΓ1 : [||-v Γ1 ≅ Γ1']}
-  : [||-v Γ0 ≅ Γ1] -> [Γ0 ||-v<l> A ≅ B | VΓ0] -> [Γ1 ||-v<l> A ≅ B | VΓ1].
+  : [||-v Γ0 ≅ Γ1] -> [Γ0 ||-v<l> A ≅ B @ s | VΓ0] -> [Γ1 ||-v<l> A ≅ B @ s | VΓ1].
 Proof.
   intros; unshelve now eapply convValidTy, convValidTy'.
   etransitivity; [|tea]; now symmetry.
 Qed.
 
-Lemma irrValidTyRfl {Γ Γ' l A B}
+Lemma irrValidTyRfl {Γ Γ' l s A B}
   {VΓ VΓ' : [||-v Γ ≅ Γ']}
-  : [Γ ||-v<l> A ≅ B | VΓ] -> [Γ ||-v<l> A ≅ B | VΓ'].
+  : [Γ ||-v<l> A ≅ B @ s | VΓ] -> [Γ ||-v<l> A ≅ B @ s | VΓ'].
 Proof.
   eapply irrValidTy; now eapply lrefl.
 Qed.
 
-Lemma symValidTy' {Γ Γ' l A B} {VΓ : [||-v Γ ≅ Γ']} :
-  [_ ||-v<l> A ≅ B | VΓ] -> [_ ||-v<l> B ≅ A | symValid VΓ].
+Lemma symValidTy' {Γ Γ' l s A B} {VΓ : [||-v Γ ≅ Γ']} :
+  [_ ||-v<l> A ≅ B @ s | VΓ] -> [_ ||-v<l> B ≅ A @ s | symValid VΓ].
 Proof. eapply symValidTy. Qed.
 
 
 
 (* Still useful ?*)
-Lemma irrelevanceLift {l A F G Γ} (VΓ : [||-v Γ])
-  (VFG : [Γ ||-v<l> F ≅ G | VΓ]) :
-  [Γ ,, F ||-v<l> A | validSnoc VΓ VFG] ->
-  [Γ ,, G ||-v<l> A | validSnoc VΓ (symmetry VFG)].
+Lemma irrelevanceLift {l s s' A F G Γ} (VΓ : [||-v Γ])
+  (VFG : [Γ ||-v<l> F ≅ G @ s' | VΓ]) :
+  [Γ ,, F ||-v<l> A @ s | validSnoc VΓ VFG] ->
+  [Γ ,, G ||-v<l> A @ s | validSnoc VΓ (symmetry VFG)].
 Proof.
   intros; eapply irrValidTy; tea; now eapply validSnoc.
 Qed.
 
-Lemma irrValidTm {Γ0 Γ0' Γ1 Γ1' l l0 l1 A0 A0' A1 A1' t u}
+Lemma irrValidTm {Γ0 Γ0' Γ1 Γ1' l l0 l1 s A0 A0' A1 A1' t u}
   {VΓ0 : [||-v Γ0 ≅ Γ0']}
   {VΓ1 : [||-v Γ1 ≅ Γ1']}
   (VΓ01 : [||-v Γ0 ≅ Γ1])
-  (VA0 : [_ ||-v<l0> A0 ≅ A0' | VΓ0])
-  (VA1 : [_ ||-v<l1> A1 ≅ A1' | VΓ1]) :
-  [_ ||-v<l> A0 ≅ A1 | VΓ01] ->
+  (VA0 : [_ ||-v<l0> A0 ≅ A0' @ s | VΓ0])
+  (VA1 : [_ ||-v<l1> A1 ≅ A1' @ s | VΓ1]) :
+  [_ ||-v<l> A0 ≅ A1 @ s | VΓ01] ->
   [_ ||-v<l0> t ≅ u : _ | _ | VA0] ->
   [_ ||-v<l1> t ≅ u :  _ | _ | VA1].
 Proof.
@@ -272,10 +276,10 @@ Proof.
   now eapply lrefl, convSubst.
 Qed.
 
-Lemma irrValidTmRfl {Γ Γ' l A A' B B' t u}
+Lemma irrValidTmRfl {Γ Γ' l s A A' B B' t u}
   {VΓ VΓ' : [||-v Γ ≅ Γ']}
-  {VA : [Γ ||-v<l> A ≅ B | VΓ]}
-  {VA' : [Γ ||-v<l> A' ≅ B' | VΓ']} :
+  {VA : [Γ ||-v<l> A ≅ B @ s | VΓ]}
+  {VA' : [Γ ||-v<l> A' ≅ B' @ s | VΓ']} :
   A = A' ->
   [_ ||-v<l> t ≅ u : _ | _ | VA] -> [_ ||-v<l> t ≅ u : _ | _ | VA'].
 Proof.
@@ -285,8 +289,8 @@ Proof.
 Qed.
 
 
-Instance perValidTm {Γ Γ' l A A'} (VΓ : [||-v Γ ≅ Γ']) (VA : [_ ||-v<l> A ≅ A' | VΓ]) :
-  PER (termEqValidity _ _ _ _ _ VΓ VA).
+Instance perValidTm {Γ Γ' l s A A'} (VΓ : [||-v Γ ≅ Γ']) (VA : [_ ||-v<l> A ≅ A' @ s | VΓ]) :
+  PER (termEqValidity _ _ _ _ _ _ VΓ VA).
 Proof.
   constructor; red; intros; constructor; intros.
   - eapply symLR, irrLRConv.
@@ -296,20 +300,20 @@ Proof.
     all: first [eassumption | now eapply lrefl].
 Qed.
 
-Lemma symValidTm {Γ Γ' l A A' t t'}
+Lemma symValidTm {Γ Γ' l s A A' t t'}
   {VΓ : [||-v Γ ≅ Γ']} (VΓ' : [||-v Γ' ≅ Γ])
-  {VA : [Γ ||-v<l> A ≅ A' | VΓ]} (VA' : [_ ||-v<l> A' ≅ A | VΓ']) :
+  {VA : [Γ ||-v<l> A ≅ A' @ s | VΓ]} (VA' : [_ ||-v<l> A' ≅ A @ s | VΓ']) :
   [_ ||-v<l> t ≅ t' : _ | _ | VA] -> [_ ||-v<l> t' ≅ t : _ | _ | VA'].
 Proof. intros; symmetry; now eapply irrValidTm. Qed.
 
-Lemma symValidTm' {Γ Γ' l A A' t t'}
-  {VΓ : [||-v Γ ≅ Γ']} {VA : [_ ||-v<l> A ≅ A' | VΓ]} :
+Lemma symValidTm' {Γ Γ' l s A A' t t'}
+  {VΓ : [||-v Γ ≅ Γ']} {VA : [_ ||-v<l> A ≅ A' @ s | VΓ]} :
   [_ ||-v<l> t ≅ t' : _ | _ | VA] -> [_ ||-v<l> t' ≅ t : _ | _ | symValidTy' VA ].
 Proof. now apply symValidTm. Qed.
 
-Lemma transValidTm {Γ Γ' Γ'' l A A' A'' t t' t''}
+Lemma transValidTm {Γ Γ' Γ'' l s A A' A'' t t' t''}
   {VΓ : [||-v Γ ≅ Γ']} (VΓ' : [||-v Γ' ≅ Γ'']) (VΓ'' : [||-v Γ ≅ Γ''])
-  {VA : [Γ ||-v<l> A ≅ A' | VΓ]} (VA' : [_ ||-v<l> A' ≅ A'' | VΓ']) (VA'' : [_ ||-v<l> A ≅ A'' | VΓ'']) :
+  {VA : [Γ ||-v<l> A ≅ A' @ s | VΓ]} (VA' : [_ ||-v<l> A' ≅ A'' @ s | VΓ']) (VA'' : [_ ||-v<l> A ≅ A'' @ s | VΓ'']) :
   [_ ||-v<l> t ≅ t' : _ | _ | VA] ->
   [_ ||-v<l> t' ≅ t'' : _ | _ | VA'] ->
   [_ ||-v<l> t ≅ t'' : _ | _ | VA''].
@@ -329,7 +333,7 @@ Lemma irrelevanceSubstEqExt {Γ Γ'} (VΓ : [||-v Γ ≅ Γ']) {σ1 σ1' σ2 σ2
 Proof.
   revert Δ wfΔ σ1 σ1' σ2 σ2' eq1 eq2; indValid VΓ.
   - constructor.
-  - intros ??????? ih ?????? eq1 eq2 [tl hd].
+  - intros ???????? ih ?????? eq1 eq2 [tl hd].
     unshelve eexists (ih _ _ _ _ _ _ _ _ tl).
     1,2: red; intros; eauto.
     rewrite <- (eq1 var_zero); rewrite <- (eq2 var_zero).

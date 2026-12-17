@@ -17,23 +17,23 @@ Section Transitivity.
 
   Notation "A <≈> B" := (prod@{v v} (A -> B) (B -> A)) (at level 90).
 
-  Record trans {Γ l1 l2 A B C}
-   {RAB : [LogRel@{i j k l} l1 | Γ ||- A ≅ B]}
-   {RBC : [LogRel@{i' j' k' l'} l2 | Γ ||- B ≅ C]}
+  Record trans {Γ l1 l2 s A B C}
+   {RAB : [LogRel@{i j k l} l1 | Γ ||- A ≅ B @ s]}
+   {RBC : [LogRel@{i' j' k' l'} l2 | Γ ||- B ≅ C @ s]}
   := {
-    transRed : [LogRel@{i j k l} l1 | Γ ||- A ≅ C] ;
+    transRed : [LogRel@{i j k l} l1 | Γ ||- A ≅ C @ s] ;
     transRedTm : forall t u v,
       [_ ||-<l1> t ≅ u : _ | RAB] ->
       [_ ||-<l2> u ≅ v : _ | RBC] ->
       [_ ||-<l1> t ≅ v : _ | transRed ]
   }.
 
-  Arguments trans {_ _ _ _ _ _}.
+  Arguments trans {_ _ _ _ _ _ _}.
 
   Section ConducheHelper.
-    Context {Γ l1 l2 A B C}
-      {RAB : [LogRel@{i j k l} l1 | Γ ||- A ≅ B]}
-      {RBC : [LogRel@{i' j' k' l'} l2 | Γ ||- B ≅ C]}
+    Context {Γ l1 l2 s A B C}
+      {RAB : [LogRel@{i j k l} l1 | Γ ||- A ≅ B @ s]}
+      {RBC : [LogRel@{i' j' k' l'} l2 | Γ ||- B ≅ C @ s]}
       (RAC : trans RAB RBC)
       {a b} (hab : [Γ ||-<l1> a ≅ b : _ | RAC.(transRed)]).
 
@@ -57,16 +57,16 @@ Section Transitivity.
 
 
 
-  Definition transPolyRed {Γ l1 l2 A1 B1 C1 A2 B2 C2}
-    (PAB : PolyRed@{i j k l} Γ l1 A1 B1 A2 B2)
-    (PBC : PolyRed@{i' j' k' l'} Γ l2 B1 C1 B2 C2)
-    (ihdom : forall Δ (ρ : Δ ≤ Γ) (h : [|- Δ]) l2 C (RBC : [Δ ||-< l2 > B1⟨ρ⟩ ≅ C]),
+  Definition transPolyRed {Γ l1 l2 A1 B1 C1 A2 B2 C2 sdom scod}
+    (PAB : PolyRed@{i j k l} Γ l1 A1 B1 A2 B2 sdom scod)
+    (PBC : PolyRed@{i' j' k' l'} Γ l2 B1 C1 B2 C2 sdom scod)
+    (ihdom : forall Δ (ρ : Δ ≤ Γ) (h : [|- Δ]) l2 C (RBC : [Δ ||-< l2 > B1⟨ρ⟩ ≅ C @ sdom]),
       trans (PolyRed.shpRed PAB ρ h) RBC)
     (ihcod : forall Δ a b (ρ : Δ ≤ Γ) (h : [|- Δ])
-      (ha : [PolyRed.shpRed PAB ρ h | Δ ||- a ≅ b: _]) l2 C
-      (RBC : [Δ ||-< l2 > B2[b .: ρ >> tRel] ≅ C]),
+      (ha : [PolyRed.shpRed PAB ρ h | Δ ||- a ≅ b: _ @ _]) l2 C
+      (RBC : [Δ ||-< l2 > B2[b .: ρ >> tRel] ≅ C @ scod]),
       trans (PolyRed.posRed PAB ρ h ha) RBC) :
-    PolyRed@{i j k l} Γ l1 A1 C1 A2 C2.
+    PolyRed@{i j k l} Γ l1 A1 C1 A2 C2 sdom scod.
   Proof.
     unshelve econstructor.
     - intros; unshelve eapply transRed, ihdom.
@@ -104,11 +104,11 @@ Section Transitivity.
 
   Section transΠ.
     Context (ΠAB : [Γ ||-Π<l1> A ≅ B]) (ΠBC : [Γ ||-Π<l2> B ≅ C])
-      (ihdom : forall Δ (ρ : Δ ≤ Γ) (h : [|- Δ]) l2 C (RBC : [Δ ||-< l2 > (ParamRedTy.domR ΠAB)⟨ρ⟩ ≅ C]),
+      (ihdom : forall Δ (ρ : Δ ≤ Γ) (h : [|- Δ]) l2 C (RBC : [Δ ||-< l2 > (ParamRedTy.domR ΠAB)⟨ρ⟩ ≅ C @ set]),
         trans (PolyRed.shpRed ΠAB ρ h) RBC)
       (ihcod : forall Δ a b (ρ : Δ ≤ Γ) (h : [|- Δ])
-        (ha : [PolyRed.shpRed ΠAB ρ h | Δ ||- a ≅ b: _]) l2 C
-        (RBC : [Δ ||-< l2 > (ParamRedTy.codR ΠAB) [b .: ρ >> tRel] ≅ C]),
+        (ha : [PolyRed.shpRed ΠAB ρ h | Δ ||- a ≅ b: _ @ _]) l2 C
+        (RBC : [Δ ||-< l2 > (ParamRedTy.codR ΠAB) [b .: ρ >> tRel] ≅ C @ set]),
         trans (PolyRed.posRed ΠAB ρ h ha) RBC)
       (eqdom : ParamRedTy.domL ΠBC = ParamRedTy.domR ΠAB)
       (eqcod : ParamRedTy.codL ΠBC = ParamRedTy.codR ΠAB).
@@ -178,11 +178,11 @@ Section Transitivity.
 
   Section transΣ.
     Context (ΣAB : [Γ ||-Σ<l1> A ≅ B]) (ΣBC : [Γ ||-Σ<l2> B ≅ C])
-      (ihdom : forall Δ (ρ : Δ ≤ Γ) (h : [|- Δ]) l2 C (RBC : [Δ ||-< l2 > (ParamRedTy.domR ΣAB)⟨ρ⟩ ≅ C]),
+      (ihdom : forall Δ (ρ : Δ ≤ Γ) (h : [|- Δ]) l2 C (RBC : [Δ ||-< l2 > (ParamRedTy.domR ΣAB)⟨ρ⟩ ≅ C @ set]),
         trans (PolyRed.shpRed ΣAB ρ h) RBC)
       (ihcod : forall Δ a b (ρ : Δ ≤ Γ) (h : [|- Δ])
-        (ha : [PolyRed.shpRed ΣAB ρ h | Δ ||- a ≅ b: _]) l2 C
-        (RBC : [Δ ||-< l2 > (ParamRedTy.codR ΣAB) [b .: ρ >> tRel] ≅ C]),
+        (ha : [PolyRed.shpRed ΣAB ρ h | Δ ||- a ≅ b: _ @ _]) l2 C
+        (RBC : [Δ ||-< l2 > (ParamRedTy.codR ΣAB) [b .: ρ >> tRel] ≅ C @ set]),
         trans (PolyRed.posRed ΣAB ρ h ha) RBC)
       (eqdom : ParamRedTy.domL ΣBC = ParamRedTy.domR ΣAB)
       (eqcod : ParamRedTy.codL ΣBC = ParamRedTy.codR ΣAB).
@@ -225,7 +225,7 @@ Section Transitivity.
       2: unshelve eapply (symLR _).(symRedTm), irrLR, rfst.
       1-2: gtyping.
       { intros; cbn.
-        assert (rBC : [Δ ||-< l2 > (ParamRedTy.domR ΣAB)⟨ρ⟩ ≅ (ParamRedTy.domR ΣBC)⟨ρ⟩]).
+        assert (rBC : [Δ ||-< l2 > (ParamRedTy.domR ΣAB)⟨ρ⟩ ≅ (ParamRedTy.domR ΣBC)⟨ρ⟩ @ set]).
         { rewrite <- eqdom; now eapply (PolyRed.shpRed ΣBC). }
         edestruct (factor (ihdom _ ρ h _ _ rBC) (a := a0) (b := a0)) as [haL haR].
         { unshelve eapply irrLR, ha. }
@@ -266,7 +266,7 @@ Section Transitivity.
 
   Section transId.
   Context (IAB : [Γ ||-Id<l1> A ≅ B]) (IBC : [Γ ||-Id<l2> B ≅ C])
-    (ihty: forall l2 C (RBC : [Γ ||-< l2 > IdRedTy.tyR IAB ≅ C]), trans (IdRedTy.tyRed IAB) RBC)
+    (ihty: forall l2 C (RBC : [Γ ||-< l2 > IdRedTy.tyR IAB ≅ C @ set]), trans (IdRedTy.tyRed IAB) RBC)
     (* (ihkr: forall Δ (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) l2 C (RBC : [Δ ||-< l2 > (IdRedTy.tyR IAB)⟨ρ⟩ ≅ C]),
       trans (IdRedTy.tyKripke IAB ρ wfΔ) RBC) *)
     ( eqty: IdRedTy.tyL IBC = IdRedTy.tyR IAB )
@@ -330,7 +330,7 @@ Section Transitivity.
   End TransitivityLemmas.
 
   Arguments trans : clear implicits.
-  Arguments trans {_ _ _ _ _ _}.
+  Arguments trans {_ _ _ _ _ _ _}.
 
   Lemma transNatRedTmEq {Γ} :
     (forall t u, NatRedTmEq Γ t u -> forall v, NatRedTmEq Γ u v -> NatRedTmEq Γ t v) ×
@@ -357,7 +357,7 @@ Section Transitivity.
 
   Definition transLRU@{h i j k l h' i' j' k' l' v} {l1}
     (ih : forall l', l' << l1 ->
-      forall Γ l2 A B C (RAB : [Γ ||-<l'> A ≅ B]) (RBC : [Γ ||-<l2> B ≅ C]),
+      forall Γ l2 A B C s (RAB : [Γ ||-<l'> A ≅ B @ s]) (RBC : [Γ ||-<l2> B ≅ C @ s]),
         trans@{h i j k h' i' j' k' v} RAB RBC)
     {Γ l2 A B C}
     (h : [Γ ||-U<l1> A ≅ B]) (h' : [Γ ||-U<l2> B ≅ C]) :
@@ -378,9 +378,9 @@ Section Transitivity.
 
   Lemma transLR_rec@{h i j k l h' i' j' k' l' v} {l}
     (ih : forall l', l' << l ->
-      forall Γ l2 A B C (RAB : [Γ ||-<l'> A ≅ B]) (RBC : [Γ ||-<l2> B ≅ C]),
+      forall Γ l2 A B C s (RAB : [Γ ||-<l'> A ≅ B @ s]) (RBC : [Γ ||-<l2> B ≅ C @ s]),
         trans@{h i j k h' i' j' k' v} RAB RBC)
-    Γ l2 A B C (RAB : [Γ ||-<l> A ≅ B]) (RBC : [Γ ||-<l2> B ≅ C]) :
+    Γ l2 A B C s (RAB : [Γ ||-<l> A ≅ B @ s]) (RBC : [Γ ||-<l2> B ≅ C @ s]) :
     trans@{i j k l i' j' k' l' v} RAB RBC.
   Proof.
     pose (i := invLREqL_whred' RAB RBC).
@@ -402,14 +402,14 @@ Section Transitivity.
       eapply transLRId; eauto.
   Qed.
 
-  Theorem transLR0@{i j k l i' j' k' l' v}  {Γ l2 A B C} (RAB : [Γ ||-<zero> A ≅ B]) (RBC : [Γ ||-<l2> B ≅ C]) :
+  Theorem transLR0@{i j k l i' j' k' l' v}  {Γ l2 s A B C} (RAB : [Γ ||-<zero> A ≅ B @ s]) (RBC : [Γ ||-<l2> B ≅ C @ s]) :
     trans@{i j k l i' j' k' l' v} RAB RBC.
   Proof.
     eapply transLR_rec; intros ? h; inversion h.
   Qed.
 
-  Theorem transLR@{h i j k l h' i' j' k' l' v} {Γ l1 l2 A B C}
-    (RAB : [Γ ||-<l1> A ≅ B]) (RBC : [Γ ||-<l2> B ≅ C]) :
+  Theorem transLR@{h i j k l h' i' j' k' l' v} {Γ l1 l2 s A B C}
+    (RAB : [Γ ||-<l1> A ≅ B @ s]) (RBC : [Γ ||-<l2> B ≅ C @ s]) :
     trans@{i j k l i' j' k' l' v} RAB RBC.
   Proof.
     destruct l1; [eapply transLR0| apply transLR_rec].
@@ -418,7 +418,7 @@ Section Transitivity.
 
 End Transitivity.
 
-Instance perLRTy `{GenericTypingProperties} {Γ l} : PER (LRAdequate Γ (LogRel l)).
+Instance perLRTy `{GenericTypingProperties} {Γ l s} : PER (LRAdequate Γ (LogRel l) s).
 Proof.
   constructor.
   - intros A B RAB; exact (symLR RAB).(symRed).
@@ -428,53 +428,53 @@ Defined.
 Section Consequences.
 Context `{GenericTypingProperties}.
 
-Lemma lreflRedTm  {Γ l A B} {RAB : [Γ ||-<l> A ≅ B]} {t u} : [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l> t ≅ t : _ | RAB].
+Lemma lreflRedTm  {Γ l s A B} {RAB : [Γ ||-<l> A ≅ B @ s]} {t u} : [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l> t ≅ t : _ | RAB].
 Proof. intros Rtu; eapply irrLR, (transLR RAB _).(transRedTm); tea; now eapply (symLR _).(symRedTm). Qed.
 
-Lemma ureflRedTm  {Γ l A B} {RAB : [Γ ||-<l> A ≅ B]} {t u} : [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l> u ≅ u : _ | RAB].
+Lemma ureflRedTm  {Γ l s A B} {RAB : [Γ ||-<l> A ≅ B @ s]} {t u} : [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l> u ≅ u : _ | RAB].
 Proof. intros Rtu%((symLR _).(symRedTm)); eapply (symLR _).(symRedTm); now eapply lreflRedTm. Qed.
 
-Lemma symRedTm' {Γ l A B} {RAB : [Γ ||-<l> A ≅ B]} {t u} : [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l> u ≅ t : _ | RAB].
+Lemma symRedTm' {Γ l s A B} {RAB : [Γ ||-<l> A ≅ B @ s]} {t u} : [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l> u ≅ t : _ | RAB].
 Proof.
   intros Rtu. eapply irrLR, (transLR RAB _).(transRedTm).
   2: now eapply (symLR _).(symRedTm).
   now eapply ureflRedTm.
 Qed.
 
-Lemma irrLRConv {Γ l A A' B B'} (RAB : [Γ ||-<l> A ≅ B]) (RA : [Γ ||-<l> A ≅ A']) (RB : [Γ ||-<l> B ≅ B']) {t u} :
+Lemma irrLRConv {Γ l s A A' B B'} (RAB : [Γ ||-<l> A ≅ B @ s]) (RA : [Γ ||-<l> A ≅ A' @ s]) (RB : [Γ ||-<l> B ≅ B' @ s]) {t u} :
   [Γ ||-<l> t ≅ u : _ | RA ] -> [Γ ||-<l> t ≅ u : _ | RB ].
 Proof.
   intros Rtu%(irrLR _ RAB)%((symLR _).(symRedTm))%symRedTm'; now eapply irrLR.
 Qed.
 
-Lemma irrLRCum@{i j k l i' j' k' l' i0 j0 k0 l0} {Γ l0 l l' A A' B B'}
-  (RAB : [LogRel@{i0 j0 k0 l0} l0 | Γ ||- A ≅ B])
-  (RA : [LogRel@{i j k l} l | Γ ||- A ≅ A'])
-  (RB : [LogRel@{i' j' k' l'} l' | Γ ||- B ≅ B']) {t u} :
+Lemma irrLRCum@{i j k l i' j' k' l' i0 j0 k0 l0} {Γ l0 l s l' A A' B B'}
+  (RAB : [LogRel@{i0 j0 k0 l0} l0 | Γ ||- A ≅ B @ s])
+  (RA : [LogRel@{i j k l} l | Γ ||- A ≅ A' @ s])
+  (RB : [LogRel@{i' j' k' l'} l' | Γ ||- B ≅ B' @ s]) {t u} :
   [Γ ||-<l> t ≅ u : _ | RA ] -> [Γ ||-<l'> t ≅ u : _ | RB ].
 Proof.
   intros Rtu%(irrLR _ RAB)%((symLR _).(symRedTm))%symRedTm'; now eapply irrLR.
 Qed.
 
 
-Lemma irrLRSym {Γ l A B} (RAB : [Γ ||-<l> A ≅ B]) (RBA : [Γ ||-<l> B ≅ A]) {t u} :
+Lemma irrLRSym {Γ l s A B} (RAB : [Γ ||-<l> A ≅ B @ s]) (RBA : [Γ ||-<l> B ≅ A @ s]) {t u} :
   [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l> t ≅ u : _ | RBA].
 Proof. intros; now eapply irrLRConv. Qed.
 
-Lemma irrLREq {Γ l A A' B B'} (RAB : [Γ ||-<l> A ≅ B]) (RAB' : [Γ ||-<l> A' ≅ B']) (eqA : A = A') {t u}
+Lemma irrLREq {Γ l s A A' B B'} (RAB : [Γ ||-<l> A ≅ B @ s]) (RAB' : [Γ ||-<l> A' ≅ B' @ s]) (eqA : A = A') {t u}
   : [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l> t ≅ u : _ | RAB'].
 Proof. eapply irrLRConv; subst; now eapply lrefl. Qed.
 
-Lemma irrLREqCum@{i j k l i' j' k' l'} {Γ l l' A A' B B'}
-  (RAB : [LogRel@{i j k l} l | Γ ||- A ≅ B])
-  (RAB' : [LogRel@{i' j' k' l'} l' | Γ ||- A' ≅ B'])
+Lemma irrLREqCum@{i j k l i' j' k' l'} {Γ l s l' A A' B B'}
+  (RAB : [LogRel@{i j k l} l | Γ ||- A ≅ B @ s])
+  (RAB' : [LogRel@{i' j' k' l'} l' | Γ ||- A' ≅ B' @ s])
    (eqA : A = A') {t u}
   : [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l'> t ≅ u : _ | RAB'].
 Proof. eapply irrLRCum; subst; now eapply lrefl. Qed.
 
 End Consequences.
 
-Instance perLRTm `{GenericTypingProperties} {Γ l A B} (RAB : [Γ ||-<l> A ≅ B]) :
+Instance perLRTm `{GenericTypingProperties} {Γ l s A B} (RAB : [Γ ||-<l> A ≅ B @ s]) :
   PER (RAB.(LRPack.eqTm)).
 Proof.
   constructor.
@@ -484,33 +484,33 @@ Proof.
     Unshelve. 2: now symmetry.
 Qed.
 
-Instance iperLRTm `{GenericTypingProperties} {Γ l} :
-  IPER (LRAdequate Γ (LogRel l)) (fun _ => term) (fun _ _ RA => RA.(LRPack.eqTm)).
+Instance iperLRTm `{GenericTypingProperties} {Γ l s} :
+  IPER (LRAdequate Γ (LogRel l) s) (fun _ => term) (fun _ _ RA => RA.(LRPack.eqTm)).
 Proof.
   constructor.
   - intros; now eapply symLR.
   - intros; now eapply transLR.
 Qed.
 
-Lemma kripkeLRlrefl `{GenericTypingProperties} {Γ l A A' B B'}
-  {hA : forall Δ (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]), [Δ ||-<l> A⟨ρ⟩ ≅ A'⟨ρ⟩]}
+Lemma kripkeLRlrefl `{GenericTypingProperties} {Γ l s s' A A' B B'}
+  {hA : forall Δ (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]), [Δ ||-<l> A⟨ρ⟩ ≅ A'⟨ρ⟩ @ s]}
   (hB : forall Δ a b (ρ : Δ ≤ Γ) (wfΔ : [|-Δ])
-    (hab : [hA Δ ρ wfΔ | Δ ||- a ≅ b : _]),
-    [Δ ||-<l> B[a .: ρ >> tRel] ≅ B'[b .: ρ >> tRel]])
-  [Δ a b] (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]) (hab : [hA Δ ρ wfΔ | Δ ||- a ≅ b : _]) :
-  [Δ ||-<l> B[a .: ρ >> tRel] ≅ B[b .: ρ >> tRel]].
+    (hab : [hA Δ ρ wfΔ | Δ ||- a ≅ b : _ @ _]),
+    [Δ ||-<l> B[a .: ρ >> tRel] ≅ B'[b .: ρ >> tRel] @ s'])
+  [Δ a b] (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]) (hab : [hA Δ ρ wfΔ | Δ ||- a ≅ b : _ @ _]) :
+  [Δ ||-<l> B[a .: ρ >> tRel] ≅ B[b .: ρ >> tRel] @ s'].
 Proof.
   etransitivity; [eauto|].
   symmetry; now eapply hB, urefl.
 Qed.
 
-Lemma kripkeLRurefl `{GenericTypingProperties} {Γ l A A' B B'}
-  {hA : forall Δ (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]), [Δ ||-<l> A⟨ρ⟩ ≅ A'⟨ρ⟩]}
+Lemma kripkeLRurefl `{GenericTypingProperties} {Γ l s s' A A' B B'}
+  {hA : forall Δ (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]), [Δ ||-<l> A⟨ρ⟩ ≅ A'⟨ρ⟩ @ s]}
   (hB : forall Δ a b (ρ : Δ ≤ Γ) (wfΔ : [|-Δ])
-    (hab : [hA Δ ρ wfΔ | Δ ||- a ≅ b : _]),
-    [Δ ||-<l> B[a .: ρ >> tRel] ≅ B'[b .: ρ >> tRel]])
-  [Δ a b] (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]) (hab : [hA Δ ρ wfΔ | Δ ||- a ≅ b : _]) :
-  [Δ ||-<l> B'[a .: ρ >> tRel] ≅ B'[b .: ρ >> tRel]].
+    (hab : [hA Δ ρ wfΔ | Δ ||- a ≅ b : _ @ _]),
+    [Δ ||-<l> B[a .: ρ >> tRel] ≅ B'[b .: ρ >> tRel] @ s'])
+  [Δ a b] (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]) (hab : [hA Δ ρ wfΔ | Δ ||- a ≅ b : _ @ _]) :
+  [Δ ||-<l> B'[a .: ρ >> tRel] ≅ B'[b .: ρ >> tRel] @ s'].
 Proof.
   eapply kripkeLRlrefl; tea; intros; symmetry; eapply hB; now symmetry.
 Qed.

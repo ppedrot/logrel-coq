@@ -21,10 +21,10 @@ Section Irrelevance.
   Section Defs.
   Universe i j k l i' j' k' l'.
 
-  Definition cumImpl l := forall Γ A B, [LogRel@{i j k l} l | Γ ||- A ≅ B] -> [LogRel@{i' j' k' l'} l | Γ ||- A ≅ B].
-  Definition cum l := forall Γ A B, [LogRel@{i j k l} l | Γ ||- A ≅ B] <≈> [LogRel@{i' j' k' l'} l | Γ ||- A ≅ B].
+  Definition cumImpl l := forall Γ A B s, [LogRel@{i j k l} l | Γ ||- A ≅ B @ s] -> [LogRel@{i' j' k' l'} l | Γ ||- A ≅ B @ s].
+  Definition cum l := forall Γ A B s, [LogRel@{i j k l} l | Γ ||- A ≅ B @ s] <≈> [LogRel@{i' j' k' l'} l | Γ ||- A ≅ B @ s].
 
-  Definition irr {Γ l1 l2 A B1 B2} (RA1 : [Γ ||-<l1> A ≅ B1]) (RA2 : [Γ ||-<l2> A ≅ B2]) :=
+  Definition irr {Γ l1 l2 s A B1 B2} (RA1 : [Γ ||-<l1> A ≅ B1 @ s]) (RA2 : [Γ ||-<l2> A ≅ B2 @ s]) :=
     forall t u, [LogRel@{i j k l} l1 | Γ ||- t ≅ u : _ | RA1] <≈> [LogRel@{i' j' k' l'} l2 | Γ ||- t ≅ u : _ | RA2].
 
   End Defs.
@@ -47,7 +47,7 @@ Section Irrelevance.
 
   Universe i j k l i' j' k' l'.
 
-  Let irr {Γ l1 l2 A B1 B2} (RA1 : [Γ ||-<l1> A ≅ B1]) (RA2 : [Γ ||-<l2> A ≅ B2]) :=
+  Let irr {Γ l1 l2 s A B1 B2} (RA1 : [Γ ||-<l1> A ≅ B1 @ s]) (RA2 : [Γ ||-<l2> A ≅ B2 @ s]) :=
     Eval unfold irr in irr@{i j k l i' j' k' l'} RA1 RA2.
 
   Lemma irrU@{h h'} {l1 l2}
@@ -55,15 +55,15 @@ Section Irrelevance.
     {Γ A B1 B2} (h : [Γ ||-U<l1> A ≅ B1]) (h' : [Γ ||-U<l2> A ≅ B2]) : irr (LRU_ h) (LRU_ h').
   Proof.
     intros ??; split; eapply irrImplU;
-    intros ? lt1 lt2 ???; [apply (fst (ih _ lt1 lt2 _ _ _) ) | apply (snd (ih _ lt2 lt1 _ _ _) )].
+    intros ? lt1 lt2 ????; [apply (fst (ih _ lt1 lt2 _ _ _ _) ) | apply (snd (ih _ lt2 lt1 _ _ _ _) )].
   Qed.
 
   Section IrrΠ.
   Context {l1 l2 Γ A B1 B2} (ΠA: [Γ ||-Π< l1 > A ≅ B1]) (ΠA': [Γ ||-Π< l2 > A ≅ B2])
-    (ihdom: forall Δ (ρ : Δ ≤ Γ) (h : [|- Δ]) B2 (R2 : [Δ ||-< l2 > (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ B2]),
+    (ihdom: forall Δ (ρ : Δ ≤ Γ) (h : [|- Δ]) B2 (R2 : [Δ ||-< l2 > (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ B2 @ set]),
       irr (PolyRed.shpRed ΠA ρ h) R2)
-    (ihcod: forall Δ a b (ρ : Δ ≤ Γ) (h : [|- Δ]) (ha : [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : _ ]) B2
-      (R2 : [Δ ||-< l2 > (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ B2]), irr (PolyRed.posRed ΠA ρ h ha) R2)
+    (ihcod: forall Δ a b (ρ : Δ ≤ Γ) (h : [|- Δ]) (ha : [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : _ @ _ ]) B2
+      (R2 : [Δ ||-< l2 > (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ B2 @ set]), irr (PolyRed.posRed ΠA ρ h ha) R2)
     (eqdom: ParamRedTy.domL ΠA' = ParamRedTy.domL ΠA)
     (eqcod: ParamRedTy.codL ΠA' = ParamRedTy.codL ΠA).
 
@@ -98,9 +98,9 @@ Section Irrelevance.
 
   Section IrrΣ.
   Context {l1 l2 Γ A B1 B2} (ΣA: [Γ ||-Σ< l1 > A ≅ B1]) (ΣA': [Γ ||-Σ< l2 > A ≅ B2])
-    (ihdom: forall Δ (ρ : Δ ≤ Γ) (h : [|- Δ]) B2 (R2 : [Δ ||-< l2 > (ParamRedTy.domL ΣA)⟨ρ⟩ ≅ B2]), irr (PolyRed.shpRed ΣA ρ h) R2)
-    (ihcod: forall Δ a b (ρ : Δ ≤ Γ) (h : [|- Δ]) (ha : [PolyRed.shpRed ΣA ρ h | Δ ||- a ≅ b : _]) B2
-      (R2 : [Δ ||-< l2 > (ParamRedTy.codL ΣA)[a .: ρ >> tRel] ≅ B2]), irr (PolyRed.posRed ΣA ρ h ha) R2)
+    (ihdom: forall Δ (ρ : Δ ≤ Γ) (h : [|- Δ]) B2 (R2 : [Δ ||-< l2 > (ParamRedTy.domL ΣA)⟨ρ⟩ ≅ B2 @ set]), irr (PolyRed.shpRed ΣA ρ h) R2)
+    (ihcod: forall Δ a b (ρ : Δ ≤ Γ) (h : [|- Δ]) (ha : [PolyRed.shpRed ΣA ρ h | Δ ||- a ≅ b : _ @ _]) B2
+      (R2 : [Δ ||-< l2 > (ParamRedTy.codL ΣA)[a .: ρ >> tRel] ≅ B2 @ set]), irr (PolyRed.posRed ΣA ρ h ha) R2)
     (eqdom: ParamRedTy.domL ΣA' = ParamRedTy.domL ΣA)
     (eqcod: ParamRedTy.codL ΣA' = ParamRedTy.codL ΣA).
 
@@ -135,7 +135,7 @@ Section Irrelevance.
 
   Section IrrId.
   Context {l1 l2 Γ A B1 B2} (IA: [Γ ||-Id< l1 > A ≅ B1]) (IA': [Γ ||-Id< l2 > A ≅ B2])
-    (ih: forall B2 (R2 : [Γ ||-< l2 > IdRedTy.tyL IA ≅ B2]), irr (IdRedTy.tyRed IA) R2)
+    (ih: forall B2 (R2 : [Γ ||-< l2 > IdRedTy.tyL IA ≅ B2 @ set]), irr (IdRedTy.tyRed IA) R2)
     (eqty: IdRedTy.tyL IA' = IdRedTy.tyL IA)
     (eqlhs: IdRedTy.lhsL IA' = IdRedTy.lhsL IA)
     (eqrhs: IdRedTy.rhsL IA' = IdRedTy.rhsL IA).
@@ -159,9 +159,9 @@ Section Irrelevance.
 
 
   Lemma irrLR_rec@{h h'}
-    {l1 l2}
+    {l1 l2 s}
     (ih : forall l, l << l1 -> l << l2 -> cum@{h i j k h' i' j' k'} l)
-    {Γ A B1 B2} (R1 : [Γ ||-<l1> A ≅ B1]) (R2 : [Γ ||-<l2> A ≅ B2]) : irr R1 R2.
+    {Γ A B1 B2} (R1 : [Γ ||-<l1> A ≅ B1 @ s]) (R2 : [Γ ||-<l2> A ≅ B2 @ s]) : irr R1 R2.
   Proof.
     pose (i := invLREqL_whred R1 R2).
     revert B2 R2 i ih; indLR R1.
@@ -183,14 +183,14 @@ Section Irrelevance.
 #[local]
 Lemma cumPolyRed@{h h'} {lA}
   (ih : forall l, l << lA -> cum@{h i j k h' i' j' k'} l)
-  (Γ : context) (shp shp' pos pos' : term)
-  (PA : PolyRed@{i j k l} Γ lA shp shp' pos pos')
+  (Γ : context) (shp shp' pos pos' : term) (sdom scod : sort)
+  (PA : PolyRed@{i j k l} Γ lA shp shp' pos pos' sdom scod)
   (IHshp : forall (Δ : context) (ρ : Δ ≤ Γ), [ |-[ ta ] Δ] ->
-    [LogRel@{i' j' k' l'} lA | Δ ||- shp⟨ρ⟩ ≅ shp'⟨ρ⟩])
+    [LogRel@{i' j' k' l'} lA | Δ ||- shp⟨ρ⟩ ≅ shp'⟨ρ⟩ @ sdom])
   (IHpos : forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ]),
-          [PolyRed.shpRed PA ρ h | _ ||- a ≅ b : _] ->
-          [LogRel@{i' j' k' l'} lA | Δ ||- pos[a .: ρ >> tRel] ≅ pos'[b .: ρ >> tRel]]) :
-  PolyRed@{i' j' k' l'} Γ lA shp shp' pos pos'.
+          [PolyRed.shpRed PA ρ h | _ ||- a ≅ b : _ @ _] ->
+          [LogRel@{i' j' k' l'} lA | Δ ||- pos[a .: ρ >> tRel] ≅ pos'[b .: ρ >> tRel] @ scod]) :
+  PolyRed@{i' j' k' l'} Γ lA shp shp' pos pos' sdom scod.
 Proof.
   unshelve econstructor.
   + intros ; now eapply IHshp.
@@ -200,8 +200,8 @@ Qed.
 
 Lemma cumLR_rec@{h h'} {lA}
   (ih : forall l, l << lA -> cum@{h i j k h' i' j' k'} l)
-  {Γ A B} (lr : [ LogRel@{i j k l} lA | Γ ||- A ≅ B ]) :
-  [ LogRel@{i' j' k' l'} lA | Γ ||- A ≅ B ].
+  {Γ A B s} (lr : [ LogRel@{i j k l} lA | Γ ||- A ≅ B @ s ]) :
+  [ LogRel@{i' j' k' l'} lA | Γ ||- A ≅ B @ s ].
 Proof.
   revert ih; indLR lr.
   - intros [] ? ; eapply LRU_; now econstructor.
@@ -239,16 +239,16 @@ Qed.
 
 
 
-Theorem irrLR@{i j k l i' j' k' l' v} `{GenericTypingProperties} {l1 l2}
-  {Γ A B1 B2} (R1 : [Γ ||-<l1> A ≅ B1]) (R2 : [Γ ||-<l2> A ≅ B2]) :
+Theorem irrLR@{i j k l i' j' k' l' v} `{GenericTypingProperties} {l1 l2 s}
+  {Γ A B1 B2} (R1 : [Γ ||-<l1> A ≅ B1 @ s]) (R2 : [Γ ||-<l2> A ≅ B2 @ s]) :
     irr@{v i j k l i' j' k' l'} R1 R2.
 Proof.
   split; eapply irrLR_rec; intros l [] ?; exact cumLR0.
 Qed.
 
 Theorem cumLR@{i j k l i' j' k' l'} `{GenericTypingProperties} {lA}
-  {Γ A B} (lr : [ LogRel@{i j k l} lA | Γ ||- A ≅ B ]) :
-  [ LogRel@{i' j' k' l'} lA | Γ ||- A ≅ B ].
+  {Γ A B s} (lr : [ LogRel@{i j k l} lA | Γ ||- A ≅ B @ s ]) :
+  [ LogRel@{i' j' k' l'} lA | Γ ||- A ≅ B @ s ].
 Proof.
   eapply cumLR_rec; tea; intros ? []; exact cumLR0.
 Qed.

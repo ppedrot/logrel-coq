@@ -56,16 +56,16 @@ inversion Hbs; subst; exists t₀; split.
 Qed.
 
 Lemma QuoteRed_inj : forall l Γ A A' t t'
-  (rNat : [Γ ||-<l> tNat])
-  (rA : [Γ ||-<l> A ≅ A'])
-  (rt : [rA | Γ ||- t ≅ t : A])
-  (rt' : [rA | Γ ||- t' ≅ t' : A]),
-  [rNat | Γ ||- tQuote A t ≅ tQuote A' t' : tNat] ->
-  [rA | Γ ||- t ≅ t' : A].
+  (rNat : [Γ ||-<l> tNat @ set])
+  (rA : [Γ ||-<l> A ≅ A' @ set])
+  (rt : [rA | Γ ||- t ≅ t : A @ _])
+  (rt' : [rA | Γ ||- t' ≅ t' : A @ _]),
+  [rNat | Γ ||- tQuote A t ≅ tQuote A' t' : tNat @ _] ->
+  [rA | Γ ||- t ≅ t' : A @ _].
 Proof.
 intros * rt rt' rq.
 assert (rΓ : [|- Γ]) by now escape; gtyping.
-assert (rq' : [natRed (l := l) rΓ | Γ ||- tQuote A t ≅ tQuote A' t' : tNat]).
+assert (rq' : [natRed (l := l) rΓ | Γ ||- tQuote A t ≅ tQuote A' t' : tNat @ _]).
 { unshelve eapply irrLREq, rq; trivial. }
 clear rNat rq; rename rq' into rq; cbn in *.
 inversion rq; subst.
@@ -77,7 +77,7 @@ destruct Hrt as (t₀&?&[|(?&?&?)]); destruct Hrt' as (t'₀&?&[|(?&?&?)]); subs
 + eelim not_whne_qNat; now eapply NeNf_whne, symNeNf.
 + eelim not_whne_qNat; now eapply NeNf_whne, symNeNf.
 + destruct (hasNf_redty rA) as [A₀].
-  assert (rA' : [Γ ||-<l> A' ≅ A]) by now symmetry.
+  assert (rA' : [Γ ||-<l> A' ≅ A @ set]) by now symmetry.
   destruct (hasNf_redty rA') as [A'₀]; clear rA'.
   destruct (snty_nf _ _ _ _ eq) as (v₀&w₀&?&?&?&?&Heq).
   assert (isNf (tQuote A t₀) (tQuote A₀ t₀)).
@@ -91,19 +91,19 @@ destruct Hrt as (t₀&?&[|(?&?&?)]); destruct Hrt' as (t'₀&?&[|(?&?&?)]); subs
   eapply red_eqnf_complete; tea.
 Qed.
 
-Lemma InjectRed : forall l Γ A A' t t' u u' e e' (rNat : [Γ ||-<l> tNat])
-  (rA : [Γ ||-<l> A ≅ A'])
-  (rId : [Γ ||-<l> tId A t u ≅ tId A' t' u'])
-  (rIdN : [Γ ||-<l> tId tNat (tQuote A t) (tQuote A u) ≅ tId tNat (tQuote A' t') (tQuote A' u')]),
-  [rA | Γ ||- t ≅ t' : A ≅ A'] ->
-  [rA | Γ ||- u ≅ u' : A ≅ A'] ->
-  [rIdN | Γ ||- e ≅ e' : tId tNat (tQuote A t) (tQuote A u) ≅ tId tNat (tQuote A' t') (tQuote A' u')] ->
+Lemma InjectRed : forall l Γ A A' t t' u u' e e' (rNat : [Γ ||-<l> tNat @ set])
+  (rA : [Γ ||-<l> A ≅ A' @ set])
+  (rId : [Γ ||-<l> tId A t u ≅ tId A' t' u' @ set])
+  (rIdN : [Γ ||-<l> tId tNat (tQuote A t) (tQuote A u) ≅ tId tNat (tQuote A' t') (tQuote A' u') @ set]),
+  [rA | Γ ||- t ≅ t' : A ≅ A' @ _] ->
+  [rA | Γ ||- u ≅ u' : A ≅ A' @ _] ->
+  [rIdN | Γ ||- e ≅ e' : tId tNat (tQuote A t) (tQuote A u) ≅ tId tNat (tQuote A' t') (tQuote A' u') @ _] ->
   [Γ ||-<l> tInject A t u e ≅ tInject A' t' u' e' : tId A t u | rId].
 Proof.
 intros * rNat rA rId rIdN rt ru re.
 pose (rIdN' := normRedId rIdN).
 pose (rId' := normRedId rId).
-assert (re' : [LRId' rIdN' | Γ ||- e ≅ e' : tId tNat (tQuote A t) (tQuote A u) ≅ tId tNat (tQuote A' t') (tQuote A' u')]).
+assert (re' : [LRId' rIdN' | Γ ||- e ≅ e' : tId tNat (tQuote A t) (tQuote A u) ≅ tId tNat (tQuote A' t') (tQuote A' u') @ _]).
 { unshelve eapply irrLREq, re; trivial. }
 clear re; rename re' into re; cbn in *.
 destruct re as [nfe nfe' ??? rnf]; cbn in *.
@@ -111,9 +111,9 @@ assert [Γ |- t' : A'] by (escape; gtyping).
 assert [Γ |- u' : A'] by (escape; gtyping).
 assert [Γ |- t ≅ t' : A] by now escape.
 assert [Γ |- u ≅ u' : A] by now escape.
-assert (rqt : [rNat | Γ ||- tQuote A t ≅ tQuote A' t' : tNat]).
+assert (rqt : [rNat | Γ ||- tQuote A t ≅ tQuote A' t' : tNat @ _]).
 { unshelve eapply QuoteRed, rt. }
-assert (rqu : [rNat | Γ ||- tQuote A u ≅ tQuote A' u' : tNat]).
+assert (rqu : [rNat | Γ ||- tQuote A u ≅ tQuote A' u' : tNat @ _]).
 { unshelve eapply QuoteRed, ru. }
 assert [Γ |- tInject A t u e ⤳* tInject A t u nfe : tId A t u].
 { eapply redtm_inject; escape; eauto using tmr_wf_red. }
@@ -121,14 +121,14 @@ assert [Γ |- tInject A' t' u' e' ⤳* tInject A' t' u' nfe' : tId A' t' u'].
 { eapply redtm_inject; escape; eauto using tmr_wf_red. gtyping. }
 eapply redSubstTmEq; tea.
 induction rnf as [X X' x x'|n n' []]; cbn in *.
-+ assert (rqtu : [rNat | Γ ||- tQuote A t ≅ tQuote A u : tNat]).
++ assert (rqtu : [rNat | Γ ||- tQuote A t ≅ tQuote A u : tNat @ _]).
   { eapply irrLREq; [reflexivity|]; transitivity x; [tea|]; now symmetry. }
-  assert (rAA : [Γ ||-<l> A ≅ A]) by now eapply lrefl.
-  assert (rtu : [rAA | Γ ||- t ≅ u : A ≅ A]).
+  assert (rAA : [Γ ||-<l> A ≅ A @ set]) by now eapply lrefl.
+  assert (rtu : [rAA | Γ ||- t ≅ u : A ≅ A @ _]).
   { unshelve eapply irrLREq, QuoteRed_inj, rqtu; eauto.
     - eapply lrefl, irrLREq; [reflexivity|tea].
     - eapply lrefl, irrLREq; [reflexivity|tea]. }
-  assert [rNat | Γ ||- tQuote A t ≅ tQuote A u : tNat].
+  assert [rNat | Γ ||- tQuote A t ≅ tQuote A u : tNat @ _].
   { transitivity x; [|symmetry]; eapply irrLREq; tea; reflexivity. }
   assert [Γ |- tInject A t u (tRefl X x) ⤳* tRefl A t : tId A t u].
   { apply redtm_inject_eval; escape; cbn in *; eauto; now symmetry. }
@@ -149,22 +149,22 @@ induction rnf as [X X' x x'|n n' []]; cbn in *.
   - apply convneu_inject; escape; tea.
 Qed.
 
-Lemma InjectEvalRed : forall l Γ A A' X t t' u u' x (rNat : [Γ ||-<l> tNat])
-  (rA : [Γ ||-<l> A ≅ A'])
-  (rX : [Γ ||-<l> X ≅ tNat])
-  (rId : [Γ ||-<l> tId A t u ≅ tId A' t' u']),
-  [rA | Γ ||- t ≅ t' : A ≅ A'] ->
-  [rA | Γ ||- u ≅ u' : A ≅ A'] ->
-  [rNat | Γ ||- x ≅ tQuote A t : tNat] ->
-  [rNat | Γ ||- x ≅ tQuote A u : tNat] ->
-  [rId | Γ ||- tInject A t u (tRefl X x) ≅ tRefl A' t' : tId A t u ≅ tId A' t' u'].
+Lemma InjectEvalRed : forall l Γ A A' X t t' u u' x (rNat : [Γ ||-<l> tNat @ set])
+  (rA : [Γ ||-<l> A ≅ A' @ set])
+  (rX : [Γ ||-<l> X ≅ tNat @ set])
+  (rId : [Γ ||-<l> tId A t u ≅ tId A' t' u' @ set]),
+  [rA | Γ ||- t ≅ t' : A ≅ A' @ _] ->
+  [rA | Γ ||- u ≅ u' : A ≅ A' @ _] ->
+  [rNat | Γ ||- x ≅ tQuote A t : tNat @ _] ->
+  [rNat | Γ ||- x ≅ tQuote A u : tNat @ _] ->
+  [rId | Γ ||- tInject A t u (tRefl X x) ≅ tRefl A' t' : tId A t u ≅ tId A' t' u' @ _].
 Proof.
 intros * rX rId rt ru rxl rxr.
 eapply (redSubstLeftTmEq (u := tRefl A t)).
-+ assert (rqtu : [rNat | Γ ||- tQuote A t ≅ tQuote A u : tNat]).
++ assert (rqtu : [rNat | Γ ||- tQuote A t ≅ tQuote A u : tNat @ _]).
   { transitivity x; [|tea]; now symmetry. }
-  assert (rAA : [Γ ||-<l> A ≅ A]) by now eapply lrefl.
-  assert (rtu : [rAA | Γ ||- t ≅ u : A]).
+  assert (rAA : [Γ ||-<l> A ≅ A @ set]) by now eapply lrefl.
+  assert (rtu : [rAA | Γ ||- t ≅ u : A @ _]).
   { eapply QuoteRed_inj; [..|tea].
     - unshelve (eapply irrLREq, lrefl; [reflexivity|tea]).
     - unshelve (eapply irrLREq, lrefl; [reflexivity|tea]). }
@@ -189,10 +189,10 @@ Section Cong.
 
 Context {Γ Γ' l} {A A' t t' u u' e e' : term}
   (vΓ : [||-v Γ ≅ Γ'])
-  (vNat : [Γ ||-v<l> tNat ≅ tNat | vΓ])
-  (vId : [Γ ||-v<l> tId tNat (tQuote A t) (tQuote A u) ≅ tId tNat (tQuote A' t') (tQuote A' u') | vΓ])
-  (vId0 : [Γ ||-v<l> tId A t u ≅ tId A t u | vΓ])
-  (vA : [Γ ||-v<l> A ≅ A' | vΓ])
+  (vNat : [Γ ||-v<l> tNat ≅ tNat @ set | vΓ])
+  (vId : [Γ ||-v<l> tId tNat (tQuote A t) (tQuote A u) ≅ tId tNat (tQuote A' t') (tQuote A' u') @ set | vΓ])
+  (vId0 : [Γ ||-v<l> tId A t u ≅ tId A t u @ set | vΓ])
+  (vA : [Γ ||-v<l> A ≅ A' @ set | vΓ])
   (vt : [Γ ||-v<l> t ≅ t' : A | vΓ | vA ])
   (vu : [Γ ||-v<l> u ≅ u' : A | vΓ | vA ])
   (ve : [Γ ||-v<l> e ≅ e' : tId tNat (tQuote A t) (tQuote A u) | vΓ | vId ]).
@@ -212,10 +212,10 @@ Section Eval.
 
 Context {Γ Γ' l} {A X t u x : term}
   (vΓ : [||-v Γ ≅ Γ'])
-  (vNat : [Γ ||-v<l> tNat ≅ tNat | vΓ])
-  (vId0 : [Γ ||-v<l> tId A t u ≅ tId A t u | vΓ])
-  (vA : [Γ ||-v<l> A ≅ A | vΓ])
-  (vX : [Γ ||-v<l> X ≅ tNat | vΓ])
+  (vNat : [Γ ||-v<l> tNat ≅ tNat @ set | vΓ])
+  (vId0 : [Γ ||-v<l> tId A t u ≅ tId A t u @ set | vΓ])
+  (vA : [Γ ||-v<l> A ≅ A @ set | vΓ])
+  (vX : [Γ ||-v<l> X ≅ tNat @ set | vΓ])
   (vt : [Γ ||-v<l> t : A | vΓ | vA ])
   (vu : [Γ ||-v<l> u : A | vΓ | vA ])
   (vxl : [Γ ||-v<l> x ≅ tQuote A t : tNat | vΓ | vNat])

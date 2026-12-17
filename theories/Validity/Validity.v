@@ -84,18 +84,18 @@ Record typeValidity@{u i j k l} `{ta : tag} `{!WfContext ta}
   `{!WfType ta} `{!Typing ta} `{!ConvType ta}
   `{!ConvTerm ta} `{!ConvNeuConv ta} `{!RedType ta} `{!RedTerm ta}
   {Γ Γ' : context} {VΓ : VPack@{u} Γ Γ'}
-  {l : TypeLevel} {A A' : term} :=
+  {l : TypeLevel} {s : sort} {A A' : term} :=
   {
     validTyExt : forall {Δ : context}(wfΔ : [|- Δ ])
       {σ σ' : nat -> term}
       (vσσ' : [ VΓ | Δ ||-v σ ≅ σ' : Γ | wfΔ ])
-      , [LogRel@{i j k l} l | Δ ||- A [ σ ] ≅ A' [ σ' ] ]
+      , [LogRel@{i j k l} l | Δ ||- A [ σ ] ≅ A' [ σ' ] @ s ]
   }.
 
 Arguments typeValidity : clear implicits.
 Arguments typeValidity {_ _ _ _ _ _ _ _ _}.
 
-Notation "[ P | Γ ||-v< l > A ≅ B ]" := (typeValidity Γ _ P l A B) (at level 0, P, Γ, l, A, B at level 50).
+Notation "[ P | Γ ||-v< l > A ≅ B @ s ]" := (typeValidity Γ _ P l s A B) (at level 0, P, Γ, l, A, B, s at level 50).
 
 Definition emptyEqSubst@{u} `{ta : tag} `{!WfContext ta} : forall (Δ : context) (wfΔ : [|- Δ]) (σ σ' : nat -> term), Type@{u} := fun _ _ _ _ => unit.
 Definition emptyVPack `{ta : tag} `{!WfContext ta} : VPack ε ε :=
@@ -106,8 +106,8 @@ Section snocValid.
   Context `{ta : tag} `{!WfContext ta}
   `{!WfType ta} `{!Typing ta} `{!ConvType ta}
   `{!ConvTerm ta} `{!ConvNeuConv ta} `{!RedType ta} `{!RedTerm ta}
-  {Γ Γ': context} {VΓ : VPack@{u} Γ Γ'} {A A' : term} {l : TypeLevel}
-  {vA : typeValidity@{u i j k l} Γ Γ' VΓ l A A' (* [ VΓ | Γ ||-v< l > A ] *)}.
+  {Γ Γ': context} {VΓ : VPack@{u} Γ Γ'} {A A' : term} {l : TypeLevel} {s : sort}
+  {vA : typeValidity@{u i j k l} Γ Γ' VΓ l s A A' (* [ VΓ | Γ ||-v< l > A @ s ] *)}.
 
 
   Record snocEqSubst {Δ : context} {wfΔ : [|- Δ]} {σ σ' : nat -> term} : Type :=
@@ -132,11 +132,11 @@ Inductive VR@{i j k l} `{ta : tag}
   `{ConvType ta} `{ConvTerm ta} `{ConvNeuConv ta}
   `{RedType ta} `{RedTerm ta} : VRel@{k l} :=
   | VREmpty : VR ε ε emptyEqSubst@{k}
-  | VRSnoc : forall {Γ Γ' A A' l}
+  | VRSnoc : forall {Γ Γ' A A' l s}
     (VΓ : VPack@{k} Γ Γ')
     (VΓad : VPackAdequate@{k l} VR VΓ)
-    (VA : typeValidity@{k i j k l} Γ Γ' VΓ l A A' (*[ VΓ | Γ ||-v< l > A ]*)),
-    VR (Γ ,, A) (Γ',,A') (snocEqSubst Γ Γ' VΓ A A' l VA).
+    (VA : typeValidity@{k i j k l} Γ Γ' VΓ l s A A' (*[ VΓ | Γ ||-v< l > A @ s ]*)),
+    VR (Γ ,, A) (Γ',,A') (snocEqSubst Γ Γ' VΓ A A' l s VA).
 
 
 Set Elimination Schemes.
@@ -145,8 +145,8 @@ Notation "[||-v Γ ]"                        := [ VR | ||-v Γ ] (at level 0, Γ
 Notation "[||-v Γ ≅ Γ' ]"                   := [ VR | ||-v Γ ≅ Γ' ] (at level 0, Γ, Γ' at level 50).
 Notation "[ Δ ||-v σ : Γ | VΓ | wfΔ ]"      := [ VR | Δ ||-v σ : Γ | VΓ | wfΔ ]  (at level 0, Δ, σ, Γ, VΓ, wfΔ at level 50).
 Notation "[ Δ ||-v σ ≅ σ' : Γ | VΓ | wfΔ ]" := [ VR | Δ ||-v σ ≅ σ' : Γ | VΓ | wfΔ ] (at level 0, Δ, σ, σ', Γ, VΓ, wfΔ at level 50).
-Notation "[ Γ ||-v< l > A | VΓ ]"           := [ VΓ | Γ ||-v< l > A ≅ A ] (at level 0, Γ, l , A, VΓ at level 50).
-Notation "[ Γ ||-v< l > A ≅ B | VΓ ]"       := [ VΓ | Γ ||-v< l > A ≅ B ] (at level 0, Γ, l , A, B, VΓ at level 50).
+Notation "[ Γ ||-v< l > A @ s | VΓ ]"           := [ VΓ | Γ ||-v< l > A ≅ A @ s ] (at level 0, Γ, l , A, s, VΓ at level 50).
+Notation "[ Γ ||-v< l > A ≅ B @ s | VΓ ]"       := [ VΓ | Γ ||-v< l > A ≅ B @ s ] (at level 0, Γ, l , A, B, s, VΓ at level 50).
 
 
 Section MoreDefs.
@@ -155,14 +155,14 @@ Section MoreDefs.
 
   Definition validEmpty@{i j k l} : [VR@{i j k l}| ||-v ε ] := Build_VAdequate emptyVPack VREmpty.
 
-  Definition validSnoc@{i j k l} {Γ Γ'} {A A' l}
-    (VΓ : [VR@{i j k l}| ||-v Γ ≅ Γ']) (VA : [Γ ||-v< l > A ≅ A' | VΓ])
+  Definition validSnoc@{i j k l} {Γ Γ'} {A A' l s}
+    (VΓ : [VR@{i j k l}| ||-v Γ ≅ Γ']) (VA : [Γ ||-v< l > A ≅ A' @ s | VΓ])
     : [||-v Γ ,, A ≅ Γ' ,, A'] :=
-    Build_VAdequate (snocVPack Γ Γ' VΓ A A' l VA) (VRSnoc VΓ VΓ VA).
+    Build_VAdequate (snocVPack Γ Γ' VΓ A A' l s VA) (VRSnoc VΓ VΓ VA).
 
-  Record termEqValidity@{i j k l} {Γ Γ' l} {A A' : term}
+  Record termEqValidity@{i j k l} {Γ Γ' l s} {A A' : term}
     {VΓ : [VR@{i j k l}| ||-v Γ ≅ Γ']}
-    {VA : typeValidity@{k i j k l} Γ Γ' VΓ l A A' (*[Γ ||-v<l> A |VΓ]*)} {t u} : Type :=
+    {VA : typeValidity@{k i j k l} Γ Γ' VΓ l s A A' (*[Γ ||-v<l> A @ s |VΓ]*)} {t u} : Type :=
     {
       validTmExt : forall {Δ}(wfΔ : [|- Δ]) {σ σ'}
          (Vσσ' : [Δ ||-v σ ≅ σ' : Γ | VΓ | wfΔ]),
@@ -170,10 +170,10 @@ Section MoreDefs.
     }.
 
 
-  Record tmEqValidity {Γ Γ' l} {t t' A A' : term} {VΓ : [||-v Γ ≅ Γ']} : Type :=
+  Record tmEqValidity {Γ Γ' l s} {t t' A A' : term} {VΓ : [||-v Γ ≅ Γ']} : Type :=
     {
-      Vty  : [Γ ||-v< l > A ≅ A' | VΓ] ;
-      Veq  : @termEqValidity Γ Γ' l A A' VΓ Vty t t'
+      Vty  : [Γ ||-v< l > A ≅ A' @ s | VΓ] ;
+      Veq  : @termEqValidity Γ Γ' l s A A' VΓ Vty t t'
     }.
 
   Record redValidity {Γ Γ'} {t u A : term} {VΓ : [||-v Γ ≅ Γ']} : Type :=
@@ -195,9 +195,9 @@ Arguments redValidity : clear implicits.
 Arguments redValidity {_ _ _ _ _ _ _ _ _}.
 Arguments Build_redValidity {_ _ _ _ _ _ _ _ _}.
 
-Notation "[ Γ ||-v< l > t : A | VΓ | VA ]"     := (termEqValidity Γ _ l A _ VΓ VA t t) (at level 0, Γ, l, t, A, VΓ, VA at level 50).
-Notation "[ Γ ||-v< l > t ≅ u : A | VΓ | VA ]" := (termEqValidity Γ _ l A _ VΓ VA t u) (at level 0, Γ, l, t, u, A, VΓ, VA at level 50).
-Notation "[ Γ ||-v< l > t ≅ u : A | VΓ ]"      := (tmEqValidity Γ _ l t u A _ VΓ) (at level 0, Γ, l, t, u, A, VΓ at level 50).
+Notation "[ Γ ||-v< l > t : A | VΓ | VA ]"     := (termEqValidity Γ _ l _ A _ VΓ VA t t) (at level 0, Γ, l, t, A, VΓ, VA at level 50).
+Notation "[ Γ ||-v< l > t ≅ u : A | VΓ | VA ]" := (termEqValidity Γ _ l _ A _ VΓ VA t u) (at level 0, Γ, l, t, u, A, VΓ, VA at level 50).
+Notation "[ Γ ||-v< l > t ≅ u : A @ s | VΓ ]"      := (tmEqValidity Γ _ l s t u A _ VΓ) (at level 0, Γ, l, t, u, A, s, VΓ at level 50).
 Notation "[ Γ ||-v t ⤳* u : A | VΓ ]"      := (redValidity Γ _ t u A VΓ) (at level 0, Γ, t, u, A, VΓ at level 50).
 
 Section Inductions.
@@ -207,8 +207,8 @@ Section Inductions.
   Theorem VR_rect
     (P : forall {Γ Γ' vSubstExt}, VR Γ Γ' vSubstExt -> Type)
     (hε : P VREmpty)
-    (hsnoc : forall {Γ Γ' A A' l VΓ VΓad VA},
-      P VΓad -> P (VRSnoc (Γ := Γ) (Γ':=Γ') (A := A) (A':=A') (l := l) VΓ VΓad VA)) :
+    (hsnoc : forall {Γ Γ' A A' l s VΓ VΓad VA},
+      P VΓad -> P (VRSnoc (Γ := Γ) (Γ':=Γ') (A := A) (A':=A') (l := l) (s := s) VΓ VΓad VA)) :
     forall {Γ Γ' vSubstExt} (VΓ : VR Γ Γ' vSubstExt), P VΓ.
   Proof.
     fix ih 4; destruct VΓ; [exact hε | apply hsnoc; apply ih].
@@ -217,7 +217,7 @@ Section Inductions.
   Theorem validity_rect
     (P : forall {Γ Γ' : context}, [||-v Γ ≅ Γ'] -> Type)
     (hε : P validEmpty)
-    (hsnoc : forall {Γ Γ' A A' l} (VΓ : [||-v Γ ≅ Γ']) (VA : [Γ ||-v< l > A ≅ A' | VΓ]), P VΓ -> P (validSnoc VΓ VA)) :
+    (hsnoc : forall {Γ Γ' A A' l s} (VΓ : [||-v Γ ≅ Γ']) (VA : [Γ ||-v< l > A ≅ A' @ s | VΓ]), P VΓ -> P (validSnoc VΓ VA)) :
     forall {Γ Γ' : context} (VΓ : [||-v Γ ≅ Γ']), P VΓ.
   Proof.
     intros Γ Γ' [[eq] VΓad]; revert Γ Γ' eq VΓad.
@@ -236,13 +236,13 @@ Section Inductions.
     | nil => fun Γ₀ VΓ₀ => ∑ (e : Γ₀ = ε),
         rew [fun Γ₀ => [||-v ε ≅ Γ₀]] e in VΓ₀ = validEmpty
     | (A :: Γ)%list => fun Γ₀ VΓ₀ =>
-      ∑ l A' Γ' (VΓ : [||-v Γ ≅ Γ']) (VA : [Γ ||-v< l > A ≅ A' | VΓ]) (e : Γ₀ = (Γ' ,, A')),
+      ∑ l s A' Γ' (VΓ : [||-v Γ ≅ Γ']) (VA : [Γ ||-v< l > A ≅ A' @ s | VΓ]) (e : Γ₀ = (Γ' ,, A')),
         rew [fun Γ₀ => [||-v Γ,,A ≅ Γ₀]] e in VΓ₀ = validSnoc VΓ VA
     end Γ' VΓ.
   Proof.
     pattern Γ, Γ', VΓ; apply validity_rect.
     - exists eq_refl; reflexivity.
-    - intros; do 5 eexists; exists eq_refl; reflexivity.
+    - intros; do 6 eexists; exists eq_refl; reflexivity.
   Defined.
 
   Lemma invValidityEmpty (VΓ : [||-v ε]) : VΓ = validEmpty.
@@ -253,11 +253,11 @@ Section Inductions.
   Qed.
 
   Lemma invValiditySnoc {Γ Γ' A A'} (VΓ₀ : [||-v Γ ,, A ≅ Γ',, A' ]) :
-      ∑ l (VΓ : [||-v Γ ≅ Γ']) (VA : [Γ ||-v< l > A ≅ A'| VΓ]), VΓ₀ = validSnoc VΓ VA.
+      ∑ l s (VΓ : [||-v Γ ≅ Γ']) (VA : [Γ ||-v< l > A ≅ A' @ s| VΓ]), VΓ₀ = validSnoc VΓ VA.
   Proof.
-    destruct (invValidity VΓ₀) as (l&?&?&VΓ&VA&e&h).
+    destruct (invValidity VΓ₀) as (l&s&?&?&VΓ&VA&e&h).
     depelim e.
-    now do 3 eexists.
+    now do 4 eexists.
   Qed.
 
 End Inductions.
@@ -281,13 +281,13 @@ Definition wfCtxOfsubstS `{GenericTypingProperties}
 Ltac instValid vσ :=
   let wfΔ := (eval unfold wfCtxOfsubstS in (wfCtxOfsubstS vσ)) in
   repeat lazymatch goal with
-  | [H : typeValidity _ _ _ _ _ _ |- _] =>
+  | [H : typeValidity _ _ _ _ _ _ _ |- _] =>
     try (let X := fresh "R" H in pose (X := validTyExt H wfΔ vσ)) ;
      (* TODO: should only do that if vσ : [.. |- σ ≅ σ' : ...] with σ != σ' *)
     try (let X := fresh "Rl" H in pose (X := validTyExt H wfΔ (lrefl vσ))) ;
     try (let X := fresh "Rr" H in pose (X := validTyExt H wfΔ (urefl vσ))) ;
     block H
-  | [H : termEqValidity _ _ _ _ _ _ _ _ _ |- _] =>
+  | [H : termEqValidity _ _ _ _ _ _ _ _ _ _ |- _] =>
     try (let X := fresh "R" H in pose (X := validTmExt H wfΔ vσ)) ;
     try (let X := fresh "Rl" H in pose (X := validTmExt H wfΔ (lrefl vσ))) ;
     try (let X := fresh "Rr" H in pose (X := validTmExt H wfΔ (urefl vσ))) ;

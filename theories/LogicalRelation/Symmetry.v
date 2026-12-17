@@ -18,18 +18,18 @@ Section Symmetry.
 
   Notation "A <≈> B" := (prod@{v v} (A -> B) (B -> A)) (at level 90).
 
-  Record sym {Γ l A B} {R : [LogRel@{i j k l} l | Γ ||- A ≅ B]} :=
-    { symRed : [LogRel@{i j k l} l | Γ ||- B ≅ A] ;
+  Record sym {Γ l s A B} {R : [LogRel@{i j k l} l | Γ ||- A ≅ B @ s]} :=
+    { symRed : [LogRel@{i j k l} l | Γ ||- B ≅ A @ s] ;
       symRedTm : forall {t u}, [Γ ||-<l> t ≅ u : _ | symRed] <≈> [Γ ||-<l> u ≅ t : _ | R] }.
 
   Arguments sym : clear implicits.
-  Arguments sym {_ _ _ _}.
+  Arguments sym {_ _ _ _ _}.
 
-  Definition symPoly {Γ l A A' B B'} (ΠA : PolyRed Γ l A A' B B')
+  Definition symPoly {Γ l A A' B B' sdom scod} (ΠA : PolyRed Γ l A A' B B' sdom scod)
     (ihdom: forall (Δ : context) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ]), sym (PolyRed.shpRed ΠA ρ h))
     (ihcod: forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ])
-      (ha : [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : _]), sym (PolyRed.posRed ΠA ρ h ha))
-      : PolyRed Γ l A' A B' B.
+      (ha : [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : _ @ _]), sym (PolyRed.posRed ΠA ρ h ha))
+      : PolyRed Γ l A' A B' B sdom scod.
   Proof.
     unshelve econstructor.
     * intros; now unshelve eapply symRed, ihdom.
@@ -37,11 +37,11 @@ Section Symmetry.
       now eapply symRedTm.
   Defined.
 
-  Definition symParamRedTy {T Γ l A A'} (ΠA : ParamRedTy T Γ l A A')
+  Definition symParamRedTy {T Γ l A A' sdom scod} (ΠA : ParamRedTy T Γ l A A' sdom scod)
     (ihdom: forall (Δ : context) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ]), sym (PolyRed.shpRed ΠA ρ h))
     (ihcod: forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ])
-      (ha : [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : _]), sym (PolyRed.posRed ΠA ρ h ha))
-      : ParamRedTy T Γ l A' A.
+      (ha : [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : _ @ _]), sym (PolyRed.posRed ΠA ρ h ha))
+      : ParamRedTy T Γ l A' A sdom scod.
   Proof.
     destruct ΠA; cbn in *; unshelve econstructor.
     5,6: eassumption.
@@ -53,7 +53,7 @@ Section Symmetry.
     Context {Γ l A A'} (ΠA : [Γ ||-Π<l> A ≅ A'])
       (ihdom: forall (Δ : context) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ]), sym (PolyRed.shpRed ΠA ρ h))
       (ihcod: forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ])
-        (ha : [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : _]), sym (PolyRed.posRed ΠA ρ h ha)).
+        (ha : [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : _ @ _]), sym (PolyRed.posRed ΠA ρ h ha)).
 
     Let symΠ := symParamRedTy ΠA ihdom ihcod.
 
@@ -120,7 +120,7 @@ Section Symmetry.
     Context {Γ l A A'} (ΣA : [Γ ||-Σ<l> A ≅ A'])
       (ihdom: forall (Δ : context) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ]), sym (PolyRed.shpRed ΣA ρ h))
       (ihcod: forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ])
-        (ha : [PolyRed.shpRed ΣA ρ h | Δ ||- a ≅ b : _]), sym (PolyRed.posRed ΣA ρ h ha)).
+        (ha : [PolyRed.shpRed ΣA ρ h | Δ ||- a ≅ b : _ @ _]), sym (PolyRed.posRed ΣA ρ h ha)).
 
     Let symΣ := symParamRedTy ΣA ihdom ihcod.
 
@@ -230,11 +230,11 @@ Section Symmetry.
   End SymLemmas.
 
   Arguments sym : clear implicits.
-  Arguments sym {_ _ _ _}.
+  Arguments sym {_ _ _ _ _}.
 
   Theorem symLR_rec@{h i j k l v} {l}
-    (ih : forall l', l' << l -> forall {Γ A B} (R : [Γ ||-<l'> A ≅ B]), sym@{h i j k v} R)
-    {Γ A B} (R : [Γ ||-<l> A ≅ B]) : sym@{i j k l v} R.
+    (ih : forall l', l' << l -> forall {Γ A B s} (R : [Γ ||-<l'> A ≅ B @ s]), sym@{h i j k v} R)
+    {Γ A B s} (R : [Γ ||-<l> A ≅ B @ s]) : sym@{i j k l v} R.
   Proof.
     revert ih; indLR R.
     - intros h ih; unshelve econstructor.
@@ -265,12 +265,12 @@ Section Symmetry.
   Qed.
 
 
-  Theorem symLR0@{i j k l v} : forall {Γ A B} (R : [Γ ||-<zero> A ≅ B]), sym@{i j k l v} R.
+  Theorem symLR0@{i j k l v} : forall {Γ A B s} (R : [Γ ||-<zero> A ≅ B @ s]), sym@{i j k l v} R.
   Proof.
     eapply symLR_rec; intros ? h; inversion h.
   Qed.
 
-  Theorem symLR@{h i j k l v} : forall {l Γ  A B} (R : [Γ ||-<l> A ≅ B]), sym@{i j k l v} R.
+  Theorem symLR@{h i j k l v} : forall {l Γ A B s} (R : [Γ ||-<l> A ≅ B @ s]), sym@{i j k l v} R.
   Proof.
     intros []; [intros; eapply symLR0| apply symLR_rec].
     intros ? h; inversion h; intros; eapply symLR0.

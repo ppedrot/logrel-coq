@@ -21,7 +21,7 @@ induction n; cbn.
   now apply convtm_qNat.
 Qed.
 
-Lemma qNatRedEq {Γ l} (n : nat) (rNat : [Γ ||-<l> tNat]) : [rNat | Γ ||- qNat n ≅ qNat n : tNat].
+Lemma qNatRedEq {Γ l} (n : nat) (rNat : [Γ ||-<l> tNat @ set]) : [rNat | Γ ||- qNat n ≅ qNat n : tNat @ _].
 Proof.
 assert [|- Γ] by now eapply wfc_wft, escape.
 unshelve (eapply irrLREq; [reflexivity|]); [|now apply natRed|].
@@ -32,7 +32,7 @@ Qed.
 
 Context {SN : SNTypingProperties ta _ _ _ _ _}.
 
-Lemma QuoteEvalRed : forall l Γ A t (rNat : [Γ ||-<l> tNat]) (rA : [Γ ||-<l> A]),
+Lemma QuoteEvalRed : forall l Γ A t (rNat : [Γ ||-<l> tNat @ set]) (rA : [Γ ||-<l> A @ set]),
   [Γ ||-<l> t ≅ t : A | rA] -> dnf t -> closed0 t ->
   [Γ ||-<l> tQuote A t ≅ qNat (quote (erase t)) : tNat | rNat].
 Proof.
@@ -43,9 +43,9 @@ eapply (redSubstTmEq (ur := qNat (quote (erase t)))).
 + apply redtm_refl, ty_qNat; escape; gtyping.
 Qed.
 
-Lemma QuoteRed : forall l Γ A A' t t' (rNat : [Γ ||-<l> tNat])
-  (rA : [Γ ||-<l> A ≅ A']),
-  [rA | Γ ||- t ≅ t' : A ≅ A'] ->
+Lemma QuoteRed : forall l Γ A A' t t' (rNat : [Γ ||-<l> tNat @ set])
+  (rA : [Γ ||-<l> A ≅ A' @ set]),
+  [rA | Γ ||- t ≅ t' : A ≅ A' @ _] ->
   [Γ ||-<l> tQuote A t ≅ tQuote A' t' : tNat | rNat ].
 Proof.
 intros * rtt'.
@@ -108,8 +108,8 @@ Context {SN : SNTypingProperties ta _ _ _ _ _}.
 
 Context {Γ l} {A A' t t' : term}
   (vΓ : [||-v Γ])
-  (vA : [Γ ||-v<l> A ≅ A' | vΓ])
-  (vNat : [Γ ||-v<l> tNat | vΓ]).
+  (vA : [Γ ||-v<l> A ≅ A' @ set | vΓ])
+  (vNat : [Γ ||-v<l> tNat @ set | vΓ]).
 
 Lemma QuoteCongValid :
   [Γ ||-v<l> t ≅ t' : A | vΓ | vA] ->
@@ -129,8 +129,8 @@ Context {SN : SNTypingProperties ta _ _ _ _ _}.
 
 Context {Γ l} {A t : term}
   (vΓ : [||-v Γ])
-  (vA : [Γ ||-v<l> A | vΓ])
-  (vNat : [Γ ||-v<l> tNat | vΓ]).
+  (vA : [Γ ||-v<l> A @ set | vΓ])
+  (vNat : [Γ ||-v<l> tNat @ set | vΓ]).
 
 Lemma QuoteEvalValid :
   [Γ ||-v<l> t ≅ t : A | vΓ | vA] ->

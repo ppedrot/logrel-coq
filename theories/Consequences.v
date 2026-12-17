@@ -185,7 +185,7 @@ Qed.
 Lemma consistency {t} : [ε |-[de] t : tEmpty] -> False.
 Proof.
   intros H.
-  assert (Ht : [LREmpty_ one red_empty_empty | ε ||- t : tEmpty]).
+  assert (Ht : [LREmpty_ one red_empty_empty | ε ||- t : tEmpty @ _]).
   {
     eapply Fundamental in H as [?? Vt].
     eapply Properties.redValidTm', Vt.
@@ -247,7 +247,7 @@ Section NatCanonicityInduction.
   Proof.
     intros Ht.
     assert (rε : [ |- ε]) by gen_typing.
-    assert [ Nat.natRed (l := one) rε | ε ||- t : tNat] as ?%nat_red_empty_ind.
+    assert [ Nat.natRed (l := one) rε | ε ||- t : tNat @ _] as ?%nat_red_empty_ind.
     {
       apply Fundamental in Ht as [?? Vt].
       eapply Properties.redValidTm', Vt.

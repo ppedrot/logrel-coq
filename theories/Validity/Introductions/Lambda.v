@@ -6,7 +6,7 @@ Set Universe Polymorphism.
 Set Printing Primitive Projection Parameters.
 
 Lemma isLRFun_isWfFun `{GenericTypingProperties}
-  {l Γ F F' G G' t} (RΠFG : [Γ ||-< l > tProd F G ≅ tProd F' G'])
+  {l Γ F F' G G' t} (RΠFG : [Γ ||-< l > tProd F G ≅ tProd F' G' @ set])
   (Rt : isLRFun (normRedΠ RΠFG) t)
   : isWfFun Γ F G t.
 Proof.
@@ -29,7 +29,7 @@ Section LambdaValid.
 Context `{GenericTypingProperties}.
 
   Lemma irrPiRedTm {l l1 l2 Γ A1 A2 B1 B2} {t} (ΠA1: [Γ ||-Π< l1 > A1 ≅ B1]) (ΠA2: [Γ ||-Π< l2 > A2 ≅ B2]) :
-    [Γ ||-<l> A1 ≅ A2] -> PiRedTm ΠA1 t -> PiRedTm ΠA2 t.
+    [Γ ||-<l> A1 ≅ A2 @ set] -> PiRedTm ΠA1 t -> PiRedTm ΠA2 t.
   Proof.
     intros RA Rt; exists Rt.(PiRedTmEq.nf); destruct Rt;
     pose proof (invLREqL_whred (LRPi' ΠA1) RA) as (R&[? e1 e2]); subst; cbn in e1,e2;
@@ -57,12 +57,12 @@ Proof. bsimpl; cbn; now rewrite rinstInst'_term_pointwise. Qed.
 Lemma lamPiRedTm
   {Γ Γ' F F' G G' l}
   {VΓ : [||-v Γ ≅ Γ']}
-  {VF : [Γ ||-v<l> F ≅ F' | VΓ]}
+  {VF : [Γ ||-v<l> F ≅ F' @ set | VΓ]}
   (VΓF := validSnoc VΓ VF)
-  {VG : [Γ ,, F ||-v<l> G ≅ G' | VΓF]}
+  {VG : [Γ ,, F ||-v<l> G ≅ G' @ set | VΓF]}
   {t t'} (Vtt' : [Γ ,, F ||-v<l> t ≅ t' : G | VΓF | VG])
   {Δ} {wfΔ : [|-Δ]} {σ σ'} (Vσσ' : [VΓ | Δ ||-v σ ≅ σ' : Γ | wfΔ])
-  (R0 : [Δ ||-<l> (tProd F G)[σ] ≅ (tProd F' G')[σ']])
+  (R0 : [Δ ||-<l> (tProd F G)[σ] ≅ (tProd F' G')[σ'] @ set])
   (R := normRedΠ R0)
   : PiRedTm R (tLambda F t)[σ].
 Proof.
@@ -80,13 +80,13 @@ Defined.
 Lemma lamPiRedTm'
   {Γ Γ' F F' G G' l}
   {VΓ : [||-v Γ ≅ Γ']}
-  {VF : [Γ ||-v<l> F ≅ F' | VΓ]}
+  {VF : [Γ ||-v<l> F ≅ F' @ set | VΓ]}
   (VΓF := validSnoc VΓ VF)
-  {VG : [Γ ,, F ||-v<l> G ≅ G' | VΓF]}
+  {VG : [Γ ,, F ||-v<l> G ≅ G' @ set | VΓF]}
   (VΠFG := PiValid VΓ VF VG)
   {t t'} (Vtt' : [Γ ,, F ||-v<l> t ≅ t' : G | VΓF | VG])
   {Δ} {wfΔ : [|-Δ]} {σ σ'} (Vσσ' : [VΓ | Δ ||-v σ ≅ σ' : Γ | wfΔ])
-  (R0 : [Δ ||-<l> (tProd F G)[σ] ≅ (tProd F' G')[σ']])
+  (R0 : [Δ ||-<l> (tProd F G)[σ] ≅ (tProd F' G')[σ'] @ set])
   (R := normRedΠ R0)
   : PiRedTm R (tLambda F' t')[σ'].
 Proof.
@@ -120,16 +120,16 @@ Proof. now asimpl. Qed.
 
 Context {Γ Γ' F F' G G' l}
   {VΓ : [||-v Γ ≅ Γ']}
-  (VF : [Γ ||-v<l> F ≅ F' | VΓ])
+  (VF : [Γ ||-v<l> F ≅ F' @ set | VΓ])
   (VΓF := validSnoc VΓ VF)
-  (VG : [Γ ,, F ||-v<l> G ≅ G' | VΓF])
+  (VG : [Γ ,, F ||-v<l> G ≅ G' @ set | VΓF])
   (VΠFG := PiValid VΓ VF VG).
 
 Lemma lamCongValid {t t'} (Vtt' : [Γ ,, F ||-v<l> t ≅ t' : G | VΓF | VG]) :
   [Γ ||-v<l> tLambda F t ≅ tLambda F' t' : tProd F G | VΓ | VΠFG ].
 Proof.
   constructor; intros.
-  match goal with | [|- [LRAd.pack ?R | _ ||- ?t ≅ ?t' : _]] =>
+  match goal with | [|- [LRAd.pack ?R | _ ||- ?t ≅ ?t' : _ @ _]] =>
     enough [_ ||-<_> t ≅ t' : _| LRPi' (normRedΠ R)] by now eapply irrLREq
   end; refold.
   exists (lamPiRedTm Vtt' Vσσ' _)  (lamPiRedTm' Vtt' Vσσ' _); cbn; refold.
@@ -201,9 +201,9 @@ Qed.
 Lemma ηeqEqTermNf {σ Δ f} (ρ := @wk1 Γ F)
   (wfΔ : [|- Δ]) (Vσ : [Δ ||-v σ : Γ | VΓ| wfΔ])
   (RΠFG := normRedΠ (validTyExt VΠFG wfΔ Vσ))
-  (RGσ : [Δ ,, F[σ] ||-<l> G[up_term_term σ]])
+  (RGσ : [Δ ,, F[σ] ||-<l> G[up_term_term σ] @ set])
   (Rf : [Δ ||-<l> f[σ] : (tProd F G)[σ] | LRPi' RΠFG ]) :
-  [RGσ | Δ ,, F[σ] ||- tApp f⟨ρ⟩[up_term_term σ] (tRel 0) ≅ tApp Rf.(PiRedTmEq.redR).(PiRedTmEq.nf)⟨↑⟩ (tRel 0) : G[up_term_term σ]].
+  [RGσ | Δ ,, F[σ] ||- tApp f⟨ρ⟩[up_term_term σ] (tRel 0) ≅ tApp Rf.(PiRedTmEq.redR).(PiRedTmEq.nf)⟨↑⟩ (tRel 0) : G[up_term_term σ] @ _].
 Proof.
   refold.
   pose (VσUp :=  liftSubst' VF Vσ).
@@ -236,7 +236,7 @@ Qed.
 
 Ltac normRedΠin Rt :=
   match type of Rt with
-  | [LRAd.pack ?R | _ ||- ?t ≅ ?t' : _] =>
+  | [LRAd.pack ?R | _ ||- ?t ≅ ?t' : _ @ _] =>
     apply (irrLREq _ (LRPi' (normRedΠ R)) eq_refl) in Rt
   end; refold.
 
@@ -314,9 +314,9 @@ Context `{GenericTypingProperties}.
 
 Context {Γ F G l}
   {VΓ : [||-v Γ]}
-  (VF : [Γ ||-v<l> F | VΓ])
+  (VF : [Γ ||-v<l> F @ set | VΓ])
   (VΓF := validSnoc VΓ VF)
-  (VG : [Γ ,, F ||-v<l> G | VΓF])
+  (VG : [Γ ,, F ||-v<l> G @ set | VΓF])
   (VΠFG := PiValid VΓ VF VG).
 
 

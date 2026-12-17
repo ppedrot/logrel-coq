@@ -8,7 +8,7 @@ Set Universe Polymorphism.
 Section Escapes.
   Context `{GenericTypingProperties}.
 
-  Lemma escapeTy {l Γ A B} (lr : [Γ ||-< l > A ≅ B]) :
+  Lemma escapeTy {l s Γ A B} (lr : [Γ ||-< l > A ≅ B @ s]) :
       [Γ |- A] × [Γ |- B] × [Γ |- A ≅ B].
   Proof.
     indLR lr.
@@ -21,20 +21,20 @@ Section Escapes.
     - intros [] _ ; prod_splitter; [| |eapply convty_exp]; gtyping.
   Qed.
 
-  Lemma escape {l Γ A B} :
-      [Γ ||-< l > A ≅ B] ->
+  Lemma escape {l s Γ A B} :
+      [Γ ||-< l > A ≅ B @ s] ->
       [Γ |- A].
   Proof.
     apply escapeTy.
   Qed.
 
-  Lemma escapeEq {l Γ A B} (lr : [Γ ||-< l > A ≅ B]) :
+  Lemma escapeEq {l s Γ A B} (lr : [Γ ||-< l > A ≅ B @ s]) :
       [Γ |- A ≅ B].
   Proof.
     now eapply escapeTy.
   Qed.
 
-  Lemma escapeTm {l Γ A B t u} (lr : [Γ ||-< l > A ≅ B]) :
+  Lemma escapeTm {l s Γ A B t u} (lr : [Γ ||-< l > A ≅ B @ s]) :
     [Γ ||-< l > t ≅ u : A | lr ] ->
     [Γ |- t : A] × [Γ |- u : A] × [Γ |- t ≅ u : A].
   Proof.
@@ -83,18 +83,18 @@ Section Escapes.
   Qed.
 
 
-  Definition escapeTerm {l Γ t u A} (lr : [Γ ||-< l > A ]) :
+  Definition escapeTerm {l s Γ t u A} (lr : [Γ ||-< l > A @ s ]) :
     [Γ ||-< l > t ≅ u : A | lr ] ->
     [Γ |- t : A].
   Proof. apply escapeTm. Qed.
 
-  Definition escapeEqTerm {l Γ t u A} (lr : [Γ ||-< l > A ]) :
+  Definition escapeEqTerm {l s Γ t u A} (lr : [Γ ||-< l > A @ s ]) :
     [Γ ||-< l > t ≅ u : A | lr ] ->
     [Γ |- t ≅ u : A].
   Proof. apply escapeTm. Qed.
 
-  Lemma escapeConv {l Γ A B} (RA : [Γ ||-<l> A ≅ B]) :
-    [Γ ||-<l> A ≅ B] ->
+  Lemma escapeConv {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) :
+    [Γ ||-<l> A ≅ B @ s] ->
     [Γ |- B].
   Proof. apply escapeTy. Qed.
 
@@ -103,7 +103,7 @@ End Escapes.
 
 Ltac escape :=
   repeat lazymatch goal with
-  | [H : [_ ||-< _ > _] |-  _ ] =>
+  | [H : [_ ||-< _ > _ ≅ _ @ _] |-  _ ] =>
     try
      (let Xl := fresh "EscL" H in
       let Xr := fresh "EscR" H in

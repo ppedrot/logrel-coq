@@ -13,7 +13,7 @@ Context `{GenericTypingProperties}.
 Lemma emptyRedTy {Γ} : [|- Γ] -> [Γ ||-Empty tEmpty ≅ tEmpty].
 Proof. intros; constructor; eapply redtywf_refl; gen_typing. Defined.
 
-Lemma emptyRed {Γ l} : [|- Γ] -> [Γ ||-<l> tEmpty].
+Lemma emptyRed {Γ l} : [|- Γ] -> [Γ ||-<l> tEmpty @ set].
 Proof. intros; now apply LREmpty_, emptyRedTy. Defined.
 
 Lemma emptyURedTm {Δ l} (wfΔ : [|-Δ]) : URedTm l Δ tEmpty.
@@ -30,18 +30,18 @@ Proof.
 Defined.
 
 Section EmptyElimRedEq.
-  Context {Γ l P Q}
+  Context {Γ l s P Q}
     (wfΓ : [|- Γ])
     (NN : [Γ ||-Empty tEmpty ≅ tEmpty])
     (RN := LREmpty_ _ NN)
     (WtP : [Γ,, tEmpty |- P])
     (WtQ : [Γ,, tEmpty |- Q])
     (eqPQ : [Γ,, tEmpty |- P ≅ Q])
-    (RPQext : forall n n', [Γ ||-<l> n ≅ n' : _ | RN] -> [Γ ||-<l> P[n..] ≅ Q[n'..]]).
+    (RPQext : forall n n', [Γ ||-<l> n ≅ n' : _ | RN] -> [Γ ||-<l> P[n..] ≅ Q[n'..] @ s]).
 
   #[local]
   Lemma RPext : forall n n' (Rn : [Γ ||-<l> n ≅ n' : _ | RN]),
-      [Γ ||-<l> P[n..] ≅ P[n'..] ].
+      [Γ ||-<l> P[n..] ≅ P[n'..] @ s ].
   Proof.
     intros; etransitivity; [|symmetry];  eapply RPQext; tea; now eapply urefl.
   Qed.

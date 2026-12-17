@@ -10,7 +10,7 @@ Set Printing Primitive Projection Parameters.
 Section Empty.
 Context `{GenericTypingProperties}.
 
-Lemma emptyValid {Γ Γ' l} (VΓ : [||-v Γ ≅ Γ']) : [Γ ||-v<l> tEmpty | VΓ].
+Lemma emptyValid {Γ Γ' l} (VΓ : [||-v Γ ≅ Γ']) : [Γ ||-v<l> tEmpty @ set | VΓ].
 Proof.
   constructor; intros; now apply emptyRed.
 Defined.
@@ -22,12 +22,12 @@ Qed.
 
 
 Section EmptyElimValid.
-  Context {Γ Γ' l}
+  Context {Γ Γ' l s}
     (VΓ : [||-v Γ ≅ Γ'])
     (VN := emptyValid (l:=l) VΓ)
     (VΓN := validSnoc VΓ VN)
     { P P' }
-    (VP : [Γ ,, tEmpty ||-v<l> P ≅ P' | VΓN]).
+    (VP : [Γ ,, tEmpty ||-v<l> P ≅ P' @ s | VΓN]).
 
   Lemma emptyElimCongValid {n n'}
     (Vn : [Γ ||-v<l> n ≅ n' : tEmpty | VΓ | VN])
@@ -44,11 +44,11 @@ Section EmptyElimValid.
   Qed.
 End EmptyElimValid.
 
-Lemma emptyElimValid {Γ l P n n'}
+Lemma emptyElimValid {Γ l s P n n'}
     (VΓ : [||-v Γ])
     (VN := emptyValid (l:=l) VΓ)
     (VΓN := validSnoc VΓ VN)
-    (VP : [Γ ,, tEmpty ||-v<l> P | VΓN])
+    (VP : [Γ ,, tEmpty ||-v<l> P @ s | VΓN])
     (Vn : [Γ ||-v<l> n ≅ n' : _ | VΓ | VN])
     (VPn := substS VP Vn):
     [Γ ||-v<l> tEmptyElim P n : _ | VΓ | VPn].

@@ -18,16 +18,17 @@ Ltac logrel := eauto with logrel.
 (** Instead of using induction-recursion, we encode simultaneously the fact that a type is reducible,
   and the graph of its decoding, as a single inductive relation.
   Concretely, the type of our reducibility relation is the following RedRel:
-  for some R : RedRel, R Γ A B eqTm says
-  that according to R, A is reducibly convertible to B in Γ and the associated reducible term equality
+  for some R : RedRel, R Γ A B s eqTm says
+  that according to R, A is reducibly convertible to B in Γ at sort s and the associated reducible term equality
   is eqTm.
-  One should think of RedRel as a functional relation taking three arguments (Γ, A and B) and returning
+  One should think of RedRel as a functional relation taking four arguments (Γ, A, B and s) and returning
   eqTm as an output. *)
 
   Definition RedRel@{i j} :=
   context               ->
   term                  ->
   term                  ->
+  sort                  ->
   (term -> term -> Type@{i}) ->
   Type@{j}.
 
@@ -35,7 +36,7 @@ Ltac logrel := eauto with logrel.
 
 Module LRPack.
 
-  Record LRPack@{i} {Γ : context} {A B : term} :=
+  Record LRPack@{i} {Γ : context} {A B : term} {s : sort} :=
   {
     eqTm :  term -> term -> Type@{i};
   }.
@@ -47,27 +48,29 @@ End LRPack.
 Export LRPack(LRPack,Build_LRPack).
 
 (* Notation "[ P | Γ ||- A ≅ B ]" := (@LRPack.eqTy Γ A P B). *)
-Notation "[ P | Γ ||- t : A ]" := (@LRPack.eqTm Γ A A P t t).
-Notation "[ P | Γ ||- t ≅ u : A ]" := (@LRPack.eqTm Γ A _ P t u).
-Notation "[ P | Γ ||- t ≅ u : A ≅ B ]" := (@LRPack.eqTm Γ A B P t u).
+Notation "[ P | Γ ||- t : A @ s ]" := (@LRPack.eqTm Γ A A s P t t).
+Notation "[ P | Γ ||- t ≅ u : A @ s ]" := (@LRPack.eqTm Γ A _ s P t u).
+Notation "[ P | Γ ||- t ≅ u : A ≅ B @ s ]" := (@LRPack.eqTm Γ A B s P t u).
 
 (** An LRPack is adequate wrt. a RedRel when its unpacked eqTm component is. *)
 Definition LRPackAdequate@{i j} {Γ : context}
-  (R : RedRel@{i j}) {A B : term} (P : LRPack@{i} Γ A B) : Type@{j} :=
-  R Γ A B P.(LRPack.eqTm).
+  (R : RedRel@{i j}) {A B : term} {s : sort} (P : LRPack@{i} Γ A B s) : Type@{j} :=
+  R Γ A B s P.(LRPack.eqTm).
 
-Arguments LRPackAdequate _ _ _ /.
+Arguments LRPackAdequate _ _ _ _ /.
 
 Module LRAd.
 
-  Record > LRAdequate@{i j} {Γ : context} {R : RedRel@{i j}} {A B : term} : Type :=
+  (* The sort comes before the types so that [LRAdequate Γ R s] is a relation on terms,
+    as expected by e.g. the PER instances. *)
+  Record > LRAdequate@{i j} {Γ : context} {R : RedRel@{i j}} {s : sort} {A B : term} : Type :=
   {
-    pack :> LRPack@{i} Γ A B ;
+    pack :> LRPack@{i} Γ A B s;
     adequate :> LRPackAdequate@{i j} R pack
   }.
 
   Arguments LRAdequate : clear implicits.
-  Arguments Build_LRAdequate {_ _ _ _ _}.
+  Arguments Build_LRAdequate {_ _ _ _ _ _}.
 
 End LRAd.
 
@@ -77,9 +80,9 @@ Export LRAd(LRAdequate,Build_LRAdequate).
 Coercion LRAd.pack : LRAdequate >-> LRPack.
 Coercion LRAd.adequate : LRAdequate >-> LRPackAdequate.
 
-Notation "[ R | Γ ||- A ≅ B ]"              := (@LRAdequate Γ R A B).
-Notation "[ R | Γ ||- t ≅ u : A | RA ]" := (RA.(@LRAd.pack Γ R A _).(LRPack.eqTm) t u).
-Notation "[ R | Γ ||- t ≅ u : A ≅ B | RA ]" := (RA.(@LRAd.pack Γ R A B).(LRPack.eqTm) t u).
+Notation "[ R | Γ ||- A ≅ B @ s ]"              := (@LRAdequate Γ R s A B).
+Notation "[ R | Γ ||- t ≅ u : A | RA ]" := (RA.(@LRAd.pack Γ R _ A _).(LRPack.eqTm) t u).
+Notation "[ R | Γ ||- t ≅ u : A ≅ B | RA ]" := (RA.(@LRAd.pack Γ R _ A B).(LRPack.eqTm) t u).
 
 (** ** Uniform interface to access the wh normal form of type/term reducibility relations *)
 

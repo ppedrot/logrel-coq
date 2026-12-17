@@ -12,10 +12,10 @@ Section Application.
 Context `{GenericTypingProperties}.
 
 Lemma codSubst {Γ u u' F F' G G' l l'}
-  (RΠ : [Γ ||-<l> tProd F G ≅ tProd F' G'])
-  {RF : [Γ ||-<l'> F ≅ F']}
+  (RΠ : [Γ ||-<l> tProd F G ≅ tProd F' G' @ set])
+  {RF : [Γ ||-<l'> F ≅ F' @ set]}
   (Ruu' : [Γ ||-<l'> u ≅ u' : F | RF ]) :
-  [Γ ||-<l> G[u..] ≅ G'[u'..]].
+  [Γ ||-<l> G[u..] ≅ G'[u'..] @ set].
 Proof.
   set (RΠ' :=normRedΠ RΠ).
   eapply instKripkeSubst; [|now eapply irrLR].
@@ -28,15 +28,15 @@ Proof.
 Qed.
 
 Lemma appcongTerm {Γ t t' u u' F F' G G' l l'}
-  (RΠ : [Γ ||-<l> tProd F G ≅ tProd F' G'])
-  {RF : [Γ ||-<l'> F ≅ F']}
+  (RΠ : [Γ ||-<l> tProd F G ≅ tProd F' G' @ set])
+  {RF : [Γ ||-<l'> F ≅ F' @ set]}
   (Rtt' : [Γ ||-<l> t ≅ t' : tProd F G | RΠ])
   (Ruu' : [Γ ||-<l'> u ≅ u' : F | RF ])
-  (RGu : [Γ ||-<l'> G[u..] ≅ G'[u'..]]) :
+  (RGu : [Γ ||-<l'> G[u..] ≅ G'[u'..] @ set]) :
     [Γ ||-<l'> tApp t u ≅ tApp t' u' : G[u..] | RGu].
 Proof.
   set (RΠ' :=normRedΠ RΠ).
-  assert [LRPi' RΠ' | _ ||- t ≅ t' : _ ] as [Rt Rt' ? app] by now eapply irrLREq.
+  assert [LRPi' RΠ' | _ ||- t ≅ t' : _ @ _ ] as [Rt Rt' ? app] by now eapply irrLREq.
   assert (wfΓ : [|-Γ]) by (escape ; gtyping).
   eapply redSubstTmEq.
   + unshelve (eapply irrLREqCum, app; cbn; now erewrite eq_subst_scons); [|tea|].

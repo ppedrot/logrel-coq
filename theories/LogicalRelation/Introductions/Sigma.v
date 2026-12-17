@@ -9,20 +9,20 @@ Section SigmaRed.
 
 Context `{GenericTypingProperties}.
 
-Lemma redΣdom {Γ F F' G G' l} : [Γ ||-<l> tSig F G ≅ tSig F' G'] -> [Γ ||-<l> F ≅ F'].
+Lemma redΣdom {Γ F F' G G' l} : [Γ ||-<l> tSig F G ≅ tSig F' G' @ set] -> [Γ ||-<l> F ≅ F' @ set].
 Proof.
   intros RΣ0; unshelve eapply (instKripke _ (normRedΣ RΣ0).(PolyRed.shpRed)).
   escape; gtyping.
 Qed.
 
-Lemma redΣcod {Γ F F' G G' l} : [Γ ||-<l> tSig F G ≅ tSig F' G'] -> [Γ,, F ||-<l> G ≅ G'].
+Lemma redΣcod {Γ F F' G G' l} : [Γ ||-<l> tSig F G ≅ tSig F' G' @ set] -> [Γ,, F ||-<l> G ≅ G' @ set].
 Proof.
   intros RΣ0; unshelve eapply (instKripkeFam _ (normRedΣ RΣ0).(PolyRed.posRed)).
   escape; gtyping.
 Qed.
 
-Lemma redΣcodfst {Γ F F' G G' l} (RΣ: [Γ ||-<l> tSig F G ≅ tSig F' G']) [RA : [Γ ||-<l> F ≅ F']] [a a'] :
-  [_ ||-<l> a ≅ a' : _ | RA] -> [Γ ||-<l> G[a..] ≅ G'[a'..]].
+Lemma redΣcodfst {Γ F F' G G' l} (RΣ: [Γ ||-<l> tSig F G ≅ tSig F' G' @ set]) [RA : [Γ ||-<l> F ≅ F' @ set]] [a a'] :
+  [_ ||-<l> a ≅ a' : _ | RA] -> [Γ ||-<l> G[a..] ≅ G'[a'..] @ set].
 Proof.
   intros Ra.
   unshelve now eapply (instKripkeSubst (normRedΣ RΣ).(PolyRed.posRed)); eapply irrLR.
@@ -30,19 +30,19 @@ Proof.
 Qed.
 
 Lemma sigmaRed {Γ F F' G G' l} :
-  forall (RF : [Γ ||-<l> F ≅ F']),
-  (forall {Δ} (ρ : Δ ≤ Γ) (h : [|- Δ]) a b, [ (wkLR _ _ _ RF).(wkRed) ρ h | Δ ||- a ≅ b : _ ≅ _ ] ->
-    [Δ ||-<l> G[a .: ρ >> tRel] ≅ G'[b .: ρ >> tRel]]) ->
-  [Γ ||-<l> tSig F G ≅ tSig F' G'].
+  forall (RF : [Γ ||-<l> F ≅ F' @ set]),
+  (forall {Δ} (ρ : Δ ≤ Γ) (h : [|- Δ]) a b, [ (wkLR _ _ _ _ RF).(wkRed) ρ h | Δ ||- a ≅ b : _ ≅ _ @ _ ] ->
+    [Δ ||-<l> G[a .: ρ >> tRel] ≅ G'[b .: ρ >> tRel] @ set]) ->
+  [Γ ||-<l> tSig F G ≅ tSig F' G' @ set].
 Proof.
 intros * hab; eapply LRSig'.
 escape.
 assert [|- Γ] by gen_typing.
-assert (RGL : [Γ,, F ||-<l> G ≅ G']).
+assert (RGL : [Γ,, F ||-<l> G ≅ G' @ set]).
 { rewrite <- (@var0_wk1_id Γ F G), <- (@var0_wk1_id Γ F G').
   unshelve eapply hab, var0; eauto using wk1_ren_on.
   gen_typing. }
-assert (RGR : [Γ,, F' ||-<l> G ≅ G']).
+assert (RGR : [Γ,, F' ||-<l> G ≅ G' @ set]).
 { rewrite <- (@var0_wk1_id Γ F' G), <- (@var0_wk1_id Γ F' G').
   unshelve eapply hab, var0conv; eauto using wk1_ren_on; [gen_typing|].
   rewrite <- (@wk1_ren_on Γ F'); apply convty_wk.
@@ -58,15 +58,15 @@ exists F F' G G'; tea.
 + constructor; tea.
   now apply redtywf_refl.
 + unshelve econstructor.
-  - intros; now apply (wkLR _ _ _ RF).(wkRed).
+  - intros; now apply (wkLR _ _ _ _ RF).(wkRed).
   - intros; eauto.
 Qed.
 
-Lemma sigmaURed {Γ F F' G G' l l'} (rU : [Γ ||-<l'> U]) :
-  forall (rF : [rU | Γ ||- F ≅ F' : U]),
-  (forall {Δ} (ρ : Δ ≤ Γ) (h : [|- Δ]) a b, [ (wkLR _ _ _ (UnivEq l rU rF)).(wkRed) ρ h | Δ ||- a ≅ b : _ ≅ _ ] ->
-    [(wkLR _ _ _ rU).(wkRed) ρ h | Δ ||- G[a .: ρ >> tRel] ≅ G'[b .: ρ >> tRel] : U]) ->
-  [rU | Γ ||- tSig F G ≅ tSig F' G' : U].
+Lemma sigmaURed {Γ F F' G G' l l'} (rU : [Γ ||-<l'> U @ set]) :
+  forall (rF : [rU | Γ ||- F ≅ F' : U @ _]),
+  (forall {Δ} (ρ : Δ ≤ Γ) (h : [|- Δ]) a b, [ (wkLR _ _ _ _ (UnivEq l rU rF)).(wkRed) ρ h | Δ ||- a ≅ b : _ ≅ _ @ _ ] ->
+    [(wkLR _ _ _ _ rU).(wkRed) ρ h | Δ ||- G[a .: ρ >> tRel] ≅ G'[b .: ρ >> tRel] : U @ _]) ->
+  [rU | Γ ||- tSig F G ≅ tSig F' G' : U @ _].
 Proof.
 intros * rGG'; escape.
 assert (rΓ : [|- Γ]) by gen_typing.
@@ -74,10 +74,10 @@ unshelve eapply irrLR;[..|now apply LRU_, redUOneCtx|].
 assert (rΓF : [|- Γ,, F]) by gen_typing.
 assert (rΓF' : [|- Γ,, F']) by gen_typing.
 assert [Γ |- F ≅ F'] by gen_typing.
-assert (RGL : [LRU_ (redUOneCtx rΓF) | Γ,, F ||- G ≅ G' : U]).
+assert (RGL : [LRU_ (redUOneCtx rΓF) | Γ,, F ||- G ≅ G' : U @ _]).
 { rewrite <- (@var0_wk1_id Γ F G), <- (@var0_wk1_id Γ F G').
   unshelve eapply irrLR, rGG', var0; eauto using wk1_ren_on; gen_typing. }
-assert (RGR : [LRU_ (redUOneCtx rΓF') | Γ,, F' ||- G ≅ G' : U]).
+assert (RGR : [LRU_ (redUOneCtx rΓF') | Γ,, F' ||- G ≅ G' : U @ _]).
 { rewrite <- (@var0_wk1_id Γ F' G), <- (@var0_wk1_id Γ F' G').
   unshelve eapply irrLR, rGG', var0conv; eauto using wk1_ren_on; [|gen_typing].
   rewrite <- (@wk1_ren_on Γ F'); apply convty_wk; tea; now symmetry. }
@@ -90,7 +90,7 @@ unshelve econstructor; cbn.
   - eapply redtmwf_refl; gen_typing.
   - constructor.
 + cbn; gen_typing.
-+ change [Γ ||-<zero> tSig F G ≅ tSig F' G'].
++ change [Γ ||-<zero> tSig F G ≅ tSig F' G' @ set].
   unshelve eapply sigmaRed.
   - now eapply UnivEq'.
   - intros; now unshelve (eapply UnivEq', rGG', irrLR; eauto).
@@ -98,7 +98,7 @@ Qed.
 
 Import SigRedTmEq.
 
-Lemma isLRPair_isWfPair {Γ A A' B B' l p} (ΣA : [Γ ||-<l> tSig A B ≅ tSig A' B'])
+Lemma isLRPair_isWfPair {Γ A A' B B' l p} (ΣA : [Γ ||-<l> tSig A B ≅ tSig A' B' @ set])
   (RΣ := (normRedΣ ΣA))
   (Rp : isLRPair RΣ p) :
     isWfPair Γ A B p.
@@ -128,9 +128,9 @@ Context {Γ l A A'} (RA : [Γ ||-Σ<l> A ≅ A'])
 Lemma build_sigRedTmEq
   (eqnf : [Γ |- nf Rt ≅ nf Ru : ParamRedTy.outTyL RA])
   (wfΓ : [|- Γ])
-  (Rfst : [ instKripke wfΓ RA.(PolyRed.shpRed) | _ ||- tFst (nf Rt) ≅ tFst (nf Ru) : _ ])
-  (Rsnd : [ instKripkeSubst RA.(PolyRed.posRed) _ Rfst | _ ||- tSnd (nf Rt) ≅ tSnd (nf Ru) : _ ]) :
-  [LRSig' RA | _ ||- t ≅ u : _].
+  (Rfst : [ instKripke wfΓ RA.(PolyRed.shpRed) | _ ||- tFst (nf Rt) ≅ tFst (nf Ru) : _ @ _ ])
+  (Rsnd : [ instKripkeSubst RA.(PolyRed.posRed) _ Rfst | _ ||- tSnd (nf Rt) ≅ tSnd (nf Ru) : _ @ _ ]) :
+  [LRSig' RA | _ ||- t ≅ u : _ @ _].
 Proof.
   unshelve eexists Rt Ru _; tea.
   - intros; now unshelve now eapply irrLR; rewrite 2!wk_fst; eapply wkLR.
@@ -159,14 +159,14 @@ End Helpers.
 
 
 Lemma build_sigRedTmEq' {Γ l F F' G G'}
-  (RΣ0 : [Γ ||-<l> tSig F G ≅ tSig F' G'])
+  (RΣ0 : [Γ ||-<l> tSig F G ≅ tSig F' G' @ set])
   (RΣ := normRedΣ RΣ0)
   {t u} (Rt : SigRedTm RΣ t) (Ru : SigRedTm RΣ u)
   (Rdom := redΣdom RΣ0)
-  (Rfst : [ Rdom | _ ||- tFst (nf Rt) ≅ tFst (nf Ru) : _ ])
+  (Rfst : [ Rdom | _ ||- tFst (nf Rt) ≅ tFst (nf Ru) : _ @ _ ])
   (Rcod := instKripkeSubst RΣ.(PolyRed.posRed) _ Rfst)
-  (Rsnd : [ Rcod | _ ||- tSnd (nf Rt) ≅ tSnd (nf Ru) : _ ]) :
-  [LRSig' RΣ | _ ||- t ≅ u : _].
+  (Rsnd : [ Rcod | _ ||- tSnd (nf Rt) ≅ tSnd (nf Ru) : _ @ _ ]) :
+  [LRSig' RΣ | _ ||- t ≅ u : _ @ _].
 Proof.
   unshelve eapply (build_sigRedTmEq _ Rt Ru).
   1: escape; gtyping.
@@ -177,8 +177,8 @@ Proof.
 Qed.
 
 Lemma fstRed {l Δ F F' G G' p p'}
-  (RΣ : [Δ ||-<l> tSig F G ≅ tSig F' G'])
-  (RF : [Δ ||-<l> F ≅ F'])
+  (RΣ : [Δ ||-<l> tSig F G ≅ tSig F' G' @ set])
+  (RF : [Δ ||-<l> F ≅ F' @ set])
   (Rp : [Δ ||-<l> p ≅ p' : _ | LRSig' (normRedΣ RΣ)]) :
   [Δ ||-<l> tFst p ≅ tFst p' : _ | RF].
 Proof.
@@ -194,10 +194,10 @@ Proof.
 Qed.
 
 Lemma sndRed {l Δ F F' G G'} {p p'}
-  (RΣ : [Δ ||-<l> tSig F G ≅ tSig F' G'])
+  (RΣ : [Δ ||-<l> tSig F G ≅ tSig F' G' @ set])
   (RΣn := LRSig' (normRedΣ RΣ))
   (Rp : [Δ ||-<l> p ≅ p' : _ | RΣn])
-  (RGfstp : [Δ ||-<l> G[(tFst p)..] ≅ G'[(tFst p')..]]) :
+  (RGfstp : [Δ ||-<l> G[(tFst p)..] ≅ G'[(tFst p')..] @ set]) :
   [Δ ||-<l> tSnd p ≅ tSnd p' : _ | RGfstp].
 Proof.
   eapply redSubstTmEq; cycle 1.
@@ -217,10 +217,10 @@ Proof.
 Qed.
 
 Lemma pairFstRed {Γ A A' B B' a a' b b' l}
-  (RA : [Γ ||-<l> A ≅ A'])
-  (RB : [Γ ,, A ||-<l> B ≅ B'])
+  (RA : [Γ ||-<l> A ≅ A' @ set])
+  (RB : [Γ ,, A ||-<l> B ≅ B' @ set])
   (WtB' : [Γ ,, A' |- B'])
-  (RBa : [Γ ||-<l> B[a..] ≅ B'[a'..] ])
+  (RBa : [Γ ||-<l> B[a..] ≅ B'[a'..] @ set ])
   (Ra : [Γ ||-<l> a ≅ a' : A | RA])
   (Rb : [Γ ||-<l> b ≅ b' : _ | RBa ]) :
   [Γ ||-<l> tFst (tPair A B a b) ≅ tFst (tPair A' B' a' b') : _ | RA].
@@ -231,10 +231,10 @@ Proof.
 Qed.
 
 Lemma pairFstRed' {Γ A A' B B' a a' b b' l}
-  (RA : [Γ ||-<l> A ≅ A'])
-  (RB : [Γ ,, A ||-<l> B ≅ B'])
+  (RA : [Γ ||-<l> A ≅ A' @ set])
+  (RB : [Γ ,, A ||-<l> B ≅ B' @ set])
   (WtB' : [Γ ,, A' |- B'])
-  (RBa : [Γ ||-<l> B[a..] ≅ B'[a'..] ])
+  (RBa : [Γ ||-<l> B[a..] ≅ B'[a'..] @ set ])
   (Ra : [Γ ||-<l> a ≅ a' : A | RA])
   (Rb : [Γ ||-<l> b ≅ b' : _ | RBa ]) :
   [Γ ||-<l> tFst (tPair A B a b) ≅ tFst (tPair A' B' a' b') : _ | RA]
@@ -247,12 +247,12 @@ Proof.
 Qed.
 
 Lemma pairSndRed {Γ A A' B B' a a' b b' l}
-  (RA : [Γ ||-<l> A ≅ A'])
-  (RB : [Γ ,, A ||-<l> B ≅ B'])
+  (RA : [Γ ||-<l> A ≅ A' @ set])
+  (RB : [Γ ,, A ||-<l> B ≅ B' @ set])
   (WtB' : [Γ ,, A' |- B'])
-  (RBa : [Γ ||-<l> B[a..] ≅ B'[a'..] ])
-  (RBfst : [Γ ||-<l> B[(tFst (tPair A B a b))..] ≅ B'[(tFst (tPair A' B' a' b'))..]])
-  (RBfsta : [Γ ||-<l> B[a..] ≅ B[(tFst (tPair A B a b))..]])
+  (RBa : [Γ ||-<l> B[a..] ≅ B'[a'..] @ set ])
+  (RBfst : [Γ ||-<l> B[(tFst (tPair A B a b))..] ≅ B'[(tFst (tPair A' B' a' b'))..] @ set])
+  (RBfsta : [Γ ||-<l> B[a..] ≅ B[(tFst (tPair A B a b))..] @ set])
   (Ra : [Γ ||-<l> a ≅ a' : A | RA])
   (Rb : [Γ ||-<l> b ≅ b' : _ | RBa ]) :
   [Γ ||-<l> tSnd (tPair A B a b) ≅ tSnd (tPair A' B' a' b') : _ | RBfst ].
@@ -265,11 +265,11 @@ Qed.
 
 
 Lemma sigEtaRed {Γ A A' B B' l p p'}
-  (RΣ0 : [Γ ||-<l> tSig A B ≅ tSig A' B'])
+  (RΣ0 : [Γ ||-<l> tSig A B ≅ tSig A' B' @ set])
   (RΣn := normRedΣ RΣ0)
   (RΣ := LRSig' RΣn)
-  (RA : [Γ ||-<l> A ≅ A'])
-  (RBfst : [Γ ||-<l> B[(tFst p)..] ≅ B'[(tFst p')..]])
+  (RA : [Γ ||-<l> A ≅ A' @ set])
+  (RBfst : [Γ ||-<l> B[(tFst p)..] ≅ B'[(tFst p')..] @ set])
   (Rp : [Γ ||-<l> p : _ | RΣ])
   (Rp' : [Γ ||-<l> p' : _ | RΣ])
   (Rfstpp' : [Γ ||-<l> tFst p ≅ tFst p' : _ | RA])
@@ -298,11 +298,11 @@ Qed.
 
 
 Lemma mkPair_isLRPair {Γ A A' A1 B B' B1 a1 b1 l}
-  (RΣ0 : [Γ ||-<l> tSig A B ≅ tSig A' B'])
+  (RΣ0 : [Γ ||-<l> tSig A B ≅ tSig A' B' @ set])
   (RΣ := normRedΣ RΣ0)
-  (RA1 : [Γ ||-<l> A ≅ A1])
-  (RB1 : [Γ ||-<l> B[a1..] ≅ B1[a1..]])
-  (RB1' : forall {Δ a} (ρ : Δ ≤ Γ) (h : [ |- Δ ]), [ (wkLR _ _ _ RA1).(wkRed) ρ h | Δ ||- a : _] -> [ Δ ||-<l> B[a .: ρ >> tRel] ≅ B1[a .: ρ >> tRel]])
+  (RA1 : [Γ ||-<l> A ≅ A1 @ set])
+  (RB1 : [Γ ||-<l> B[a1..] ≅ B1[a1..] @ set])
+  (RB1' : forall {Δ a} (ρ : Δ ≤ Γ) (h : [ |- Δ ]), [ (wkLR _ _ _ _ RA1).(wkRed) ρ h | Δ ||- a : _ @ _] -> [ Δ ||-<l> B[a .: ρ >> tRel] ≅ B1[a .: ρ >> tRel] @ set])
   (Ra1 : [Γ ||-<l> a1 : _ | RA1])
   (Rb1 : [Γ ||-<l> b1 : _ | RB1 ])
 : isLRPair RΣ (tPair A1 B1 a1 b1).
@@ -315,8 +315,8 @@ Proof.
 Qed.
 
 Definition pairSigRedTm {Γ A A' A1 B B' B1 a1 b1 l}
-  (RΣ0 : [Γ ||-<l> tSig A B ≅ tSig A' B'])
-  (RΣ1 : [Γ ||-<l> tSig A B ≅ tSig A1 B1])
+  (RΣ0 : [Γ ||-<l> tSig A B ≅ tSig A' B' @ set])
+  (RΣ1 : [Γ ||-<l> tSig A B ≅ tSig A1 B1 @ set])
   (RΣ := normRedΣ RΣ0)
   (Ra1 : [Γ ||-<l> a1 : _ | redΣdom RΣ0])
   (Rb1 : [Γ ||-<l> b1 : _ | redΣcodfst RΣ0 Ra1])
@@ -332,7 +332,7 @@ Proof.
     escape.
     eapply ty_conv; [ eapply ty_pair; tea| now symmetry].
   + assert (forall {Δ a} (ρ : Δ ≤ Γ) (h : [ |- Δ ]),
-    [ (wkLR _ _ _ RA).(wkRed) ρ h | Δ ||- a : _] -> [ Δ ||-<l> B[a .: ρ >> tRel] ≅ B1[a .: ρ >> tRel]]).
+    [ (wkLR _ _ _ _ RA).(wkRed) ρ h | Δ ||- a : _ @ _] -> [ Δ ||-<l> B[a .: ρ >> tRel] ≅ B1[a .: ρ >> tRel] @ set]).
     { intros * ha; cbn in *.
       pose (RΣ' := (normRedΣ RΣ1).(PolyRed.posRed)).
       unshelve eapply RΣ', irrLR, ha; tea. }
@@ -340,11 +340,11 @@ Proof.
 Defined.
 
 Lemma pairCongRed {Γ A A' B B' a a' b b' l}
-  (RΣ0 : [Γ ||-<l> tSig A B ≅ tSig A' B'])
+  (RΣ0 : [Γ ||-<l> tSig A B ≅ tSig A' B' @ set])
   (RΣ := normRedΣ RΣ0)
   (RΣ' := LRSig' RΣ)
-  (RA : [Γ ||-<l> A ≅ A'])
-  (RBa : [Γ ||-<l> B[a..] ≅ B'[a'..] ])
+  (RA : [Γ ||-<l> A ≅ A' @ set])
+  (RBa : [Γ ||-<l> B[a..] ≅ B'[a'..] @ set ])
   (Ra : [Γ ||-<l> a ≅ a' : A | RA])
   (Rb : [Γ ||-<l> b ≅ b' : _ | RBa ]) :
   [Γ ||-<l> tPair A B a b ≅ tPair A' B' a' b' : _ | RΣ'].

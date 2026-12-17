@@ -13,14 +13,14 @@ Set Primitive Projections.
 Section Weakenings.
   Context `{GenericTypingProperties}.
 
-  Record kripke@{i j k l} {Γ l A B} {RAB : [LogRel@{i j k l} l | Γ ||- A ≅ B]} := {
-    wkRed : forall {Δ} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]), [LogRel@{i j k l} l | Δ ||- A⟨ρ⟩ ≅ B⟨ρ⟩] ;
+  Record kripke@{i j k l} {Γ l s A B} {RAB : [LogRel@{i j k l} l | Γ ||- A ≅ B @ s]} := {
+    wkRed : forall {Δ} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]), [LogRel@{i j k l} l | Δ ||- A⟨ρ⟩ ≅ B⟨ρ⟩ @ s] ;
     wkRedTm : forall {Δ} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]) {t u},
       [Γ ||-<l> t ≅ u : _ | RAB] -> [Δ ||-<l> t⟨ρ⟩ ≅ u⟨ρ⟩ : _ | wkRed ρ wfΔ] ;
   }.
-  Arguments kripke {_ _ _ _} _.
+  Arguments kripke {_ _ _ _ _} _.
 
-  Definition wkStmt@{i j k l} l := (forall Γ A B (R : [LogRel@{i j k l} l | Γ ||- A ≅ B]), kripke R).
+  Definition wkStmt@{i j k l} l := (forall Γ A B s (R : [LogRel@{i j k l} l | Γ ||- A ≅ B @ s]), kripke R).
 
   Lemma wkU {Γ Δ l A B} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]) (h : [Γ ||-U<l> A ≅ B]) : [Δ ||-U<l> A⟨ρ⟩ ≅ B⟨ρ⟩].
   Proof. destruct h; econstructor; tea; change U with U⟨ρ⟩; gen_typing. Defined.
@@ -48,9 +48,9 @@ Section Weakenings.
   Qed.
 
 
-  Lemma wkPoly {Γ l shp shp' pos pos' Δ}  (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) :
-    PolyRed Γ l shp shp' pos pos' ->
-    PolyRed Δ l shp⟨ρ⟩ shp'⟨ρ⟩ pos⟨wk_up shp ρ⟩ pos'⟨wk_up shp' ρ⟩.
+  Lemma wkPoly {Γ l shp shp' pos pos' sdom scod Δ}  (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) :
+    PolyRed Γ l shp shp' pos pos' sdom scod ->
+    PolyRed Δ l shp⟨ρ⟩ shp'⟨ρ⟩ pos⟨wk_up shp ρ⟩ pos'⟨wk_up shp' ρ⟩ sdom scod.
   Proof.
     intros []; opector.
     - intros ? ρ' ?; rewrite 2!wk_comp_ren_on; now eapply shpRed.
@@ -68,9 +68,9 @@ Section Weakenings.
     eapply wft_wk; tea; gtyping.
   Qed.
 
-  Lemma wkParamRedTy {T Γ l A B Δ} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ])
+  Lemma wkParamRedTy {T Γ l A B sdom scod Δ} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ])
     (wkT : forall A B, (T A B)⟨ρ⟩ = T A⟨ρ⟩ B⟨wk_up A ρ⟩) :
-    ParamRedTy T Γ l A B -> ParamRedTy T Δ l A⟨ρ⟩ B⟨ρ⟩.
+    ParamRedTy T Γ l A B sdom scod -> ParamRedTy T Δ l A⟨ρ⟩ B⟨ρ⟩ sdom scod.
   Proof.
     intros []; econstructor.
     1,2: now eapply wkParamTy.
@@ -209,7 +209,7 @@ Section Weakenings.
   Lemma wkLR_rec@{h i j k l} {l} (ih : forall l', l' << l -> wkStmt@{h i j k} l') :
     wkStmt@{i j k l} l.
   Proof.
-    intros Γ A B RAB; revert ih; indLR RAB.
+    intros Γ A B s RAB; revert ih; indLR RAB.
     - intros; now apply wkLRU.
     - intros [] _; unshelve econstructor.
       + intros; apply LRne_; econstructor.

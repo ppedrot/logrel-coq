@@ -12,7 +12,7 @@ Set Printing Universes.
 
 Lemma appcongValid {Γ Γ' F F' G G' t u a b l}
   {VΓ : [||-v Γ ≅ Γ']}
-  {VΠFG : [Γ ||-v<l> tProd F G ≅ tProd F' G' | VΓ]}
+  {VΠFG : [Γ ||-v<l> tProd F G ≅ tProd F' G' @ set | VΓ]}
   (Vtu : [Γ ||-v<l> t ≅ u : tProd F G | VΓ | VΠFG])
   (Vab : [Γ ||-v<l> a ≅ b : F | VΓ | _])
   (VGa := substSΠ VΠFG Vab) :
@@ -26,10 +26,10 @@ Qed.
 
 Lemma appcongValid' {Γ Γ' F F' G G' C C' t u a b l}
   {VΓ : [||-v Γ ≅ Γ']}
-  {VΠFG : [Γ ||-v<l> tProd F G ≅ tProd F' G' | VΓ]}
+  {VΠFG : [Γ ||-v<l> tProd F G ≅ tProd F' G' @ set | VΓ]}
   (Vtu : [Γ ||-v<l> t ≅ u : tProd F G | VΓ | VΠFG])
   (Vab : [Γ ||-v<l> a ≅ b : F | VΓ | validΠdom VΠFG])
-  (VC : [Γ ||-v<l> C ≅ C' | VΓ])
+  (VC : [Γ ||-v<l> C ≅ C' @ set | VΓ])
   (eqC : C = G[a..]):
   [Γ ||-v<l> tApp t a ≅ tApp u b : C | VΓ | VC].
 Proof.
@@ -41,7 +41,7 @@ Qed.
 Lemma appValid {Γ F G t u l}
   {VΓ : [||-v Γ]}
   (* {VF : [Γ ||-v<l> F | VΓ]} *)
-  {VΠFG : [Γ ||-v<l> tProd F G | VΓ]}
+  {VΠFG : [Γ ||-v<l> tProd F G @ set | VΓ]}
   (Vt : [Γ ||-v<l> t : tProd F G | VΓ | VΠFG])
   (Vu : [Γ ||-v<l> u : F | VΓ | _])
   (VGu := substSΠ VΠFG Vu) :

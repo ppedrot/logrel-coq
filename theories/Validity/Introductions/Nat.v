@@ -11,7 +11,7 @@ Context `{GenericTypingProperties}.
 
 Set Printing Primitive Projection Parameters.
 
-Lemma natValid {Γ Γ' l} (VΓ : [||-v Γ ≅ Γ']) : [Γ ||-v<l> tNat | VΓ].
+Lemma natValid {Γ Γ' l} (VΓ : [||-v Γ ≅ Γ']) : [Γ ||-v<l> tNat @ set | VΓ].
 Proof.
   unshelve econstructor; intros; now eapply natRed.
 Defined.
@@ -29,7 +29,7 @@ Proof.
 Qed.
 
 Lemma succValid' {Γ Γ' A A' l n n'} (VΓ : [||-v Γ ≅ Γ'])
-  (VN : [Γ ||-v<l> A ≅ A' | VΓ])
+  (VN : [Γ ||-v<l> A ≅ A' @ set | VΓ])
   (eqA : A = tNat)
   (Veqn : [Γ ||-v<l> n ≅ n' : A | VΓ | VN]) :
   [Γ ||-v<l> tSucc n ≅ tSucc n' : A | VΓ | VN].
@@ -61,8 +61,8 @@ Section NatElimValid.
     (VΓN := validSnoc VΓ VN).
 
   Lemma elimSuccHypTyValid {P Q}
-    (VP : [Γ ,, tNat ||-v<l> P ≅ Q| VΓN]) :
-    [Γ ||-v<l> elimSuccHypTy P  ≅ elimSuccHypTy Q | VΓ].
+    (VP : [Γ ,, tNat ||-v<l> P ≅ Q @ set| VΓN]) :
+    [Γ ||-v<l> elimSuccHypTy P  ≅ elimSuccHypTy Q @ set | VΓ].
   Proof.
     unfold elimSuccHypTy.
     unshelve eapply PiValid.
@@ -74,7 +74,7 @@ Section NatElimValid.
   Qed.
 
   Lemma natElimCongValid {P P' hz hz' hs hs'}
-    (VP : [Γ ,, tNat ||-v<l> P ≅ P' | VΓN ])
+    (VP : [Γ ,, tNat ||-v<l> P ≅ P' @ set | VΓN ])
     (VPz := substS VP (zeroValid VΓ))
     (Vhz : [Γ ||-v<l> hz ≅ hz' : P[tZero..] | VΓ | VPz])
     (Vhs : [Γ ||-v<l> hs ≅ hs' : _ | VΓ | elimSuccHypTyValid VP])
@@ -102,7 +102,7 @@ Lemma natElimValid {Γ Γ' l P hz hz' hs hs' n n'}
     (VΓ : [||-v Γ ≅ Γ'])
     (VN := natValid (l:=l) VΓ)
     (VΓN := validSnoc VΓ VN)
-    (VP : [Γ ,, tNat ||-v<l> P | VΓN])
+    (VP : [Γ ,, tNat ||-v<l> P @ set | VΓN])
     (VPz := substS VP (zeroValid VΓ))
     (Vhz : [Γ ||-v<l> hz ≅ hz' : P[tZero..] | VΓ | VPz])
     (Vhs : [Γ ||-v<l> hs ≅ hs' : _ | VΓ | elimSuccHypTyValid VΓ VP])
@@ -117,7 +117,7 @@ Section NatElimRedValid.
     (VN := natValid (l:=l) VΓ)
     (VΓN := validSnoc VΓ VN)
     { P P' hz hz' hs hs'}
-    (VP : [Γ ,, tNat ||-v<l> P ≅ P' | VΓN ])
+    (VP : [Γ ,, tNat ||-v<l> P ≅ P' @ set | VΓN ])
     (VPz := substS VP (zeroValid VΓ))
     (Vhz : [Γ ||-v<l> hz ≅ hz' : P[tZero..] | VΓ | VPz])
     (Vhs : [Γ ||-v<l> hs ≅ hs' : _ | VΓ | elimSuccHypTyValid VΓ VP]).

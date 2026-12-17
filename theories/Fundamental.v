@@ -26,7 +26,7 @@ Module FundTy.
   Record FundTy `{GenericTypingProperties} {Γ : context} {A : term}
   : Type := {
     VΓ : [||-v Γ ];
-    VA : [ Γ ||-v< one > A | VΓ ]
+    VA : [ Γ ||-v< one > A @ set | VΓ ]
   }.
 
   Arguments FundTy {_ _ _ _ _ _ _ _ _ _}.
@@ -39,7 +39,7 @@ Module FundTyEq.
     {Γ : context} {A B : term}
   : Type := {
     VΓ : [||-v Γ ];
-    VAB : [ Γ ||-v< one > A ≅ B | VΓ ]
+    VAB : [ Γ ||-v< one > A ≅ B @ set | VΓ ]
   }.
   Arguments FundTyEq {_ _ _ _ _ _ _ _ _ _}.
 End FundTyEq.
@@ -51,7 +51,7 @@ Module FundTm.
     {Γ : context} {A t : term}
   : Type := {
     VΓ : [||-v Γ ];
-    VA : [ Γ ||-v< one > A | VΓ ];
+    VA : [ Γ ||-v< one > A @ set | VΓ ];
     Vt : [ Γ ||-v< one > t : A | VΓ | VA ];
   }.
   Arguments FundTm {_ _ _ _ _ _ _ _ _ _}.
@@ -64,7 +64,7 @@ Module FundTmEq.
     {Γ : context} {A t u : term}
   : Type := {
     VΓ : [||-v Γ ];
-    VA : [ Γ ||-v< one > A | VΓ ];
+    VA : [ Γ ||-v< one > A @ set | VΓ ];
     Vtu : [ Γ ||-v< one > t ≅ u : A | VΓ | VA ];
   }.
   Arguments FundTmEq {_ _ _ _ _ _ _ _ _ _}.
@@ -148,7 +148,8 @@ Section Fundamental.
   Proof.
     intros Γ n d FΓ hin.
     unshelve econstructor; tea.
-    + pose proof (in_ctx_valid hin FΓ) as (?&?&?).
+    + pose proof (in_ctx_valid hin FΓ) as (?&s&?&?).
+      destruct (sort_unique set s).
       now eapply lrefl, embValidTyOne.
     + now eapply varnValid.
   Qed.
@@ -418,7 +419,7 @@ Section Fundamental.
   Proof.
     intros * [] [] [].
     (* assert (VA' : [Γ ||-v<one> A | VΓ]) by now eapply univValid. *)
-    assert (VAB : [Γ ||-v<one> A ≅ B | VΓ ]) by now unshelve (eapply univValid; irrValid).
+    assert (VAB : [Γ ||-v<one> A ≅ B @ set | VΓ ]) by now unshelve (eapply univValid; irrValid).
     econstructor. eapply PiValidU; tea; irrValid.
     Unshelve. all: irrValid.
   Qed.
@@ -444,9 +445,9 @@ Section Fundamental.
     FundTmEq (Γ,, A) B t u -> FundTmEq Γ (tProd A B) (tLambda A' t) (tLambda A'' u).
   Proof.
     intros * [VΓ] [? VA'] [? VA''] [].
-    assert (VAeq : [_ ||-v<one> A' ≅ A'' | VΓ]) by irrValid.
+    assert (VAeq : [_ ||-v<one> A' ≅ A'' @ set | VΓ]) by irrValid.
     pose proof (validSnoc _ VA'); pose proof (validSnoc _ VA'').
-    assert (VB : [_ ||-v<one> B | validSnoc VΓ VAeq]) by irrValid.
+    assert (VB : [_ ||-v<one> B @ set | validSnoc VΓ VAeq]) by irrValid.
     assert (Vteq : [_ ||-v<one> t ≅ u : _ | _ | VB]) by irrValid.
     pose proof (lamCongValid VAeq  VB Vteq).
     econstructor.
@@ -686,11 +687,11 @@ Section Fundamental.
     FundTmEq Γ B[a..] b b' -> FundTmEq Γ (tSig A B) (tPair A' B' a b) (tPair A'' B'' a' b').
   Proof.
     intros * [VΓ VA] [? VA'] [? VA''] [? VB] [? VB''] [?? Va] [?? Vb].
-    assert (VAeq : [_ ||-v<one> A' ≅ A'' | VΓ]) by irrValid.
+    assert (VAeq : [_ ||-v<one> A' ≅ A'' @ set | VΓ]) by irrValid.
     pose proof (validSnoc _ VA'); pose proof (validSnoc _ VA'').
-    assert (VBeq0 : [_ ||-v<one> B ≅ B' | validSnoc VΓ VAeq]) by irrValid.
-    assert (VBeq1 : [_ ||-v<one> B ≅ B'' | validSnoc VΓ VAeq]) by irrValid.
-    assert (VBeq2 : [_ ||-v<one> B' ≅ B'' | validSnoc VΓ VAeq]) by irrValid.
+    assert (VBeq0 : [_ ||-v<one> B ≅ B' @ set | validSnoc VΓ VAeq]) by irrValid.
+    assert (VBeq1 : [_ ||-v<one> B ≅ B'' @ set | validSnoc VΓ VAeq]) by irrValid.
+    assert (VBeq2 : [_ ||-v<one> B' ≅ B'' @ set | validSnoc VΓ VAeq]) by irrValid.
     assert (Vaeq : [_ ||-v<one> a ≅ a' : _ | _ | VAeq]) by irrValid.
     pose proof (substS VBeq0 Vaeq).
     pose proof (substS VBeq1 Vaeq).
@@ -844,7 +845,7 @@ Section Fundamental.
     intros * [] [?? Vx] [? VA'] [?? Vx'] [? VP] [?? Vhr] [?? Vy] [?? Ve].
     unshelve epose proof (VΓext :=idElimMotiveCtxEq (x:=x) (x':=x') _ VA' _); [irrValid|].
     unfold idElimMotiveCtxEqStmt in *.
-    assert (VPext : [ _ ||-v<one> P ≅ P' | VΓext]) by irrValid.
+    assert (VPext : [ _ ||-v<one> P ≅ P' @ set | VΓext]) by irrValid.
     unshelve epose proof (VId := IdValid (x:=x) (x':=x') (y:=y) (y':=y') _ VA' _ _).
     1-2: irrValid.
     assert (Ve' : [_ ||-v<one> e ≅ e' : _ | _ | VId]) by irrValid.

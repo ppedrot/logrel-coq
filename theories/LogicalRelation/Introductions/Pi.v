@@ -8,13 +8,13 @@ Set Universe Polymorphism.
 Section PolyRedPi.
   Context `{GenericTypingProperties}.
 
-  Lemma LRPiPoly0 {Γ l A A' B B'} (wfΓ : [|- Γ]) (PAB : PolyRed Γ l A A' B B') : [Γ ||-Π<l> tProd A B ≅ tProd A' B'].
+  Lemma LRPiPoly0 {Γ l A A' B B'} (wfΓ : [|- Γ]) (PAB : PolyRed Γ l A A' B B' set set) : [Γ ||-Π<l> tProd A B ≅ tProd A' B'].
   Proof.
     eapply mkParamRedTy; tea; intros; gtyping.
   Defined.
 
-  Definition LRPiPoly {Γ l A A' B B'} (wfΓ : [|- Γ]) (PAB : PolyRed Γ l A A' B B') :
-    [Γ ||-<l> tProd A B ≅ tProd A' B'] :=
+  Definition LRPiPoly {Γ l A A' B B'} (wfΓ : [|- Γ]) (PAB : PolyRed Γ l A A' B B' set set) :
+    [Γ ||-<l> tProd A B ≅ tProd A' B' @ set] :=
     LRPi' (LRPiPoly0 wfΓ PAB).
 
 End PolyRedPi.

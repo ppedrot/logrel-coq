@@ -25,9 +25,9 @@ Module IdRedTyPack.
     redL : [Γ |- A :⤳*: tId tyL lhsL rhsL] ;
     redR : [Γ |- B :⤳*: tId tyR lhsR rhsR] ;
     eq : [Γ |- tId tyL lhsL rhsL ≅ tId tyR lhsR rhsR] ;
-    tyRed : LRPack@{i} Γ tyL tyR ;
-    lhsRed : [ tyRed | Γ ||- lhsL ≅ lhsR : _ ] ;
-    rhsRed : [ tyRed | Γ ||- rhsL ≅ rhsR : _ ] ;
+    tyRed : LRPack@{i} Γ tyL tyR set ;
+    lhsRed : [ tyRed | Γ ||- lhsL ≅ lhsR : _ @ _ ] ;
+    rhsRed : [ tyRed | Γ ||- rhsL ≅ rhsR : _ @ _ ] ;
     (* Bake in PER property for reducible conversion at ty  to cut dependency cycles *)
     tyPER : PER tyRed.(LRPack.eqTm) ;
   }.
@@ -66,10 +66,10 @@ Section IdRedTmEq.
     [Γ |- x' : A'] ->
     [Γ |- IA.(IdRedTyPack.tyL) ≅ A] ->
     [Γ |- IA.(IdRedTyPack.tyL) ≅ A'] ->
-    [IA.(IdRedTyPack.tyRed) | _ ||- IA.(IdRedTyPack.lhsL) ≅ x : _ ] ->
-    [IA.(IdRedTyPack.tyRed) | _ ||- IA.(IdRedTyPack.lhsL) ≅ x' : _ ] ->
-    [IA.(IdRedTyPack.tyRed) | _ ||- IA.(IdRedTyPack.rhsL) ≅ x : _ ] ->
-    [IA.(IdRedTyPack.tyRed) | _ ||- IA.(IdRedTyPack.rhsL) ≅ x' : _ ] ->
+    [IA.(IdRedTyPack.tyRed) | _ ||- IA.(IdRedTyPack.lhsL) ≅ x : _ @ _ ] ->
+    [IA.(IdRedTyPack.tyRed) | _ ||- IA.(IdRedTyPack.lhsL) ≅ x' : _ @ _ ] ->
+    [IA.(IdRedTyPack.tyRed) | _ ||- IA.(IdRedTyPack.rhsL) ≅ x : _ @ _ ] ->
+    [IA.(IdRedTyPack.tyRed) | _ ||- IA.(IdRedTyPack.rhsL) ≅ x' : _ @ _ ] ->
     IdPropEq (tRefl A x) (tRefl A' x')
   | neReq {ne ne'} : [Γ ||-NeNf ne ≅ ne' : IdRedTyPack.outTy IA] -> IdPropEq ne ne'.
 

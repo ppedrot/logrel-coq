@@ -201,12 +201,18 @@ Reserved Notation "[ K | Γ ||- t : A | R ]"  (at level 0, K, Γ, t, A, R at lev
 (** The terms t and u are reducibly convertible at type A in Γ, given the proof R than A is reducible, according to the kit K *)
 Reserved Notation "[ K | Γ ||- t ≅ u : A | R ]" (at level 0, K, Γ, t, u, A, R at level 50).
 
+(** The types A and B are reducibly convertible in Γ at sort s, according to the kit K *)
+Reserved Notation "[ K | Γ ||- A ≅ B @ s ]" (at level 0, K, Γ, A, B, s at level 50).
 (** The types A and B are reducibly equal in Γ, according to the pack P for Γ and A *)
 Reserved Notation "[ P | Γ ||- A ≅ B ]" (at level 0, P, Γ, A, B at level 50).
 (** The term t is reducible at type A in Γ, according to the pack P *)
 Reserved Notation "[ P | Γ ||- t : A ]" (at level 0, P, Γ, t, A at level 50).
 (** The terms t and u are reducibly equal at type A in Γ, according to the pack P *)
 Reserved Notation "[ P | Γ ||- t ≅ u : A ]" (at level 0, P, Γ, t, u, A at level 50).
+(** Variants of the above, where the sort s of A is explicit *)
+Reserved Notation "[ P | Γ ||- t : A @ s ]" (at level 0, P, Γ, t, A, s at level 50).
+Reserved Notation "[ P | Γ ||- t ≅ u : A @ s ]" (at level 0, P, Γ, t, u, A, s at level 50).
+Reserved Notation "[ P | Γ ||- t ≅ u : A ≅ B @ s ]" (at level 0, P, Γ, t, u, A, B, s at level 50).
 
 (** Set level l is (strictly) smaller than type level l' *)
 Reserved Notation "l << l'" (at level 70, l' at next level).
@@ -243,8 +249,10 @@ Reserved Notation "[ Γ ||-Π t ≅ u : A | ΠA ]" (at level 0, Γ, t, u, A, ΠA
 Reserved Notation "[ Γ ||-< l >U]" (at level 0, Γ, l at level 50).
 (** The type A is reducible as a Π type in Γ at level l *)
 Reserved Notation "[ Γ ||-< l >Π  A ]" (at level 0, Γ, l, A at level 50).
-(** The type A is reducible in Γ at level l *)
-Reserved Notation "[ Γ ||-< l >  A ]" (at level 0, Γ, l, A at level 50).
+(** The type A is reducible in Γ at level l and sort s *)
+Reserved Notation "[ Γ ||-< l >  A @ s ]" (at level 0, Γ, l, A, s at level 50).
+(** The types A and B are reducibly convertible in Γ at level l and sort s *)
+Reserved Notation "[ Γ ||-< l >  A ≅ B @ s ]" (at level 0, Γ, l, A, B, s at level 50).
 (** The types A and B are reducibly convertible in Γ at level l, given the proof R that A is reducible *)
 Reserved Notation "[ Γ ||-< l >  A ≅ B | R ]" (at level 0, Γ, l, A, B, R at level 50).
 (** The term t is reducible at type A and level l in Γ, given the proof R that A is reducible *)
@@ -274,11 +282,11 @@ Reserved Notation "[ Γ ||-Id< l > t ≅ u : A | RA ]" (at level 0, Γ, l, t, u,
 Reserved Notation "[||-v Γ ]" (at level 0, Γ at level 50).
 Reserved Notation "[ Δ ||-v σ : Γ | VΓ | wfΔ ]" (at level 0, Δ, σ, Γ, VΓ, wfΔ at level 50).
 Reserved Notation "[ Δ ||-v σ ≅ σ' : Γ | VΓ | wfΔ | vσ ]" (at level 0, Δ, σ, σ', Γ, VΓ, wfΔ, vσ at level 50).
-Reserved Notation "[ Γ ||-v< l > A | VΓ ]" (at level 0, Γ, l , A, VΓ at level 50).
+Reserved Notation "[ Γ ||-v< l > A @ s | VΓ ]" (at level 0, Γ, l , A, s, VΓ at level 50).
 Reserved Notation "[ P | Δ ||-v σ : Γ | wfΔ ]" (at level 0, P, Δ, σ, Γ, wfΔ at level 50).
 Reserved Notation "[ P | Δ ||-v σ ≅ σ' : Γ | wfΔ | vσ ]"  (at level 0, P, Δ, σ, σ', Γ, wfΔ, vσ at level 50).
 Reserved Notation "[ R | ||-v Γ ]"  (at level 0, R, Γ at level 50).
 Reserved Notation "[ R | Δ ||-v σ : Γ | RΓ | wfΔ ]"  (at level 0, R, Δ, σ, Γ, RΓ, wfΔ at level 50).
 Reserved Notation "[ R | Δ ||-v σ ≅ σ' : Γ | RΓ | wfΔ | vσ ]" (at level 0, R, Δ, σ, σ', Γ, RΓ, wfΔ, vσ at level 50).
-Reserved Notation "[ P | Γ ||-v< l > A ]"  (at level 0, P, Γ, l, A at level 50).
+Reserved Notation "[ P | Γ ||-v< l > A @ s ]"  (at level 0, P, Γ, l, A, s at level 50).
 

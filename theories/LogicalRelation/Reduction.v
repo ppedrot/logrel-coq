@@ -18,10 +18,10 @@ Proof.
   intros ?? []; constructor; tea; etransitivity; tea; now eapply redtm_conv.
 Qed.
 
-Lemma redSubst {Γ A B B' l} :
-  [Γ ||-<l> B ≅ B'] ->
+Lemma redSubst {Γ A B B' l s} :
+  [Γ ||-<l> B ≅ B' @ s] ->
   [Γ |- A ⤳* B] ->
-  [Γ ||-<l> A ≅ B'].
+  [Γ ||-<l> A ≅ B' @ s].
 Proof.
   intros lr; revert A; indLR lr.
   - intros [] **; apply LRU_.
@@ -40,10 +40,10 @@ Proof.
     econstructor; tea; now eapply red_redtywf_trans.
 Qed.
 
-Lemma redwfSubst {Γ A B B' l} :
-  [Γ ||-<l> B ≅ B'] ->
+Lemma redwfSubst {Γ A B B' l s} :
+  [Γ ||-<l> B ≅ B' @ s] ->
   [Γ |- A :⤳*: B] ->
-  [Γ ||-<l> A ≅ B'].
+  [Γ ||-<l> A ≅ B' @ s].
 Proof.
   intros ? []; now eapply redSubst.
 Qed.
@@ -80,7 +80,7 @@ Proof.
   now eapply red_redtmwf_trans.
 Defined.
 
-Lemma redSubstLeftTmEq {Γ A B t u v l} (RA : [Γ ||-<l> A ≅ B]) :
+Lemma redSubstLeftTmEq {Γ A B t u v l s} (RA : [Γ ||-<l> A ≅ B @ s]) :
   [Γ ||-<l> u ≅ v : A | RA] ->
   [Γ |- t ⤳* u : A ] ->
   [Γ ||-<l> t ≅ v : A | RA].
@@ -113,7 +113,7 @@ Qed.
 
 
 
-Lemma redSubstTmEq {Γ A A' tl tr ul ur l} (RA : [Γ ||-<l> A ≅ A']) :
+Lemma redSubstTmEq {Γ A A' tl tr ul ur l s} (RA : [Γ ||-<l> A ≅ A' @ s]) :
   [Γ ||-<l> ul ≅ ur : A | RA] ->
   [Γ |- tl ⤳* ul : A ] ->
   [Γ |- tr ⤳* ur : A' ] ->
@@ -126,7 +126,7 @@ Proof.
   eapply redSubstLeftTmEq; tea; now symmetry.
 Qed.
 
-Lemma redSubstTmEq' {Γ A A' tl tr ul ur l} (RA : [Γ ||-<l> A ≅ A']) :
+Lemma redSubstTmEq' {Γ A A' tl tr ul ur l s} (RA : [Γ ||-<l> A ≅ A' @ s]) :
   [Γ ||-<l> ul ≅ ur : A | RA] ->
   [Γ |- tl ⤳* ul : A ] ->
   [Γ |- tr ⤳* ur : A' ] ->
@@ -138,7 +138,7 @@ Proof.
   + eapply redSubstLeftTmEq; tea; now eapply urefl, irrLRConv.
 Qed.
 
-Lemma redwfSubstTmEq {Γ A t u v l} (RA : [Γ ||-<l> A]) :
+Lemma redwfSubstTmEq {Γ A t u v l s} (RA : [Γ ||-<l> A @ s]) :
   [Γ ||-<l> u ≅ v : A | RA] ->
   [Γ |- t :⤳*: u : A ] ->
   [Γ ||-<l> t ≅ v : A | RA].
@@ -146,8 +146,8 @@ Proof.
   intros ? []; now eapply redSubstLeftTmEq.
 Qed.
 
-Lemma redFwd {Γ l A B} (lr : [Γ ||-<l> A ≅ B]) :
-  [Γ ||-<l> (whredtyL lr).(tyred_whnf) ≅ (whredtyR lr).(tyred_whnf)].
+Lemma redFwd {Γ l s A B} (lr : [Γ ||-<l> A ≅ B @ s]) :
+  [Γ ||-<l> (whredtyL lr).(tyred_whnf) ≅ (whredtyR lr).(tyred_whnf) @ s].
 Proof.
   indLR lr.
   - intros []; cbn in *; apply LRU_; econstructor; tea; gtyping.
@@ -167,8 +167,8 @@ Proof.
     all: tea.
 Qed.
 
-Lemma redFwd' {Γ l A B} (lr : [Γ ||-<l> A ≅ B]) :
-  [Γ ||-<l> A ≅ (whredtyL lr).(tyred_whnf)] × [Γ ||-<l> B ≅ (whredtyR lr).(tyred_whnf)].
+Lemma redFwd' {Γ l s A B} (lr : [Γ ||-<l> A ≅ B @ s]) :
+  [Γ ||-<l> A ≅ (whredtyL lr).(tyred_whnf) @ s] × [Γ ||-<l> B ≅ (whredtyR lr).(tyred_whnf) @ s].
 Proof.
   split.
   - eapply redSubst; [eapply lrefl, redFwd|]; gtyping.
@@ -198,7 +198,7 @@ Proof.
   cbn in *; eapply redtmwf_refl; gtyping.
 Defined.
 
-Lemma redTmFwd {Γ l A B t u} {RA : [Γ ||-<l> A ≅ B]}
+Lemma redTmFwd {Γ l s A B t u} {RA : [Γ ||-<l> A ≅ B @ s]}
   (Rtu : [Γ ||-<l> t ≅ u : A | RA]) :
   [Γ ||-<l> (whredtmL Rtu).(tmred_whnf) ≅ (whredtmR Rtu).(tmred_whnf) : _  | RA].
 Proof.
@@ -216,13 +216,13 @@ Proof.
   eapply redTyRecBwd, redFwd.
 Qed.
 
-Lemma redTmFwd' {Γ l A B t u} {RA : [Γ ||-<l> A ≅ B]}
+Lemma redTmFwd' {Γ l s A B t u} {RA : [Γ ||-<l> A ≅ B @ s]}
   (Rtu : [Γ ||-<l> t ≅ u : A | RA]) :
   [× [Γ ||-<l> t ≅ (whredtmL Rtu).(tmred_whnf) : _| RA],
     [Γ ||-<l> (whredtmL Rtu).(tmred_whnf) ≅ (whredtmR Rtu).(tmred_whnf) : _  | RA],
     [Γ ||-<l> (whredtmR Rtu).(tmred_whnf) ≅ u : _ | RA],
-    [Γ ||-<l> A ≅ (whredtyL RA).(tyred_whnf)] &
-    [Γ ||-<l> A ≅ (whredtyR RA).(tyred_whnf)] ].
+    [Γ ||-<l> A ≅ (whredtyL RA).(tyred_whnf) @ s] &
+    [Γ ||-<l> A ≅ (whredtyR RA).(tyred_whnf) @ s] ].
 Proof.
   pose proof (redTmFwd Rtu); pose proof (redFwd' RA) as [RAwh RBwh].
   split; tea.

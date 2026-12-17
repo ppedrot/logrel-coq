@@ -7,7 +7,6 @@ Set Primitive Projections.
 Set Universe Polymorphism.
 Set Polymorphic Inductive Cumulativity.
 
-
 (** ** Reducibility of a polynomial A,, B  *)
 
 Module PolyRedPack.
@@ -18,12 +17,12 @@ Module PolyRedPack.
 
   Record PolyRedPack@{i} `{ta : tag}
     `{WfContext ta} `{WfType ta} `{ConvType ta}
-    {Γ : context} {shp shp' pos pos' : term}
+    {Γ : context} {shp shp' pos pos' : term} {sdom scod : sort}
   : Type (* @ max(Set, i+1) *) := {
-    shpRed {Δ} (ρ : Δ ≤ Γ) : [ |- Δ ] -> LRPack@{i} Δ shp⟨ρ⟩ shp'⟨ρ⟩ ;
+    shpRed {Δ} (ρ : Δ ≤ Γ) : [ |- Δ ] -> LRPack@{i} Δ shp⟨ρ⟩ shp'⟨ρ⟩ sdom;
     posRed {Δ} {a b} (ρ : Δ ≤ Γ) (h : [ |- Δ ]) :
-        [ (shpRed ρ h) |  Δ ||- a ≅ b : shp⟨ρ⟩ ≅ shp'⟨ρ⟩] ->
-        LRPack@{i} Δ (pos[a .: (ρ >> tRel)]) (pos'[b .: (ρ >> tRel)]);
+        [ (shpRed ρ h) |  Δ ||- a ≅ b : shp⟨ρ⟩ ≅ shp'⟨ρ⟩ @ sdom] ->
+        LRPack@{i} Δ (pos[a .: (ρ >> tRel)]) (pos'[b .: (ρ >> tRel)]) scod;
   }.
 
   Arguments PolyRedPack {_ _ _ _}.
@@ -34,15 +33,15 @@ Module PolyRedPack.
   to be accepted. We later on show an induction principle that does not have this separation to
   make reasoning easier. *)
   Record PolyRedPackAdequate@{i j} `{ta : tag}
-    `{WfContext ta} `{WfType ta} `{ConvType ta} {shp shp' pos pos' : term}
-    {Γ : context} {R : RedRel@{i j}}  {PA : PolyRedPack@{i} Γ shp shp' pos pos'}
+    `{WfContext ta} `{WfType ta} `{ConvType ta} {shp shp' pos pos' : term} {sdom scod}
+    {Γ : context} {R : RedRel@{i j}}  {PA : PolyRedPack@{i} Γ shp shp' pos pos' sdom scod}
   : Type@{j} := {
     shpAd {Δ} (ρ : Δ ≤ Γ) (h : [ |- Δ ]) : LRPackAdequate@{i j} R (PA.(shpRed) ρ h);
-    posAd {Δ a b} (ρ : Δ ≤ Γ) (h : [ |- Δ ]) (ha : [ PA.(shpRed) ρ h | Δ ||- a ≅ b : shp⟨ρ⟩ ])
+    posAd {Δ a b} (ρ : Δ ≤ Γ) (h : [ |- Δ ]) (ha : [ PA.(shpRed) ρ h | Δ ||- a ≅ b : shp⟨ρ⟩ @ _])
       : LRPackAdequate@{i j} R (PA.(posRed) ρ h ha);
   }.
 
-  Arguments PolyRedPackAdequate {_ _ _ _ _ _ _ _ _}.
+  Arguments PolyRedPackAdequate {_ _ _ _ _ _ _ _ _ _ _}.
 
 End PolyRedPack.
 
@@ -71,7 +70,7 @@ Module ParamRedTyPack.
   Record ParamRedTyPack {T : term -> term -> term}
     `{ta : tag} `{WfContext ta}
     `{WfType ta} `{ConvType ta} `{RedType ta}
-    {Γ : context} {A B : term}
+    {Γ : context} {A B : term} {sdom scod}
   : Type := {
     domL : term ;
     domR : term ;
@@ -82,7 +81,7 @@ Module ParamRedTyPack.
     eqdom : [Γ |- domL ≅ domR];
     eq : [Γ |- T domL codL ≅ T domR codR];
 
-    polyRed : PolyRedPack Γ domL domR codL codR ;
+    polyRed : PolyRedPack Γ domL domR codL codR sdom scod;
   }.
 
 
@@ -91,23 +90,23 @@ Module ParamRedTyPack.
   Definition outTy {T : term -> term -> term}
     `{ta : tag} `{WfContext ta}
     `{WfType ta} `{ConvType ta} `{RedType ta}
-    {Γ : context} {A B : term} (PA : ParamRedTyPack (T:=T) Γ A B) :=
+    {Γ : context} {A B : term} {sdom scod} (PA : ParamRedTyPack (T:=T) Γ A B sdom scod) :=
     T PA.(domL) PA.(codL).
 
-  Arguments outTy {_ _ _ _ _ _ _ _ _} _ /.
+  Arguments outTy {_ _ _ _ _ _ _ _ _ _ _} _ /.
 
   Definition whredL0 {T : term -> term -> term}
     `{ta : tag} `{WfContext ta} `{WfType ta} `{ConvType ta} `{RedType ta}
-    {Γ : context} {A B : term} :
+    {Γ : context} {A B : term} {sdom scod} :
     (forall a b, isType (T a b)) ->
-    ParamRedTyPack (T:=T) Γ A B -> [Γ |- A ↘ ].
+    ParamRedTyPack (T:=T) Γ A B sdom scod -> [Γ |- A ↘ ].
   Proof. intros h []; now eapply whred. Defined.
 
   Definition whredR0 {T : term -> term -> term}
     `{ta : tag} `{WfContext ta} `{WfType ta} `{ConvType ta} `{RedType ta}
-    {Γ : context} {A B : term} :
+    {Γ : context} {A B : term} {sdom scod} :
     (forall a b, isType (T a b)) ->
-    ParamRedTyPack (T:=T) Γ A B -> [Γ |- B ↘ ].
+    ParamRedTyPack (T:=T) Γ A B sdom scod -> [Γ |- B ↘ ].
   Proof. intros h []; now eapply whred. Defined.
 
 End ParamRedTyPack.

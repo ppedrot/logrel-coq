@@ -13,8 +13,8 @@ Section PiValidity.
 
   Lemma validΠdom {Γ Γ' F F' G G' l}
     {VΓ : [||-v Γ ≅ Γ']}
-    (VΠ : [Γ ||-v<l> tProd F G ≅ tProd F' G' | VΓ]) :
-    [Γ ||-v<l> F ≅ F' | VΓ].
+    (VΠ : [Γ ||-v<l> tProd F G ≅ tProd F' G' @ set | VΓ]) :
+    [Γ ||-v<l> F ≅ F' @ set | VΓ].
   Proof.
     constructor; intros ? wfΔ ?? Vσ.
     pose proof (RΠ := validTyExt VΠ wfΔ Vσ).
@@ -24,8 +24,8 @@ Section PiValidity.
 
   Lemma validΠcod {Γ Γ' F F' G G' l}
     {VΓ : [||-v Γ ≅ Γ']}
-    (VΠ : [Γ ||-v<l> tProd F G ≅ tProd F' G' | VΓ]) :
-    [Γ,, F ||-v<l> G ≅ G' | validSnoc VΓ (validΠdom VΠ)].
+    (VΠ : [Γ ||-v<l> tProd F G ≅ tProd F' G' @ set | VΓ]) :
+    [Γ,, F ||-v<l> G ≅ G' @ set | validSnoc VΓ (validΠdom VΠ)].
   Proof.
     constructor; intros ? wfΔ ?? [Vσ hd].
     pose proof (RΠ := validTyExt VΠ wfΔ Vσ).
@@ -36,15 +36,15 @@ Section PiValidity.
 
   Lemma substSΠ {Γ Γ' F F' G G' t u l}
     {VΓ : [||-v Γ ≅ Γ']}
-    (VΠ : [Γ ||-v<l> tProd F G ≅ tProd F' G' | VΓ])
+    (VΠ : [Γ ||-v<l> tProd F G ≅ tProd F' G' @ set | VΓ])
     (Vt : [Γ ||-v<l> t ≅ u : F | VΓ | validΠdom VΠ]) :
-    [_ ||-v<l> G[t..] ≅ G'[u..] | VΓ].
+    [_ ||-v<l> G[t..] ≅ G'[u..] @ set | VΓ].
   Proof. eapply substS ; tea; eapply validΠcod. Qed.
 
   Definition PiValid {l Γ Γ' F F' G G'} (VΓ : [||-v Γ ≅ Γ'])
-    (VF : [Γ ||-v< l > F ≅ F' | VΓ ])
-    (VG : [Γ ,, F ||-v< l > G ≅ G' | validSnoc VΓ VF]) :
-    [Γ ||-v< l > tProd F G ≅ tProd F' G' | VΓ].
+    (VF : [Γ ||-v< l > F ≅ F' @ set | VΓ ])
+    (VG : [Γ ,, F ||-v< l > G ≅ G' @ set | validSnoc VΓ VF]) :
+    [Γ ||-v< l > tProd F G ≅ tProd F' G' @ set | VΓ].
   Proof.
     constructor; intros; rewrite 2!subst_prod.
     eapply LRPi', substParamRedTy; tea; intros; gtyping.
@@ -53,10 +53,10 @@ Section PiValidity.
 
   Lemma PiValidU {Γ Γ' F F' G G'}
     (VΓ : [||-v Γ ≅ Γ'])
-    (VF : [ Γ ||-v< one > F ≅ F' | VΓ ])
+    (VF : [ Γ ||-v< one > F ≅ F' @ set | VΓ ])
     (VΓF := validSnoc VΓ VF)
-    (VU : [ Γ ||-v< one > U | VΓ ])
-    (VU' : [ Γ ,, F ||-v< one > U | VΓF ])
+    (VU : [ Γ ||-v< one > U @ set | VΓ ])
+    (VU' : [ Γ ,, F ||-v< one > U @ set | VΓF ])
     (VFU : [ Γ ||-v< one > F ≅ F' : U | VΓ | VU ])
     (VGU : [ Γ ,, F ||-v< one > G ≅ G' : U | VΓF | VU' ]) :
     [ Γ ||-v< one > tProd F G ≅ tProd F' G' : U | VΓ | UValid VΓ ].
@@ -73,7 +73,7 @@ Section PiValidity.
     unshelve econstructor.
     1,2: econstructor; [apply redtmwf_refl; cbn; eapply ty_prod; tea| constructor].
     1: cbn in *; gtyping.
-    enough (h : [ Δ ||-< zero > (tProd F G)[σ] ≅ (tProd F' G')[σ']]) by exact (cumLR h).
+    enough (h : [ Δ ||-< zero > (tProd F G)[σ] ≅ (tProd F' G')[σ'] @ set]) by exact (cumLR h).
     eapply validTyExt; tea; unshelve eapply PiValid; tea.
     eapply convValidTy; exact VG0.
   Qed.

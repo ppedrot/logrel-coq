@@ -6,32 +6,32 @@ From LogRel.Validity Require Import Validity Irrelevance Properties.
 Set Universe Polymorphism.
 Set Printing Primitive Projection Parameters.
 
-Definition packed_valid_ty `{GenericTypingProperties} l :=
-  packed_ciper (VAdequate VR) (fun Γ Γ' VΓ => typeValidity Γ Γ' VΓ l).
+Definition packed_valid_ty `{GenericTypingProperties} l s :=
+  packed_ciper (VAdequate VR) (fun Γ Γ' VΓ => typeValidity Γ Γ' VΓ l s).
 
-Instance packed_valid_tyPER `{GenericTypingProperties} l : PER (packed_valid_ty l) :=
+Instance packed_valid_tyPER `{GenericTypingProperties} l s : PER (packed_valid_ty l s) :=
   packed_ciper_per.
 
-Definition mkVty `{GenericTypingProperties} {l Γ Γ' A A'} {VΓ : [||-v Γ ≅ Γ']} (VA : [_ ||-v<l> A ≅ A' | VΓ]) :
-  packed_valid_ty l (& Γ, A)  (& Γ', A') := (& VΓ ; VA ).
+Definition mkVty `{GenericTypingProperties} {l s Γ Γ' A A'} {VΓ : [||-v Γ ≅ Γ']} (VA : [_ ||-v<l> A ≅ A' @ s | VΓ]) :
+  packed_valid_ty l s (& Γ, A)  (& Γ', A') := (& VΓ ; VA ).
 
 
-Definition packed_valid_tm `{GenericTypingProperties} l :=
-  packed_ciper (packed_valid_ty l) (fun _ _ VΓA t u => [_ ||-v<l> t ≅ u : _ | dfst VΓA | dsnd VΓA]).
+Definition packed_valid_tm `{GenericTypingProperties} l s :=
+  packed_ciper (packed_valid_ty l s) (fun _ _ VΓA t u => [_ ||-v<l> t ≅ u : _ | dfst VΓA | dsnd VΓA]).
 
-Instance iperValidTm `{GenericTypingProperties} l :
-  IPER (packed_valid_ty l) (fun _ => term) (fun _ _ VΓA t u => [_ ||-v<l> t ≅ u : _ | dfst VΓA | dsnd VΓA]).
+Instance iperValidTm `{GenericTypingProperties} l s :
+  IPER (packed_valid_ty l s) (fun _ => term) (fun _ _ VΓA t u => [_ ||-v<l> t ≅ u : _ | dfst VΓA | dsnd VΓA]).
 Proof.
   constructor.
   - intros; now eapply symValidTm.
   - intros; now eapply transValidTm.
 Defined.
 
-Instance packed_valid_tmPER `{GenericTypingProperties} l : PER (packed_valid_tm l) :=
+Instance packed_valid_tmPER `{GenericTypingProperties} l s : PER (packed_valid_tm l s) :=
   packed_ciper_per.
 
-Definition mkVtm `{GenericTypingProperties} {l Γ Γ' A A' t t'} {VΓ : [||-v Γ ≅ Γ']} {VA : [_ ||-v<l> A ≅ A' | VΓ]} (Vt : [_ ||-v<l> t ≅ t' : _ | VΓ | VA]) :
-  packed_valid_tm l (&(& Γ, A), t) (&(& Γ', A'), t') := (& mkVty VA; Vt ).
+Definition mkVtm `{GenericTypingProperties} {l s Γ Γ' A A' t t'} {VΓ : [||-v Γ ≅ Γ']} {VA : [_ ||-v<l> A ≅ A' @ s | VΓ]} (Vt : [_ ||-v<l> t ≅ t' : _ | VΓ | VA]) :
+  packed_valid_tm l s (&(& Γ, A), t) (&(& Γ', A'), t') := (& mkVty VA; Vt ).
 
 Ltac2 mkvty c := preterm:(mkVty $preterm:c).
 Ltac2 mkvtm c := preterm:(mkVtm $preterm:c).
@@ -47,8 +47,8 @@ Ltac2 pose_proof c :=
 Ltac2 valid_ctx_matcher ty pfopt :=
   lazy_match! ty with
   | VAdequate VR ?g ?g' => Some (g, g'), pfopt
-  | typeValidity ?g ?g' (VAd.pack ?vg) _ _ _ => Some (g, g'), Some vg
-  | termEqValidity ?g ?g' _ _ _ ?vg _ _ _ => Some (g, g'), Some vg
+  | typeValidity ?g ?g' (VAd.pack ?vg) _ _ _ _ => Some (g, g'), Some vg
+  | termEqValidity ?g ?g' _ _ _ _ ?vg _ _ _ => Some (g, g'), Some vg
   | _ => None, None
   end.
 
@@ -60,8 +60,8 @@ Ltac2 valid_ctx_rel h c :=
 
 Ltac2 valid_ty_matcher ty pfopt :=
   lazy_match! ty with
-  | typeValidity ?g ?g' (VAd.pack ?vg) ?l ?a ?a' => Some (g, g', vg, a, a', l), pfopt
-  | termEqValidity ?g ?g' ?l ?a ?a' ?vg ?va _ _ => Some (g, g', vg, a, a', l), Some va
+  | typeValidity ?g ?g' (VAd.pack ?vg) ?l _ ?a ?a' => Some (g, g', vg, a, a', l), pfopt
+  | termEqValidity ?g ?g' ?l _ ?a ?a' ?vg ?va _ _ => Some (g, g', vg, a, a', l), Some va
   | _ => None, None
   end.
 
@@ -77,17 +77,17 @@ Ltac2 valid_ty_rel st h c :=
 
 Ltac2 valid_tm_matcher ty pfopt :=
   lazy_match! ty with
-  | termEqValidity ?g ?g' ?_l ?a ?a' ?_vg ?va ?t ?t' => Some (pair g a, pair g' a', mkvty preterm:($va), t, t'), pfopt
+  | termEqValidity ?g ?g' ?_l _ ?a ?a' ?_vg ?va ?t ?t' => Some (pair g a, pair g' a', mkvty preterm:($va), t, t'), pfopt
   | _ => None, None
   end.
 
-Definition ureflValidTy `{GenericTypingProperties} {Γ Γ' l A B} {VΓ : [||-v Γ ≅ Γ']} (VΓ' := urefl VΓ) :
-  [Γ ||-v<l> A ≅ B | VΓ] -> [_ ||-v<l> B ≅ B | VΓ'].
+Definition ureflValidTy `{GenericTypingProperties} {Γ Γ' l s A B} {VΓ : [||-v Γ ≅ Γ']} (VΓ' := urefl VΓ) :
+  [Γ ||-v<l> A ≅ B @ s | VΓ] -> [_ ||-v<l> B ≅ B @ s | VΓ'].
 Proof. apply ureflValidTy. Defined.
 
 Ltac2 valid_tm_rel st h c :=
   lazy_match! c with
-  | termEqValidity ?g ?_g' ?_l ?a ?_a' ?_vg ?va ?t ?t' =>
+  | termEqValidity ?g ?_g' ?_l _ ?a ?_a' ?_vg ?va ?t ?t' =>
     let h := Control.hyp h in
     let (g0, wgg0) := Option.get_bt (PER.repr st g) in
     (* let va0 := mkvty constr:(irrValidTy (VΓ0:=$vg) (VΓ1:=urefl $wgg0) $wgg0 $va) in *)
@@ -181,11 +181,11 @@ Ltac2 solve_any get_st g :=
     let st := get_st () in
     solve_ctx st g g'
     (* Control.time (Some "solveCtx:") (fun () => solve_ctx st g g') *)
-  | typeValidity ?g ?g' (VAd.pack ?vg) ?l ?a ?a' =>
+  | typeValidity ?g ?g' (VAd.pack ?vg) ?l _ ?a ?a' =>
     let st := get_st () in
     solve_ty st g g' vg l a a'
     (* Control.time (Some "solveTy:") (fun () => solve_ty st g g' vg l a a') *)
-  | termEqValidity ?g ?g' ?l ?a ?a' ?vg ?va ?t ?t' =>
+  | termEqValidity ?g ?g' ?l _ ?a ?a' ?vg ?va ?t ?t' =>
     let st := get_st () in
     solve_tm st g g' vg a a' va l t t'
     (* Control.time (Some "solveTm:") (fun () => solve_tm st g g' vg a a' va l t t') *)
@@ -218,15 +218,15 @@ Proof.
   irrValid ().
 Qed.
 
-Context {l A B C D} (VAB : [_ ||-v<l> A ≅ B | VΓ01]) (VDC : [_ ||-v<l> C ≅ D | VΓ12]).
+Context {l s A B C D} (VAB : [_ ||-v<l> A ≅ B @ s | VΓ01]) (VDC : [_ ||-v<l> C ≅ D @ s | VΓ12]).
 
-Lemma VBB2 (VΓ22 := urefl VΓ02) : [_ ||-v<l> B |VΓ22].
+Lemma VBB2 (VΓ22 := urefl VΓ02) : [_ ||-v<l> B @ s |VΓ22].
 Proof.
   irrValid ().
 Qed.
 
-Lemma VAD10 (VΓ10 := symmetry VΓ01) (VCB : [_ ||-v<l> C ≅ B | VΓ12]) :
-  [_ ||-v<l> A ≅ D | VΓ10].
+Lemma VAD10 (VΓ10 := symmetry VΓ01) (VCB : [_ ||-v<l> C ≅ B @ s | VΓ12]) :
+  [_ ||-v<l> A ≅ D @ s | VΓ10].
 Proof.
   irrValid ().
 Qed.
@@ -238,7 +238,7 @@ Proof.
   irrValid ().
 Qed.
 
-Lemma Vvt (VCB : [_ ||-v<l> C ≅ B | VΓ12]) : [_ ||-v<l> v ≅ t : _ | _ | VAD10 VCB].
+Lemma Vvt (VCB : [_ ||-v<l> C ≅ B @ s | VΓ12]) : [_ ||-v<l> v ≅ t : _ | _ | VAD10 VCB].
 Proof.
   irrValid ().
 Qed.

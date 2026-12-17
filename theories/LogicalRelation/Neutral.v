@@ -8,7 +8,7 @@ Set Printing Primitive Projection Parameters.
 Section Neutral.
 Context `{GenericTypingProperties}.
 
-Definition neu {l Γ A B} : [Γ |- A] -> [Γ |- B] -> [ Γ |- A ~ B : U] -> [Γ ||-<l> A ≅ B].
+Definition neu {l Γ A B} : [Γ |- A] -> [Γ |- B] -> [ Γ |- A ~ B : U] -> [Γ ||-<l> A ≅ B @ set].
 Proof.
   intros; apply LRne_.
   exists A B ; tea; gtyping.
@@ -24,7 +24,7 @@ Proof.
   * now eapply NeType, convneu_whne.
 Defined.
 
-Definition reflect {l Γ A B} (RA : [Γ ||-<l> A ≅ B]) :=
+Definition reflect {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) :=
  forall n n',
     [Γ |- n : A] ->
     [Γ |- n' : A] ->
@@ -32,14 +32,14 @@ Definition reflect {l Γ A B} (RA : [Γ ||-<l> A ≅ B]) :=
     [Γ ||-<l> n ≅ n' : _ | RA].
 
 
-Lemma reflect_diag {l Γ A B} (RA : [Γ ||-<l> A ≅ B]) (c : reflect RA) :
+Lemma reflect_diag {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) (c : reflect RA) :
   forall n, [Γ |- n : A] -> [Γ |- n ~ n : A] -> [Γ ||-<l> n : A | RA].
 Proof.
   intros; eapply c.
   all: eassumption.
 Qed.
 
-Lemma reflect_var0 {l Γ A A' B'} (RA : [Γ ,, A ||-<l> A' ≅ B']) :
+Lemma reflect_var0 {l s Γ A A' B'} (RA : [Γ ,, A ||-<l> A' ≅ B' @ s]) :
   reflect RA ->
   [Γ ,, A |- A⟨↑⟩ ≅ A'] ->
   [Γ |- A] ->
@@ -95,7 +95,7 @@ Lemma reflect_Pi
   (ihdom : forall (Δ : context) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ]),
         reflect (PolyRed.shpRed RA ρ h))
   (ihcod : forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ])
-          (ha : [PolyRed.shpRed RA ρ h | Δ ||- a ≅ b: _]),
+          (ha : [PolyRed.shpRed RA ρ h | Δ ||- a ≅ b: _ @ _]),
         reflect (PolyRed.posRed RA ρ h ha))
   : reflect (LRPi' RA).
 Proof.
@@ -150,7 +150,7 @@ Definition hconv_fst
         reflect (PolyRed.shpRed RA ρ h))
   {n n' Δ} (ρ : Δ ≤ Γ) (h : [ |- Δ])  :
   [Γ |- n : A] -> [Γ |- n' : A] -> [Γ |- n ~ n' : A] ->
-  [PolyRed.shpRed RA ρ h | Δ ||- tFst n⟨ρ⟩ ≅ tFst n'⟨ρ⟩ : _].
+  [PolyRed.shpRed RA ρ h | Δ ||- tFst n⟨ρ⟩ ≅ tFst n'⟨ρ⟩ : _ @ _].
 Proof.
   intros; eapply ihdom; rewrite !wk_fst.
   1,2: eapply ty_wk; tea; now eapply ty_fst, ty_conv.
@@ -162,12 +162,12 @@ Definition hconv_snd
   (ihdom : forall (Δ : context) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ]),
         reflect (PolyRed.shpRed RA ρ h))
   (ihcod : forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ])
-          (ha : [PolyRed.shpRed RA ρ h | Δ ||- a ≅ b: _]),
+          (ha : [PolyRed.shpRed RA ρ h | Δ ||- a ≅ b: _ @ _]),
         reflect (PolyRed.posRed RA ρ h ha))
   {n n' Δ} (ρ : Δ ≤ Γ) (h : [ |- Δ])
   (tyn : [Γ |- n : A]) (tyn' : [Γ |- n' : A]) (convnn' : [Γ |- n ~ n' : A])
   (hfst := hconv_fst ihdom ρ h tyn tyn' convnn') :
-  [PolyRed.posRed RA ρ h hfst | Δ ||- tSnd n⟨ρ⟩ ≅ tSnd n'⟨ρ⟩ : _].
+  [PolyRed.posRed RA ρ h hfst | Δ ||- tSnd n⟨ρ⟩ ≅ tSnd n'⟨ρ⟩ : _ @ _].
 Proof.
   intros; eapply ihcod; rewrite !wk_fst, !wk_snd, <-subst_ren_subst_mixed.
   1,2: eapply ty_wk; tea.
@@ -185,7 +185,7 @@ Lemma reflect_Sig
   (ihdom : forall (Δ : context) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ]),
         reflect (PolyRed.shpRed RA ρ h))
   (ihcod : forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ])
-          (ha : [PolyRed.shpRed RA ρ h | Δ ||- a ≅ b: _]),
+          (ha : [PolyRed.shpRed RA ρ h | Δ ||- a ≅ b: _ @ _]),
         reflect (PolyRed.posRed RA ρ h ha))
   : reflect (LRSig' RA).
 Proof.
@@ -241,7 +241,7 @@ Proof.
   all: now eapply convneu_conv.
 Qed.
 
-Lemma reflectLR {l Γ A B} (RA : [Γ ||-<l> A ≅ B]) : reflect RA.
+Lemma reflectLR {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) : reflect RA.
 Proof.
   indLR RA; intros.
   - now apply reflect_U.
@@ -253,14 +253,14 @@ Proof.
   - now apply reflect_Id.
 Qed.
 
-Definition neuTerm {l Γ A B} (RA : [Γ ||-<l> A ≅ B]) {n} :=
+Definition neuTerm {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) {n} :=
   reflect_diag RA (reflectLR RA) n.
 
-Lemma neNfTermEq {Γ l A n n'} (RA : [Γ ||-<l> A]) : [Γ ||-NeNf n ≅ n' : A] -> [RA | Γ ||- n ≅ n' : A].
+Lemma neNfTermEq {Γ l s A n n'} (RA : [Γ ||-<l> A @ s]) : [Γ ||-NeNf n ≅ n' : A] -> [RA | Γ ||- n ≅ n' : A @ _].
 Proof. intros []; now eapply reflectLR. Qed.
 
 
-Lemma var0conv {l Γ A A' B'} (RA : [Γ ,, A ||-<l> A' ≅ B']) :
+Lemma var0conv {l s Γ A A' B'} (RA : [Γ ,, A ||-<l> A' ≅ B' @ s]) :
   [Γ,, A |- A⟨↑⟩ ≅ A'] ->
   [Γ |- A] ->
   [Γ ,, A ||-<l> tRel 0 : A' | RA].
@@ -268,7 +268,7 @@ Proof.
   apply reflect_var0 ; now eapply reflectLR.
 Qed.
 
-Lemma var0 {l Γ A A' B'} (RA : [Γ ,, A ||-<l> A' ≅ B']) :
+Lemma var0 {l s Γ A A' B'} (RA : [Γ ,, A ||-<l> A' ≅ B' @ s]) :
   A⟨↑⟩ = A' ->
   [Γ |- A] ->
   [Γ ,, A ||-<l> tRel 0 : A' | RA].

@@ -22,19 +22,19 @@ Inductive LR@{i j k} `{ta : tag}
   {l : TypeLevel} (rec : forall l', l' << l -> RedRel@{i j})
 : RedRel@{j k} :=
   | LRU {Γ A B} (H : [Γ ||-U<l> A ≅ B]) :
-      LR rec Γ A B (fun t u => [ rec | Γ ||-U t ≅ u : A | H ])
+      LR rec Γ A B set (fun t u => [ rec | Γ ||-U t ≅ u : A | H ])
   | LRne {Γ A B} (neA : [ Γ ||-ne A ≅ B]) :
-      LR rec Γ A B (fun t u =>  [ Γ ||-ne t ≅ u : A | neA])
+      LR rec Γ A B set (fun t u =>  [ Γ ||-ne t ≅ u : A | neA])
   | LRPi {Γ : context} {A B : term} (ΠA : PiRedTyPack@{j} Γ A B) (ΠAad : PiRedTyAdequate@{j k} (LR rec) ΠA) :
-    LR rec Γ A B (PiRedTmEq ΠA)
+    LR rec Γ A B set (PiRedTmEq ΠA)
   | LRNat {Γ A B} (NA : [Γ ||-Nat A ≅ B]) :
-    LR rec Γ A B (NatRedTmEq Γ)
+    LR rec Γ A B set (NatRedTmEq Γ)
   | LREmpty {Γ A B} (NA : [Γ ||-Empty A ≅ B]) :
-    LR rec Γ A B (EmptyRedTmEq Γ)
+    LR rec Γ A B set (EmptyRedTmEq Γ)
   | LRSig {Γ : context} {A B : term} (ΣA : SigRedTyPack@{j} Γ A B) (ΣAad : SigRedTyAdequate@{j k} (LR rec) ΣA) :
-    LR rec Γ A B (SigRedTmEq ΣA)
+    LR rec Γ A B set (SigRedTmEq ΣA)
   | LRId {Γ A B} (IA : IdRedTyPack@{j} Γ A B) (IAad : IdRedTyAdequate@{j k} (LR rec) IA) :
-    LR rec Γ A B (IdRedTmEq IA)
+    LR rec Γ A B set (IdRedTmEq IA)
   .
 
 Set Elimination Schemes.
@@ -56,8 +56,8 @@ Section MoreDefs.
   Definition LogRel0@{i j k} :=
     LR@{i j k} rec0@{i j}.
 
-  Definition LRbuild0@{i j k} {Γ A B tmeq} :
-    LogRel0@{i j k} Γ A B tmeq -> [ LogRel0@{i j k} | Γ ||- A ≅ B ] :=
+  Definition LRbuild0@{i j k} {Γ A B s tmeq} :
+    LogRel0@{i j k} Γ A B s tmeq -> [ LogRel0@{i j k} | Γ ||- A ≅ B @ s ] :=
     fun H => {|
       LRAd.pack := {| LRPack.eqTm := tmeq |} ;
       LRAd.adequate := H |}.
@@ -79,45 +79,45 @@ Section MoreDefs.
   Definition LogRel@{i j k l} (l : TypeLevel) :=
     LR@{j k l} (LogRelRec@{i j k} l).
 
-  Definition LRbuild@{i j k l} {Γ l A B tmeq} :
-    LR@{j k l} (LogRelRec@{i j k} l) Γ A B tmeq -> [ LogRel l | Γ ||- A ≅ B] :=
+  Definition LRbuild@{i j k l} {Γ l A B s tmeq} :
+    LR@{j k l} (LogRelRec@{i j k} l) Γ A B s tmeq -> [ LogRel l | Γ ||- A ≅ B @ s] :=
     fun H => {|
       LRAd.pack := {| LRPack.eqTm := tmeq |} ;
       LRAd.adequate := H |}.
 
   Definition LRU_@{i j k l} {l Γ A B} (H : [Γ ||-U<l> A ≅ B])
-    : [ LogRel@{i j k l} l | Γ ||- A ≅ B ] :=
+    : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ set ] :=
     LRbuild (LRU (LogRelRec l) H).
 
   Definition LRne_@{i j k l} l {Γ A B} (neA : [Γ ||-ne A ≅ B])
-    : [ LogRel@{i j k l} l | Γ ||- A ≅ B ] :=
+    : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ set ] :=
     LRbuild (LRne (LogRelRec l) neA).
 
   Definition LRPi_@{i j k l} l {Γ A B} (ΠA : PiRedTyPack@{k} Γ A B)
     (ΠAad : PiRedTyAdequate (LR (LogRelRec@{i j k} l)) ΠA)
-    : [ LogRel@{i j k l} l | Γ ||- A  ≅ B] :=
+    : [ LogRel@{i j k l} l | Γ ||- A  ≅ B @ set] :=
     LRbuild (LRPi (LogRelRec l) ΠA ΠAad).
 
   Definition LRNat_@{i j k l} l {Γ A B} (NA : [Γ ||-Nat A ≅ B])
-    : [LogRel@{i j k l} l | Γ ||- A ≅ B] :=
+    : [LogRel@{i j k l} l | Γ ||- A ≅ B @ set] :=
     LRbuild (LRNat (LogRelRec l) NA).
 
   Definition LREmpty_@{i j k l} l {Γ A B} (NA : [Γ ||-Empty A ≅ B])
-    : [LogRel@{i j k l} l | Γ ||- A ≅ B] :=
+    : [LogRel@{i j k l} l | Γ ||- A ≅ B @ set] :=
     LRbuild (LREmpty (LogRelRec l) NA).
 
   Definition LRId_@{i j k l} l {Γ A B} (IA : IdRedTyPack@{k} Γ A B)
     (IAad : IdRedTyAdequate (LR (LogRelRec@{i j k} l)) IA)
-    : [LogRel@{i j k l} l | Γ ||- A ≅ B] :=
+    : [LogRel@{i j k l} l | Γ ||- A ≅ B @ set] :=
     LRbuild (LRId (LogRelRec l) IA IAad).
 
 End MoreDefs.
 
 (** To be explicit with universe levels use the rhs, e.g
-   [ LogRel@{i j k l} l | Γ ||- A] or [ LogRel0@{i j k} ||- Γ ||- A ≅ B | RA ]
+   [ LogRel@{i j k l} l | Γ ||- A ≅ A @ s] or [ LogRel0@{i j k} | Γ ||- A ≅ B @ s ]
  *)
-Notation "[ Γ ||-< l > A ≅ B ]" := [ LogRel l | Γ ||- A ≅ B].
-Notation "[ Γ ||-< l > A ]" := [ LogRel l | Γ ||- A ≅ A].
+Notation "[ Γ ||-< l > A ≅ B @ s ]" := [ LogRel l | Γ ||- A ≅ B @ s].
+Notation "[ Γ ||-< l > A @ s ]" := [ LogRel l | Γ ||- A ≅ A @ s].
 Notation "[ Γ ||-< l > t : A | RA ]" := [ LogRel l | Γ ||- t ≅ t : A | RA ].
 Notation "[ Γ ||-< l > t ≅ u : A | RA ]" := [ LogRel l | Γ ||- t ≅ u : A | RA ].
 
@@ -129,9 +129,9 @@ Section LogRelRecFoldLemmas.
     `{!ConvType ta} `{!ConvTerm ta} `{!ConvNeuConv ta}
     `{!RedType ta} `{!RedTerm ta}.
 
-  Lemma redTyRecFwd@{i j k l} {l Γ U0 U1 A B} (h : [Γ ||-U<l> U0 ≅ U1]) :
-    [LogRelRec@{j k l} l (URedTy.level h) (URedTy.lt h) | Γ ||- A ≅ B] ->
-    [LogRel@{i j k l} (URedTy.level h) | Γ ||- A ≅ B].
+  Lemma redTyRecFwd@{i j k l} {l Γ U0 U1 A B s} (h : [Γ ||-U<l> U0 ≅ U1]) :
+    [LogRelRec@{j k l} l (URedTy.level h) (URedTy.lt h) | Γ ||- A ≅ B @ s] ->
+    [LogRel@{i j k l} (URedTy.level h) | Γ ||- A ≅ B @ s].
   Proof.
     destruct h as [? lt]; cbn.
     pattern level, l , lt.
@@ -140,9 +140,9 @@ Section LogRelRecFoldLemmas.
     cbn. easy.
   Defined.
 
-  Lemma redTyRecBwd@{i j k l} {l Γ U0 U1 A B} (h : [Γ ||-U<l> U0 ≅ U1]) :
-    [LogRel@{i j k l} (URedTy.level h) | Γ ||- A ≅ B] ->
-    [LogRelRec@{j k l} l (URedTy.level h) (URedTy.lt h) | Γ ||- A ≅ B].
+  Lemma redTyRecBwd@{i j k l} {l Γ U0 U1 A B s} (h : [Γ ||-U<l> U0 ≅ U1]) :
+    [LogRel@{i j k l} (URedTy.level h) | Γ ||- A ≅ B @ s] ->
+    [LogRelRec@{j k l} l (URedTy.level h) (URedTy.lt h) | Γ ||- A ≅ B @ s].
   Proof.
     destruct h as [? lt]; cbn.
     (* Employ using to specify the universe level l instead of generating a fresh one *)
@@ -150,16 +150,16 @@ Section LogRelRecFoldLemmas.
     cbn. easy.
   Defined.
 
-  Lemma redTmRecFwd@{i j k l} {l Γ U0 U1 A B t u} (h : [Γ ||-U<l> U0 ≅ U1])
-    (RAB : [LogRelRec@{j k l} l (URedTy.level h) (URedTy.lt h) | Γ ||- A ≅ B]) :
-    [RAB | _ ||- t ≅ u : _] -> [redTyRecFwd@{i j k l} h RAB | _ ||- t ≅ u : _].
+  Lemma redTmRecFwd@{i j k l} {l Γ U0 U1 A B s t u} (h : [Γ ||-U<l> U0 ≅ U1])
+    (RAB : [LogRelRec@{j k l} l (URedTy.level h) (URedTy.lt h) | Γ ||- A ≅ B @ s]) :
+    [RAB | _ ||- t ≅ u : _ @ _] -> [redTyRecFwd@{i j k l} h RAB | _ ||- t ≅ u : _ @ _].
   Proof.
     destruct h as [? []]; now cbn.
   Defined.
 
-  Lemma redTmRecBwd@{i j k l} {l Γ U0 U1 A B t u} (h : [Γ ||-U<l> U0 ≅ U1])
-    (RAB : [LogRel@{i j k l} (URedTy.level h) | Γ ||- A ≅ B]) :
-    [RAB | _ ||- t ≅ u : _] -> [redTyRecBwd h RAB | _ ||- t ≅ u : _].
+  Lemma redTmRecBwd@{i j k l} {l Γ U0 U1 A B s t u} (h : [Γ ||-U<l> U0 ≅ U1])
+    (RAB : [LogRel@{i j k l} (URedTy.level h) | Γ ||- A ≅ B @ s]) :
+    [RAB | _ ||- t ≅ u : _ @ _] -> [redTyRecBwd h RAB | _ ||- t ≅ u : _ @ _].
   Proof.
     destruct h as [? []]; now cbn.
   Qed.

@@ -14,10 +14,10 @@ Context `{GenericTypingProperties}.
 
   Lemma IdValid {Γ Γ' l A A' x x' y y'}
     (VΓ : [||-v Γ ≅ Γ'])
-    (VA : [_ ||-v<l> A ≅ A' | VΓ])
+    (VA : [_ ||-v<l> A ≅ A' @ set | VΓ])
     (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA])
     (Vy : [_ ||-v<l> y ≅ y' : _ | _ | VA]) :
-    [_ ||-v<l> tId A x y ≅ tId A' x' y' | VΓ].
+    [_ ||-v<l> tId A x y ≅ tId A' x' y' @ set | VΓ].
   Proof.
     constructor; intros; instValid vσσ'; now eapply IdRed.
   Qed.
@@ -39,9 +39,9 @@ Context `{GenericTypingProperties}.
 
   Lemma reflValid {Γ Γ' l A A' B x x'}
     (VΓ : [||-v Γ ≅ Γ'])
-    (VA : [_ ||-v<l> A ≅ A' | VΓ ])
+    (VA : [_ ||-v<l> A ≅ A' @ set | VΓ ])
     (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA])
-    (VId : [_ ||-v<l> tId A x x ≅ B | VΓ]) :
+    (VId : [_ ||-v<l> tId A x x ≅ B @ set | VΓ]) :
     [_ ||-v<l> tRefl A x ≅ tRefl A' x' : _ | _ | VId].
   Proof.
     constructor; intros; instValid Vσσ'; escape.
@@ -58,9 +58,9 @@ Context `{GenericTypingProperties}.
 
   Lemma idElimMotiveCtxIdValid {Γ Γ' l A A' x x'}
     (VΓ : [||-v Γ ≅ Γ' ])
-    (VA : [_ ||-v<l> A ≅ A' | VΓ])
+    (VA : [_ ||-v<l> A ≅ A' @ set | VΓ])
     (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA]) :
-    [Γ,, A ||-v< l > tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) ≅ tId A'⟨@wk1 Γ' A'⟩ x'⟨@wk1 Γ' A'⟩ (tRel 0) | validSnoc VΓ VA].
+    [Γ,, A ||-v< l > tId A⟨@wk1 Γ A⟩ x⟨@wk1 Γ A⟩ (tRel 0) ≅ tId A'⟨@wk1 Γ' A'⟩ x'⟨@wk1 Γ' A'⟩ (tRel 0) @ set | validSnoc VΓ VA].
   Proof.
     unshelve eapply IdValid.
     3: eapply var0Valid.
@@ -73,7 +73,7 @@ Context `{GenericTypingProperties}.
 
   Lemma idElimMotiveCtxEq {Γ Γ' l A A' x x'}
     (VΓ : [||-v Γ ≅ Γ'])
-    (VA : [_ ||-v<l> A ≅ A' | VΓ ])
+    (VA : [_ ||-v<l> A ≅ A' @ set | VΓ ])
     (Vxx' : [_ ||-v<l> x ≅ x' : _ | _ | VA]) :
     idElimMotiveCtxEqStmt Γ Γ' A A' x x'.
   Proof.
@@ -83,10 +83,10 @@ Context `{GenericTypingProperties}.
 
   Lemma idElimMotiveScons2Valid {Γ Γ' l A A' x x' y y' e e'}
     (VΓ : [||-v Γ ≅ Γ'])
-    (VA : [_ ||-v<l> A ≅ A' | VΓ])
+    (VA : [_ ||-v<l> A ≅ A' @ set | VΓ])
     (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA])
     (Vy : [Γ ||-v<l> y ≅ y' : _ | _ | VA])
-    (VId : [Γ ||-v<l> tId A x y ≅ tId A' x' y' | VΓ])
+    (VId : [Γ ||-v<l> tId A x y ≅ tId A' x' y' @ set | VΓ])
     (Ve : [_ ||-v<l> e ≅ e' : _ | _ | VId])
     (VΓext : idElimMotiveCtxEqStmt Γ Γ' A A' x x')
     Δ (wfΔ: [ |-[ ta ] Δ]) {σ σ'} (Vσσ': [VΓ | Δ ||-v σ ≅ σ' : _ | wfΔ]) :
@@ -98,16 +98,16 @@ Context `{GenericTypingProperties}.
     instValid Vσσ'; eapply irrLREq; tea; now bsimpl.
   Qed.
 
-  Lemma substIdElimMotive {Γ Γ' l A A' x x' P P' y y' e e'}
+  Lemma substIdElimMotive {Γ Γ' l s A A' x x' P P' y y' e e'}
     (VΓ : [||-v Γ ≅ Γ'])
-    (VA : [_ ||-v<l> A ≅ A' | VΓ])
+    (VA : [_ ||-v<l> A ≅ A' @ set | VΓ])
     (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA])
     (VΓext : idElimMotiveCtxEqStmt Γ Γ' A A' x x')
-    (VP : [_ ||-v<l> P ≅ P' | VΓext])
+    (VP : [_ ||-v<l> P ≅ P' @ s | VΓext])
     (Vy : [Γ ||-v<l> y ≅ y' : _ | _ | VA])
-    (VId : [Γ ||-v<l> tId A x y ≅ tId A' x' y' | VΓ])
+    (VId : [Γ ||-v<l> tId A x y ≅ tId A' x' y' @ set | VΓ])
     (Ve : [_ ||-v<l> e ≅ e' : _ | _ | VId]) :
-    [_ ||-v<l> P[e .: y ..] ≅ P'[e' .: y' ..] | VΓ].
+    [_ ||-v<l> P[e .: y ..] ≅ P'[e' .: y' ..] @ s | VΓ].
   Proof.
     constructor; intros.
     rewrite 2!subst_scons2; eapply validTyExt; tea.
@@ -125,35 +125,36 @@ Context `{GenericTypingProperties}.
 
   Lemma idElimMotiveScons2Red {Γ Γ' l A A' x x' y y' e e'}
     {VΓ : [||-v Γ ≅ Γ']}
-    {VA : [_ ||-v<l> A ≅ A' | VΓ]}
+    {VA : [_ ||-v<l> A ≅ A' @ set | VΓ]}
     (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA])
     (VΓext : idElimMotiveCtxEqStmt Γ Γ' A A' x x')
     {Δ} {wfΔ : [|-Δ]}
     {σ σ'} (Vσσ' : [_ ||-v σ ≅ σ' : _ | VΓ | wfΔ])
-    {RVA : [Δ ||-<l> A[σ] ≅ A'[σ']]}
-    (Ry : [ RVA |  _ ||- y ≅ y' : _])
-    {RId : [Δ ||-<l> tId A[σ] x[σ] y ≅ tId A'[σ'] x'[σ'] y']}
-    (Re : [RId | _ ||- e ≅ e' : _]) :
+    {RVA : [Δ ||-<l> A[σ] ≅ A'[σ'] @ set]}
+    (Ry : [ RVA |  _ ||- y ≅ y' : _ @ _])
+    {RId : [Δ ||-<l> tId A[σ] x[σ] y ≅ tId A'[σ'] x'[σ'] y' @ set]}
+    (Re : [RId | _ ||- e ≅ e' : _ @ _]) :
       [VΓext | Δ ||-v (e .: (y .: σ)) ≅ (e' .: (y' .: σ')) : _ | wfΔ].
   Proof.
-    pose proof (invValiditySnoc VΓext) as (?&VΓA& VIdA &->).
-    pose proof (invValiditySnoc VΓA) as (?&?& ? &->).
+    pose proof (invValiditySnoc VΓext) as (?&s&VΓA& VIdA &->).
+    pose proof (invValiditySnoc VΓA) as (?&s'&?& ? &->).
+    destruct (sort_unique set s), (sort_unique set s').
     unshelve eapply consSubst.
     1: unshelve eapply consSubst; [now eapply irrelevanceSubst|now eapply irrLR].
     eapply irrLREqCum; tea; now bsimpl.
   Qed.
 
-  Lemma IdElimValid {Γ Γ' l A A' x x' P P' hr hr' y y' e e'}
+  Lemma IdElimValid {Γ Γ' l s A A' x x' P P' hr hr' y y' e e'}
     (VΓ : [||-v Γ ≅ Γ'])
-    (VA : [_ ||-v<l> A ≅ A' | VΓ ])
+    (VA : [_ ||-v<l> A ≅ A' @ set | VΓ ])
     (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA])
     (VΓext : idElimMotiveCtxEqStmt Γ Γ' A A' x x')
-    (VP : [_ ||-v<l> P ≅ P' | VΓext])
+    (VP : [_ ||-v<l> P ≅ P' @ s | VΓext])
     (VIdxx := (IdValid VΓ VA Vx Vx))
     (VPhr := substIdElimMotive VΓ VA Vx VΓext VP Vx VIdxx (reflValid VΓ VA Vx _))
     (Vhr : [_ ||-v<l> hr ≅ hr' : _ | _ | VPhr ])
     (Vy : [_ ||-v<l> y ≅ y' : _ | _ | VA])
-    (VId : [Γ ||-v<l> tId A x y ≅ tId A' x' y' | VΓ])
+    (VId : [Γ ||-v<l> tId A x y ≅ tId A' x' y' @ set | VΓ])
     (Ve : [_ ||-v<l> e ≅ e' : _ | _ | VId])
     (VPye := substIdElimMotive VΓ VA Vx VΓext VP Vy VId Ve) :
     [_ ||-v<l> tIdElim A x P hr y e ≅ tIdElim A' x' P' hr' y' e' : _ | _ | VPye].
@@ -186,18 +187,18 @@ Context `{GenericTypingProperties}.
   Lemma subst_refl A x σ : (tRefl A x)[σ] = tRefl A[σ] x[σ].
   Proof. reflexivity. Qed.
 
-  Lemma IdElimReflValid {Γ Γ' l A x P  P' hr y B z}
+  Lemma IdElimReflValid {Γ Γ' l s A x P  P' hr y B z}
     (VΓ : [||-v Γ ≅ Γ' ])
-    (VA : [_ ||-v<l> A ≅ B | VΓ])
+    (VA : [_ ||-v<l> A ≅ B @ set | VΓ])
     (Vxy : [_ ||-v<l> x ≅ y : _ | _ | VA])
     (VΓext : idElimMotiveCtxEqStmt Γ Γ' A B x y)
-    (VP : [_ ||-v<l> P ≅ P' | VΓext])
+    (VP : [_ ||-v<l> P ≅ P' @ s | VΓext])
     (VIdxx := (IdValid VΓ VA Vxy Vxy))
     (Vrflx := reflValid VΓ VA Vxy _)
     (VPhr := substIdElimMotive VΓ VA Vxy VΓext VP Vxy VIdxx Vrflx)
     (Vhr : [_ ||-v<l> hr : _ | _ | VPhr ])
     (Vxz : [_ ||-v<l> x ≅ z : _ | _ | VA])
-    (VId : [Γ ||-v<l> tId A x y ≅ tId B y y | VΓ])
+    (VId : [Γ ||-v<l> tId A x y ≅ tId B y y @ set | VΓ])
     (VRefl : [_ ||-v<l> tRefl B z : _ | _ | VId])
     (Vyy := urefl Vxy)
     (VPye := substIdElimMotive VΓ VA Vxy VΓext VP Vyy VId VRefl) :

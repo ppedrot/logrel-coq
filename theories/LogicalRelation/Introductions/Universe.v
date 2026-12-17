@@ -13,21 +13,21 @@ Section UniverseReducibility.
     intros ; econstructor; [easy| gen_typing|eapply redtywf_refl; gen_typing].
   Defined.
 
-  Lemma redUOne {Γ l A} : [Γ ||-<l> A] -> [Γ ||-U<one> U ≅ U].
+  Lemma redUOne {Γ l s A} : [Γ ||-<l> A @ s] -> [Γ ||-U<one> U ≅ U].
   Proof.
     intros ?%escape; eapply redUOneCtx; gen_typing.
   Defined.
 
-  Lemma UnivEq'@{i j k l} {Γ A B l} (rU : [ LogRel@{i j k l} l | Γ ||- U ≅ U ]) (rA : [ LogRel@{i j k l} l | Γ ||- A ≅ B : U | rU])
-    : [ LogRel@{i j k l} zero | Γ ||- A ≅ B].
+  Lemma UnivEq'@{i j k l} {Γ A B l} (rU : [ LogRel@{i j k l} l | Γ ||- U ≅ U @ set ]) (rA : [ LogRel@{i j k l} l | Γ ||- A ≅ B : U | rU])
+    : [ LogRel@{i j k l} zero | Γ ||- A ≅ B @ set].
   Proof.
     now assert [ LogRel@{i j k l} one | Γ ||- A ≅ B : U | LRU_@{i j k l} (redUOne rU)]
       as [??? hA%redTyRecFwd%cumLR]
     by (eapply irrLREqCum; tea; reflexivity).
   Qed.
 
-  Lemma UnivEq@{i j k l} {Γ A B l} l' (rU : [ LogRel@{i j k l} l | Γ ||- U ≅ U]) (rA : [ LogRel@{i j k l} l | Γ ||- A ≅ B : U | rU])
-    : [ LogRel@{i j k l} l' | Γ ||- A ≅ B].
+  Lemma UnivEq@{i j k l} {Γ A B l} l' (rU : [ LogRel@{i j k l} l | Γ ||- U ≅ U @ set]) (rA : [ LogRel@{i j k l} l | Γ ||- A ≅ B : U | rU])
+    : [ LogRel@{i j k l} l' | Γ ||- A ≅ B @ set].
   Proof.
     destruct l'.
     - eapply (UnivEq' rU rA).

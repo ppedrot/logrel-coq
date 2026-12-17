@@ -61,7 +61,7 @@ eapply dred_dnf; tea.
 now eapply dred_red, redtm_sound, tmr_wf_red.
 Qed.
 
-Definition hasNf_red {Γ l A A' t u} {rA : [Γ ||-<l> A ≅ A']} (p : [rA | Γ ||- t ≅ u : _ ≅ _]) :
+Definition hasNf_red {Γ l s A A' t u} {rA : [Γ ||-<l> A ≅ A' @ s]} (p : [rA | Γ ||- t ≅ u : _ ≅ _ @ _]) :
   ∑ t₀ : term, isNf t t₀.
 Proof.
 apply escapeTm in p.
@@ -103,7 +103,7 @@ eapply isNf_exp; [|tea].
 now eapply redtm_sound, tmr_wf_red; tea.
 Qed.
 
-Definition hasNf_redty {Γ l A A'} (rA : [Γ ||-<l> A ≅ A']) : ∑ A₀ : term, isNf A A₀.
+Definition hasNf_redty {Γ l s A A'} (rA : [Γ ||-<l> A ≅ A' @ s]) : ∑ A₀ : term, isNf A A₀.
 Proof.
 indLR rA; cbn.
 + intros []; exists U; split; eauto using dnf.
@@ -559,11 +559,11 @@ enough (same_head t₀ u₀).
 + apply eqnf_without_eta_same_head; tea.
 Qed.
 
-Definition eqnf_complete {Γ l A A'} (rA : [Γ ||-<l> A ≅ A']) :=
+Definition eqnf_complete {Γ l s A A'} (rA : [Γ ||-<l> A ≅ A' @ s]) :=
   forall t t₀ u u₀
-  (rt : [rA | Γ ||- t ≅ t : A ≅ _])
-  (ru : [rA | Γ ||- u ≅ u : A ≅ _]),
-  isNf t t₀ -> isNf u u₀ -> eqnf t₀ u₀ -> [rA | Γ ||- t ≅ u : _].
+  (rt : [rA | Γ ||- t ≅ t : A ≅ _ @ _])
+  (ru : [rA | Γ ||- u ≅ u : A ≅ _ @ _]),
+  isNf t t₀ -> isNf u u₀ -> eqnf t₀ u₀ -> [rA | Γ ||- t ≅ u : _ @ _].
 
 Lemma eqnf_complete_Ne : forall Γ l A A' (neA : [Γ ||-ne A ≅ A']), eqnf_complete (LRne_ l neA).
 Proof.
@@ -617,7 +617,7 @@ intros; apply NatRedEqInduction.
 + intros t₀ u u₀ Hu ?? Heq.
   inversion Hu; subst.
   assert (rΓ : [ |- Γ ]) by gtyping.
-  assert (Hru : [natRed (l := zero) rΓ | Γ ||- u ≅ u : tNat]) by apply Hu.
+  assert (Hru : [natRed (l := zero) rΓ | Γ ||- u ≅ u : tNat @ _]) by apply Hu.
   assert [Γ |- u ≅ u : tNat] by now eapply escapeEqTerm.
   assert [Γ |- tZero : tNat] by gtyping.
   assert [Γ |- tZero ≅ tZero : tNat] by gtyping.
@@ -638,8 +638,8 @@ intros; apply NatRedEqInduction.
 + intros n n' Hn IH t₀ u u₀ Hu ?? Heq.
   inversion Hu; subst.
   assert (rΓ : [ |- Γ ]) by gtyping.
-  assert (Hrn : [natRed (l := zero) rΓ | Γ ||- n ≅ n' : tNat]) by apply Hn.
-  assert (Hru : [natRed (l := zero) rΓ | Γ ||- u ≅ u : tNat]) by apply Hu.
+  assert (Hrn : [natRed (l := zero) rΓ | Γ ||- n ≅ n' : tNat @ _]) by apply Hn.
+  assert (Hru : [natRed (l := zero) rΓ | Γ ||- u ≅ u : tNat @ _]) by apply Hu.
   assert [Γ |- n : tNat] by now eapply escapeTerm.
   assert [Γ |- tSucc n : tNat] by gtyping.
   assert (whnf nfL) by now eapply NatPropEq_whnf.
@@ -665,7 +665,7 @@ intros; apply NatRedEqInduction.
   assert (eqnf n₀ m₀).
   { unfold eqnf in Heq; cbn in Heq; injection Heq; intros; assumption. }
   assert (Hnm : [Γ ||-Nat n ≅ m:Nat]) by now eapply IH.
-  assert (Hrnm : [natRed (l := zero) rΓ | Γ ||- n ≅ m : tNat]) by apply Hnm.
+  assert (Hrnm : [natRed (l := zero) rΓ | Γ ||- n ≅ m : tNat @ _]) by apply Hnm.
   exists (tSucc n) (tSucc m); tea.
   - now apply redtmwf_refl.
   - apply convtm_succ.
@@ -674,7 +674,7 @@ intros; apply NatRedEqInduction.
 + intros ??? t₀ u u₀ Hu ?? Heq.
   inversion Hu; subst.
   assert (rΓ : [ |- Γ ]) by gtyping.
-  assert (Hru : [natRed (l := zero) rΓ | Γ ||- u ≅ u : tNat]) by apply Hu.
+  assert (Hru : [natRed (l := zero) rΓ | Γ ||- u ≅ u : tNat @ _]) by apply Hu.
   assert [Γ |- u ≅ u : tNat] by now eapply escapeEqTerm.
   assert (whne ne) by now eapply NeNf_whne.
   destruct r.
@@ -724,7 +724,7 @@ Lemma eqnf_complete_Π : forall Γ l A A',
   forall ΠA : [Γ ||-Π<l> A ≅ A'],
   (forall (Δ : context) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ]), eqnf_complete (PolyRed.shpRed ΠA ρ h)) ->
   (forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ])
-    (ha : [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ (ParamRedTy.domR ΠA)⟨ρ⟩]),
+    (ha : [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ (ParamRedTy.domR ΠA)⟨ρ⟩ @ _]),
   eqnf_complete (PolyRed.posRed ΠA ρ h ha)) ->
   eqnf_complete (LRPi' ΠA).
 Proof.
@@ -738,11 +738,11 @@ unshelve econstructor.
 + cbn; intros ? a b **.
   destruct rt as [[wft ? funt] [] ? redl]; cbn in *.
   destruct ru as [[wfu ? funu] [] ? redr]; cbn in *.
-  assert [PolyRed.posRed ΠA ρ h hab | Δ ||- tApp wft⟨ρ⟩ a ≅ tApp wft⟨ρ⟩ a : (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ (ParamRedTy.codR ΠA)[b .: ρ >> tRel]].
+  assert [PolyRed.posRed ΠA ρ h hab | Δ ||- tApp wft⟨ρ⟩ a ≅ tApp wft⟨ρ⟩ a : (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ (ParamRedTy.codR ΠA)[b .: ρ >> tRel] @ _].
   { now eapply lreflRedTm. }
-  assert (hba : [PolyRed.shpRed ΠA ρ h | Δ ||- b ≅ a : (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ (ParamRedTy.domR ΠA)⟨ρ⟩]) by now symmetry.
+  assert (hba : [PolyRed.shpRed ΠA ρ h | Δ ||- b ≅ a : (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ (ParamRedTy.domR ΠA)⟨ρ⟩ @ _]) by now symmetry.
   assert (redr0 := redr _ _ _ _ _ hba).
-  assert [PolyRed.posRed ΠA ρ h hab | Δ ||- tApp wfu⟨ρ⟩ b ≅ tApp wfu⟨ρ⟩ b : (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ (ParamRedTy.codR ΠA)[b .: ρ >> tRel]].
+  assert [PolyRed.posRed ΠA ρ h hab | Δ ||- tApp wfu⟨ρ⟩ b ≅ tApp wfu⟨ρ⟩ b : (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ (ParamRedTy.codR ΠA)[b .: ρ >> tRel] @ _].
   { unshelve eapply irrLRConv; [..|eapply ureflRedTm; now symmetry].
     etransitivity; [apply (PolyRed.posRed ΠA ρ h hba)|].
     symmetry; now eapply (PolyRed.posRed ΠA), lreflRedTm. }
@@ -766,7 +766,7 @@ Lemma eqnf_complete_Σ : forall Γ l A A',
   forall ΣA : [Γ ||-Σ< l > A ≅ A'],
   (forall (Δ : context) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ]), eqnf_complete (PolyRed.shpRed ΣA ρ h)) ->
   (forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ])
-     (ha : [PolyRed.shpRed ΣA ρ h | Δ ||- a ≅ b : (ParamRedTy.domL ΣA)⟨ρ⟩ ≅ (ParamRedTy.domR ΣA)⟨ρ⟩]),
+     (ha : [PolyRed.shpRed ΣA ρ h | Δ ||- a ≅ b : (ParamRedTy.domL ΣA)⟨ρ⟩ ≅ (ParamRedTy.domR ΣA)⟨ρ⟩ @ _]),
    eqnf_complete (PolyRed.posRed ΣA ρ h ha)) ->
   eqnf_complete (LRSig' ΣA).
 Proof.
@@ -789,7 +789,7 @@ assert (∑ q2₀, isNf (tSnd q) q2₀) as [q2₀].
 { replace q with q⟨@wk_id Γ⟩ by now bsimpl.
   now unshelve eapply hasNf_red, rqsnd. }
 assert (rpqfst : forall Δ (ρ : Δ ≤ Γ) (h : [|- Δ]),
-  [PolyRed.shpRed ΣA ρ h | Δ ||- tFst p⟨ρ⟩ ≅ tFst q⟨ρ⟩ : (ParamRedTy.domL ΣA)⟨ρ⟩ ≅ (ParamRedTy.domR ΣA)⟨ρ⟩]).
+  [PolyRed.shpRed ΣA ρ h | Δ ||- tFst p⟨ρ⟩ ≅ tFst q⟨ρ⟩ : (ParamRedTy.domL ΣA)⟨ρ⟩ ≅ (ParamRedTy.domR ΣA)⟨ρ⟩ @ _]).
 { intros; cbn in *.
   eapply Hdom.
   - eapply lrefl, rpfst.
@@ -853,7 +853,7 @@ induction Hrt as [A_ ? t_ ?|ne]; cbn in *.
   - eapply sncmp_convneu; eauto using NeNf.conv.
 Qed.
 
-Lemma red_eqnf_complete_zero : forall Γ A A' (rA : [Γ ||-<zero> A ≅ A']), eqnf_complete rA.
+Lemma red_eqnf_complete_zero : forall Γ A A' s (rA : [Γ ||-<zero> A ≅ A' @ s]), eqnf_complete rA.
 Proof.
 intros *.
 remember zero as l eqn:Hl; revert Hl.
@@ -870,20 +870,20 @@ indLR rA; cbn.
 Qed.
 
 Lemma redTy_param_eqn_complete : forall T, ((T = tProd) + (T = tSig)) ->
-  forall Γ A A' (l := zero) (PA : ParamRedTy T Γ l A A'),
+  forall Γ A A' (l := zero) (PA : ParamRedTy T Γ l A A' set set),
   (forall (Δ : context) (ρ : Δ ≤ Γ),
    [ |- Δ] ->
    forall A₀ B B₀ : term,
-   [Δ ||-< l > B] ->
-   isNf (ParamRedTy.domL PA)⟨ρ⟩ A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.domL PA)⟨ρ⟩ ≅ B]) ->
+   [Δ ||-< l > B @ set] ->
+   isNf (ParamRedTy.domL PA)⟨ρ⟩ A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.domL PA)⟨ρ⟩ ≅ B @ set]) ->
   (forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |- Δ]),
-   [PolyRed.shpRed PA ρ h | Δ ||- a ≅ b : (ParamRedTy.domL PA)⟨ρ⟩ ≅ (ParamRedTy.domR PA)⟨ρ⟩] ->
+   [PolyRed.shpRed PA ρ h | Δ ||- a ≅ b : (ParamRedTy.domL PA)⟨ρ⟩ ≅ (ParamRedTy.domR PA)⟨ρ⟩ @ _] ->
    forall A₀ B B₀ : term,
-   [Δ ||-< l > B] ->
+   [Δ ||-< l > B @ set] ->
    isNf (ParamRedTy.codL PA)[a .: ρ >> tRel] A₀ ->
-   isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.codL PA)[a .: ρ >> tRel] ≅ B]) ->
+   isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.codL PA)[a .: ρ >> tRel] ≅ B @ set]) ->
   forall A₀ B B₀ : term,
-  [Γ ||-< l > B] -> isNf A A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Γ ||-< l > A ≅ B].
+  [Γ ||-< l > B @ set] -> isNf A A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Γ ||-< l > A ≅ B @ set].
 Proof.
 intros T HT Γ A A' l ΠA Hdom Hcod A₀ B B₀ rB ?? Heq.
 destruct ΠA as [domL domR codL codR]; cbn in *.
@@ -903,11 +903,11 @@ assert (Hinv : ∑ domB, ∑ codB, B' = T domB codB); [|clear Hh].
 { destruct HT; subst; (inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end]).
   all: do 2 eexists; reflexivity. }
 destruct Hinv as (domB&codB&?); subst B'.
-assert (rT : ParamRedTy T Γ l (T domB codB) B).
+assert (rT : ParamRedTy T Γ l (T domB codB) B set set).
 { destruct HT; subst.
   + apply invLRΠ in rB'; apply rB'.
   + apply invLRΣ in rB'; apply rB'. }
-enough (HP : PolyRed Γ l domL domB codL codB).
+enough (HP : PolyRed Γ l domL domB codL codB set set).
 { destruct HT; subst.
   + now apply Pi.LRPiPoly.
   + apply LRSig', Poly.mkParamRedTy; tea.
@@ -939,7 +939,7 @@ assert (isNf domB domB₀ × isNf codB codB₀) as [].
 { destruct HT; subst.
   + now apply isNf_tProd_inv.
   + now apply isNf_tSig_inv. }
-assert (rdom : forall (Δ : context) (ρ : Δ ≤ Γ), [ |-[ ta ] Δ] -> [Δ ||-< l > domL⟨ρ⟩ ≅ domB⟨ρ⟩]).
+assert (rdom : forall (Δ : context) (ρ : Δ ≤ Γ), [ |-[ ta ] Δ] -> [Δ ||-< l > domL⟨ρ⟩ ≅ domB⟨ρ⟩ @ set]).
 { intros; eapply Hdom; trivial.
   - now eapply lrefl, rPi.
   - now apply isNf_wk.
@@ -950,8 +950,8 @@ unshelve econstructor.
 + exact rdom.
 + intros ? a b ?? rab.
   destruct rPi as [rdomB rcodB].
-  assert (rba : [rdom _ _ _ | Δ ||- b ≅ a : (domL)⟨ρ⟩ ≅ (domB)⟨ρ⟩]) by now symmetry.
-  assert (rB : [Δ ||-< l > codB[b .: ρ >> tRel]]).
+  assert (rba : [rdom _ _ _ | Δ ||- b ≅ a : (domL)⟨ρ⟩ ≅ (domB)⟨ρ⟩ @ _]) by now symmetry.
+  assert (rB : [Δ ||-< l > codB[b .: ρ >> tRel] @ set]).
   { eapply symLR in rab.
     unshelve eapply lrefl, rcodB, irrLREq, rab; trivial. }
   assert (∑ v₀, isNf codL[a .: ρ >> tRel] v₀) as [v₀ Hnfv].
@@ -989,16 +989,16 @@ Lemma redTy_prod_eqn_complete : forall Γ A A' (l := zero) (ΠA : [Γ ||-Π< l >
   (forall (Δ : context) (ρ : Δ ≤ Γ),
    [ |- Δ] ->
    forall A₀ B B₀ : term,
-   [Δ ||-< l > B] ->
-   isNf (ParamRedTy.domL ΠA)⟨ρ⟩ A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ B]) ->
+   [Δ ||-< l > B @ set] ->
+   isNf (ParamRedTy.domL ΠA)⟨ρ⟩ A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ B @ set]) ->
   (forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |- Δ]),
-   [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ (ParamRedTy.domR ΠA)⟨ρ⟩] ->
+   [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ (ParamRedTy.domR ΠA)⟨ρ⟩ @ _] ->
    forall A₀ B B₀ : term,
-   [Δ ||-< l > B] ->
+   [Δ ||-< l > B @ set] ->
    isNf (ParamRedTy.codL ΠA)[a .: ρ >> tRel] A₀ ->
-   isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ B]) ->
+   isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ B @ set]) ->
   forall A₀ B B₀ : term,
-  [Γ ||-< l > B] -> isNf A A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Γ ||-< l > A ≅ B].
+  [Γ ||-< l > B @ set] -> isNf A A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Γ ||-< l > A ≅ B @ set].
 Proof.
 apply redTy_param_eqn_complete; eauto.
 Qed.
@@ -1007,26 +1007,26 @@ Lemma redTy_sig_eqn_complete : forall Γ A A' (l := zero) (ΠA : [Γ ||-Σ< l > 
   (forall (Δ : context) (ρ : Δ ≤ Γ),
    [ |- Δ] ->
    forall A₀ B B₀ : term,
-   [Δ ||-< l > B] ->
-   isNf (ParamRedTy.domL ΠA)⟨ρ⟩ A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ B]) ->
+   [Δ ||-< l > B @ set] ->
+   isNf (ParamRedTy.domL ΠA)⟨ρ⟩ A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ B @ set]) ->
   (forall (Δ : context) (a b : term) (ρ : Δ ≤ Γ) (h : [ |- Δ]),
-   [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ (ParamRedTy.domR ΠA)⟨ρ⟩] ->
+   [PolyRed.shpRed ΠA ρ h | Δ ||- a ≅ b : (ParamRedTy.domL ΠA)⟨ρ⟩ ≅ (ParamRedTy.domR ΠA)⟨ρ⟩ @ _] ->
    forall A₀ B B₀ : term,
-   [Δ ||-< l > B] ->
+   [Δ ||-< l > B @ set] ->
    isNf (ParamRedTy.codL ΠA)[a .: ρ >> tRel] A₀ ->
-   isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ B]) ->
+   isNf B B₀ -> eqnf A₀ B₀ -> [Δ ||-< l > (ParamRedTy.codL ΠA)[a .: ρ >> tRel] ≅ B @ set]) ->
   forall A₀ B B₀ : term,
-  [Γ ||-< l > B] -> isNf A A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Γ ||-< l > A ≅ B].
+  [Γ ||-< l > B @ set] -> isNf A A₀ -> isNf B B₀ -> eqnf A₀ B₀ -> [Γ ||-< l > A ≅ B @ set].
 Proof.
 apply redTy_param_eqn_complete; eauto.
 Qed.
 
-Lemma redTy_eqn_complete_zero : forall Γ A A' A₀ B B₀
-  (rA : [Γ ||-<zero> A ≅ A']) (rB : [Γ ||-<zero> B ≅ B]),
+Lemma redTy_eqn_complete_zero : forall Γ A A' A₀ B B₀ s
+  (rA : [Γ ||-<zero> A ≅ A' @ s]) (rB : [Γ ||-<zero> B ≅ B @ s]),
   isNf A A₀ -> isNf B B₀ ->
-  eqnf A₀ B₀ -> [Γ ||-<zero> A ≅ B].
+  eqnf A₀ B₀ -> [Γ ||-<zero> A ≅ B @ s].
 Proof.
-intros Γ A A' A₀ B B₀ rA.
+intros Γ A A' A₀ B B₀ s rA.
 remember zero as l eqn:Hl; revert A₀ B B₀ Hl.
 indLR rA; cbn in *.
 + intros [? Hlt] A₀ B B₀ Hl; subst l.
@@ -1121,7 +1121,7 @@ indLR rA; cbn in *.
 
   repeat match goal with [ H : isNf _ _ |- _ ] => apply isNf_tId_inv in H; destruct H as (?&?&?) end.
 
-  assert (rtyB : [Γ ||-<zero> tyL ≅ tyB]).
+  assert (rtyB : [Γ ||-<zero> tyL ≅ tyB @ set]).
   { eapply IHA; tea; try reflexivity.
     - now eapply lrefl.
     - unfold eqnf in Heq; cbn in Heq; now injection Heq. }
@@ -1137,7 +1137,7 @@ indLR rA; cbn in *.
     * unfold eqnf in Heq; cbn in Heq; now injection Heq.
 Qed.
 
-Lemma red_eqnf_complete_one : forall Γ A A' (rA : [Γ ||-<one> A ≅ A']), eqnf_complete rA.
+Lemma red_eqnf_complete_one : forall Γ A A' s (rA : [Γ ||-<one> A ≅ A' @ s]), eqnf_complete rA.
 Proof.
 intros *.
 remember one as l eqn:Hl; revert Hl.
@@ -1157,7 +1157,7 @@ indLR rA; cbn.
 + intros; apply eqnf_complete_Id; auto.
 Qed.
 
-Lemma red_eqnf_complete : forall Γ l A A' (rA : [Γ ||-<l> A ≅ A']), eqnf_complete rA.
+Lemma red_eqnf_complete : forall Γ l A A' s (rA : [Γ ||-<l> A ≅ A' @ s]), eqnf_complete rA.
 Proof.
 intros; destruct l.
 + apply red_eqnf_complete_zero.
