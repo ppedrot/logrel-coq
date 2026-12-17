@@ -10,19 +10,19 @@ Section Empty.
 Context `{GenericTypingProperties}.
 
 
-Lemma emptyRedTy {Γ} : [|- Γ] -> [Γ ||-Empty tEmpty ≅ tEmpty].
+Lemma emptyRedTy {Γ} : [|- Γ] -> [Γ ||-Empty tEmpty set ≅ tEmpty set].
 Proof. intros; constructor; eapply redtywf_refl; gen_typing. Defined.
 
-Lemma emptyRed {Γ l} : [|- Γ] -> [Γ ||-<l> tEmpty @ set].
+Lemma emptyRed {Γ l} : [|- Γ] -> [Γ ||-<l> tEmpty set @ set].
 Proof. intros; now apply LREmpty_, emptyRedTy. Defined.
 
-Lemma emptyURedTm {Δ l} (wfΔ : [|-Δ]) : URedTm l Δ tEmpty.
+Lemma emptyURedTm {Δ l} (wfΔ : [|-Δ]) : URedTm l Δ (tEmpty set).
 Proof.
-  exists tEmpty; [| constructor].
+  exists (tEmpty set); [| constructor].
   eapply redtmwf_refl; gen_typing.
 Defined.
 
-Lemma emptyTermRed {Δ} (wfΔ : [|-Δ]) : [Δ ||-<one> tEmpty : U | LRU_ (redUOneCtx wfΔ)].
+Lemma emptyTermRed {Δ} (wfΔ : [|-Δ]) : [Δ ||-<one> tEmpty set : U | LRU_ (redUOneCtx wfΔ)].
 Proof.
   unshelve eexists (emptyURedTm wfΔ) (emptyURedTm wfΔ); cbn.
   1: gtyping.
@@ -32,11 +32,11 @@ Defined.
 Section EmptyElimRedEq.
   Context {Γ l s P Q}
     (wfΓ : [|- Γ])
-    (NN : [Γ ||-Empty tEmpty ≅ tEmpty])
+    (NN : [Γ ||-Empty tEmpty set ≅ tEmpty set])
     (RN := LREmpty_ _ NN)
-    (WtP : [Γ,, tEmpty |- P @ s])
-    (WtQ : [Γ,, tEmpty |- Q @ s])
-    (eqPQ : [Γ,, tEmpty |- P ≅ Q @ s])
+    (WtP : [Γ,, tEmpty set |- P @ s])
+    (WtQ : [Γ,, tEmpty set |- Q @ s])
+    (eqPQ : [Γ,, tEmpty set |- P ≅ Q @ s])
     (RPQext : forall n n', [Γ ||-<l> n ≅ n' : _ | RN] -> [Γ ||-<l> P[n..] ≅ Q[n'..] @ s]).
 
   #[local]
@@ -47,7 +47,7 @@ Section EmptyElimRedEq.
   Qed.
 
   Lemma emptyElimRedEq n n' (Rnn' : [Γ ||-<l> n ≅ n' : _ | RN]) :
-    [Γ ||-<l> tEmptyElim P n ≅ tEmptyElim Q n' : _ | RPQext _ _ Rnn' ].
+    [Γ ||-<l> tEmptyElim set P n ≅ tEmptyElim set Q n' : _ | RPQext _ _ Rnn' ].
   Proof.
     pose proof (redTmFwd' Rnn') as [].
     depelim Rnn' ; eapply redSubstTmEq; cycle 1.

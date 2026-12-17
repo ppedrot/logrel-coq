@@ -26,8 +26,8 @@ Inductive sred : red_tag -> term -> term -> Set :=
 | sred_natelim {w P P' hz hz' hs hs' t t'} :
   [w →w* tNatElim P hz hs t] ->
   [P →s P'] -> [hz →s hz'] -> [hs →s hs'] -> [t →s t'] -> [w →s tNatElim P' hz' hs' t']
-| sred_empty {w} : [w →w* tEmpty] -> [w →s tEmpty]
-| sred_emptyelim {w P P' t t'} : [w →w* tEmptyElim P t] -> [P →s P'] -> [t →s t'] -> [w →s tEmptyElim P' t']
+| sred_empty {w s} : [w →w* tEmpty s] -> [w →s tEmpty s]
+| sred_emptyelim {w s P P' t t'} : [w →w* tEmptyElim s P t] -> [P →s P'] -> [t →s t'] -> [w →s tEmptyElim s P' t']
 | sred_sig {w A A' B B'} : [w →w* tSig A B] -> [A →s A'] -> [B →s B'] -> [w →s tSig A' B']
 | sred_pair {w A A' B B' a a' b b'} : [w →w* tPair A B a b] -> [a →s a'] -> [b →s b'] ->
   [w →s tPair A' B' a' b']
@@ -53,9 +53,9 @@ Inductive sred : red_tag -> term -> term -> Set :=
   [tNatElim P hz hs tZero →w hz]
 | wred_natElimSucc {P hz hs n} :
   [tNatElim P hz hs (tSucc n) →w tApp (tApp hs n) (tNatElim P hz hs n)]
-| wred_emptyElimSubst {P e e'} :
+| wred_emptyElimSubst {s P e e'} :
   [e →w e'] ->
-  [tEmptyElim P e →w tEmptyElim P e']
+  [tEmptyElim s P e →w tEmptyElim s P e']
 | wred_fstSubst {p p'} :
   [p →w p'] ->
   [tFst p →w tFst p']
@@ -196,7 +196,7 @@ induction Hr; try discriminate Htag.
   now constructor.
 Qed.
 
-Lemma wsred_emptyElim : forall P t t', [t →w* t'] -> [tEmptyElim P t →w* tEmptyElim P t'].
+Lemma wsred_emptyElim : forall s P t t', [t →w* t'] -> [tEmptyElim s P t →w* tEmptyElim s P t'].
 Proof.
 intros * Hr.
 remember RedWhStar as tag eqn:Htag in *.
@@ -643,7 +643,7 @@ all: try now (eapply qred_dqred, IHsred; eauto using whnf, whne; eapply qred_ref
 + destruct IHsred3 as (t₀&?&Ht); eauto using dne, dnf.
   apply dredalg_whne_inv in Ht; [|eapply dne_eqannot; tea].
   destruct Ht as (tn&?&?&?).
-  assert (qred false (tEmptyElim P t) (tEmptyElim P tn)).
+  assert (qred false (tEmptyElim s P t) (tEmptyElim s P tn)).
   { eexists; split; [reflexivity|]; now apply redalg_natEmpty. }
   eapply qred_trans; [eapply qred_dqred, IHsred1; tea|]; eauto using whnf, whne.
   destruct IHsred2 as (P₀&?&?); tea.
@@ -792,7 +792,7 @@ all: try now (eapply qred_dqred, IHsred; eauto using whnf, whne; eapply qred_ref
   - injection Hr; intros; subst; clear Hr.
     apply eval_dredalg in Hrw.
     edestruct IHsred as (e₀&He₀&?); [|now apply red_qred|]; eauto using whnf, whne.
-    assert (Hred : [tEmptyElim P e ⤳* tEmptyElim P e₀]) by now eapply redalg_natEmpty.
+    assert (Hred : [tEmptyElim s P e ⤳* tEmptyElim s P e₀]) by now eapply redalg_natEmpty.
     eexists; split; [|tea].
     etransitivity; [tea|]; apply eqannot_tEmptyElim; tea; reflexivity.
   - discriminate.
@@ -917,9 +917,9 @@ Inductive erased : term -> term -> Set :=
 | erased_tSucc {t t'} : erased t t' -> erased (tSucc t) (tSucc t')
 | erased_tNatElim {P P' hz hz' hs hs' t t'} :
   erased P P' -> erased hz hz' -> erased hs hs' -> erased t t' -> erased (tNatElim P hz hs t) (tNatElim P' hz' hs' t')
-| erased_tEmpty : erased tEmpty tEmpty
-| erased_tEmptyElim {P P' t t'} :
-  erased P P' -> erased t t' -> erased (tEmptyElim P t) (tEmptyElim P' t')
+| erased_tEmpty {s} : erased (tEmpty s) (tEmpty s)
+| erased_tEmptyElim {s P P' t t'} :
+  erased P P' -> erased t t' -> erased (tEmptyElim s P t) (tEmptyElim s P' t')
 | erased_tSig {A A' B B'} : erased A A' -> erased B B' -> erased (tSig A B) (tSig A' B')
 | erased_tPair {A A' B B' a a' b b'} :
   erased a a' -> erased b b' -> erased (tPair A B a b) (tPair A' B' a' b')
@@ -1064,7 +1064,7 @@ Fixpoint is_shallow t := match t with
 | tApp t _ => is_shallow t
 | tNatElim _ _ _ t => is_shallow t
 | tIdElim _ _ _ _ _ t => is_shallow t
-| tEmptyElim _ t => is_shallow t
+| tEmptyElim _ _ t => is_shallow t
 | tFst t | tSnd t => is_shallow t
 | tInject _ _ _ e => is_shallow e
 | _ => true

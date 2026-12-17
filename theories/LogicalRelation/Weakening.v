@@ -183,7 +183,7 @@ Section Weakenings.
 
   Lemma wkEmpty {Γ A B Δ} (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) : [Γ ||-Empty A ≅ B] -> [Δ ||-Empty A⟨ρ⟩ ≅ B⟨ρ⟩].
   Proof.
-    intros []; constructor; change tEmpty with tEmpty⟨ρ⟩; gtyping.
+    intros []; constructor; change (tEmpty set) with (tEmpty set)⟨ρ⟩; gtyping.
   Qed.
 
   Lemma wkId@{i j k l} {Γ l A B} (IA : IdRedTy@{i j k l} Γ l A B)
@@ -232,7 +232,7 @@ Section Weakenings.
           now eapply wkNeNfEq.
     - intros; unshelve econstructor.
       + intros; now eapply LREmpty_, wkEmpty.
-      + cbn; intros ????? []; econstructor; change tEmpty with tEmpty⟨ρ⟩.
+      + cbn; intros ????? []; econstructor; change (tEmpty set) with (tEmpty set)⟨ρ⟩.
         1,2: now eapply redtmwf_wk.
         now eapply wkNeNfEq.
     - intros; eapply wkLRΣ.

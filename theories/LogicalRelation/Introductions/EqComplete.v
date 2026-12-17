@@ -128,7 +128,7 @@ indLR rA; cbn.
     now rewrite var0_wk1_id in Hcod.
 + intros []; exists tNat; split; eauto using dnf.
   now eapply dred_red, redtywf_red.
-+ intros []; exists tEmpty; split; eauto using dnf.
++ intros []; exists (tEmpty set); split; eauto using dnf.
   now eapply dred_red, redtywf_red.
 + intros [dom ? cod ? []]; cbn; intros IHdom IHcod.
   enough (∑ A₀, isNf (tSig dom cod) A₀) as [A₀].
@@ -258,7 +258,7 @@ Inductive same_head : term -> term -> Set :=
 | same_head_Nat : same_head tNat tNat
 | same_head_Zero : same_head tZero tZero
 | same_head_Succ : forall t1 t2, same_head (tSucc t1) (tSucc t2)
-| same_head_Empty : same_head tEmpty tEmpty
+| same_head_Empty : forall s, same_head (tEmpty s) (tEmpty s)
 | same_head_Sig : forall A1 A2 B1 B2, same_head (tSig A1 B1) (tSig A2 B2)
 | same_head_Pair : forall A1 A2 B1 B2 a1 a2 b1 b2, same_head (tPair A1 B1 a1 b1) (tPair A2 B2 a2 b2)
 | same_head_Id : forall A1 A2 t1 t2 u1 u2, same_head (tId A1 t1 u1) (tId A2 t2 u2)
@@ -534,6 +534,7 @@ Proof.
 intros t u Ht Hu Heq Hwt Hwu.
 induction Ht; try (now elim Hwt); induction Hu; try (now elim Hwu); try discriminate Heq; try now constructor.
 all: try (match goal with [ H : whne _ |- _ ] => inversion H; subst end; discriminate Heq).
+injection Heq; intros; subst; constructor.
 Qed.
 
 Lemma isNf_without_eta : forall t t₀, isNf t t₀ -> whnf t -> without_eta t -> without_eta t₀.
@@ -710,7 +711,7 @@ Lemma eqnf_complete_Empty : forall Γ l A A' (NA : [Γ ||-Empty A ≅ A']), eqnf
 Proof.
 intros * t t₀ u u₀ rt ru ?? Heq.
 destruct rt as [lhs ? [] [] []], ru as [rhs ? [] [] []].
-enough [Γ ||-NeNf lhs ≅ rhs : tEmpty].
+enough [Γ ||-NeNf lhs ≅ rhs : tEmpty set].
 { econstructor; [..|tea]; constructor; tea. }
 constructor; tea.
 eapply sncmp_convneu; eauto; try now eapply convneu_whne.
@@ -1075,13 +1076,13 @@ indLR rA; cbn in *.
   destruct (whredtyL rB) as [B' HB]; cbn [tyred_whnf] in *.
   symmetry; eapply redwfSubst; [|tea].
   apply LREmpty_; constructor; tea.
-  assert (isNf tEmpty A₀) by eauto using isNf_TypeRedWf_red.
+  assert (isNf (tEmpty set) A₀) by eauto using isNf_TypeRedWf_red.
   assert (isNf B' B₀) by eauto using isNf_TypeRedWf_red.
   assert (whnf B') by now apply isType_whnf.
   assert (without_eta B') by now apply isType_without_eta.
-  assert (Hh : same_head tEmpty B').
+  assert (Hh : same_head (tEmpty set) B').
   { eapply isNf_eqnf_same_head; eauto using whnf; constructor. }
-  assert (B' = tEmpty); [|subst].
+  assert (B' = tEmpty set); [|subst].
   { inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end]; reflexivity. }
   apply redtywf_refl; gtyping.
 + intros ΣA Hdom Hcod A₀ B B₀ Hl rB ?? Heq; subst l.

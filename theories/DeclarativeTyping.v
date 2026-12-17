@@ -41,7 +41,7 @@ Section Definitions.
     [Γ |- tNat @ set]
   | wfTypeEmpty {Γ} : 
     [ |- Γ ] ->
-    [Γ |- tEmpty @ set]
+    [Γ |- tEmpty set @ set]
   | wfTypeSig {Γ} {A B} : 
     [Γ |- A @ set] -> 
     [Γ ,, A |- B @ set] -> 
@@ -89,11 +89,11 @@ Section Definitions.
     [Γ |- tNatElim P hz hs n : P[n..]]
   | wfTermEmpty {Γ} :
     [ |- Γ ] ->
-    [Γ |- tEmpty : U]
+    [Γ |- tEmpty set : U]
   | wfTermEmptyElim {Γ P e s} :
-    [Γ ,, tEmpty |- P @ s] ->
-    [Γ |- e : tEmpty] ->
-    [Γ |- tEmptyElim P e : P[e..]]
+    [Γ ,, tEmpty set |- P @ s] ->
+    [Γ |- e : tEmpty set] ->
+    [Γ |- tEmptyElim set P e : P[e..]]
   | wfTermSig {Γ} {A B} :
     [Γ |- A : U] -> 
     [Γ ,, A |- B : U] ->
@@ -278,9 +278,9 @@ Section Definitions.
     [Γ |- n : tNat] ->
     [Γ |- tNatElim P hz hs (tSucc n) ≅ tApp (tApp hs n) (tNatElim P hz hs n) : P[(tSucc n)..]]
   | TermEmptyElimCong {Γ P P' e e' s} :
-    [Γ ,, tEmpty |- P ≅ P' @ s] ->
-    [Γ |- e ≅ e' : tEmpty] ->
-    [Γ |- tEmptyElim P e ≅ tEmptyElim P' e' : P[e..]]
+    [Γ ,, tEmpty set |- P ≅ P' @ s] ->
+    [Γ |- e ≅ e' : tEmpty set] ->
+    [Γ |- tEmptyElim set P e ≅ tEmptyElim set P' e' : P[e..]]
   | TermSigCong {Γ} {A A' B B'} :
     [Γ |- A : U] ->
     [Γ |- A ≅ A' : U] ->
@@ -420,9 +420,9 @@ Section Definitions.
       [Γ |- tNatElim P hz hs n ~ tNatElim P' hz' hs' n' : P[n..]]
 
   | neuConvEmpty {P P' e e' s} :
-      [Γ ,, tEmpty |- P ≅ P' @ s] ->
-      [Γ |- e ~ e' : tEmpty] ->
-      [Γ |- tEmptyElim P e ~ tEmptyElim P' e' : P[e..]]
+      [Γ ,, tEmpty set |- P ≅ P' @ s] ->
+      [Γ |- e ~ e' : tEmpty set] ->
+      [Γ |- tEmptyElim set P e ~ tEmptyElim set P' e' : P[e..]]
 
   | neuConvFst {A B p p'} :
       [Γ |- p ~ p' : tSig A B] ->
@@ -587,9 +587,9 @@ Definition termGenData (Γ : context) (t T : term) : Type :=
     | tSucc n => T = tNat × [Γ |- n : tNat]
     |  tNatElim P hz hs n =>
       [× T = P[n..], [Γ,, tNat |- P], [Γ |- hz : P[tZero..]], [Γ |- hs : elimSuccHypTy P] & [Γ |- n : tNat]]
-    | tEmpty => T = U
-    | tEmptyElim P e =>
-      [× T = P[e..], [Γ,, tEmpty |- P] & [Γ |- e : tEmpty]]
+    | tEmpty _ => T = U
+    | tEmptyElim _ P e =>
+      [× T = P[e..], [Γ,, tEmpty set |- P] & [Γ |- e : tEmpty set]]
     | tSig A B => [× T = U, [Γ |- A : U] & [Γ ,, A |- B : U]]
     | tPair A B a b =>
      [× T = tSig A B, [Γ |- A], [Γ,, A |- B], [Γ |- a : A] & [Γ |- b : B[a..]]]

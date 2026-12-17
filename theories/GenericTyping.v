@@ -302,11 +302,11 @@ Section GenericTyping.
       [Γ |- tNatElim P hz hs n : P[n..]] ;
     ty_empty {Γ} :
         [|-Γ] ->
-        [Γ |- tEmpty : U] ;
+        [Γ |- tEmpty set : U] ;
     ty_emptyElim {Γ P e s} :
-      [Γ ,,  tEmpty |- P @ s ] ->
-      [Γ |- e : tEmpty] ->
-      [Γ |- tEmptyElim P e : P[e..]] ;
+      [Γ ,,  tEmpty set |- P @ s ] ->
+      [Γ |- e : tEmpty set] ->
+      [Γ |- tEmptyElim set P e : P[e..]] ;
     ty_sig {Γ} {A B} :
         [ Γ |- A : U] ->
         [Γ ,, A |- B : U ] ->
@@ -444,7 +444,7 @@ Section GenericTyping.
       [Γ |- tSnd p ≅ tSnd p' : B[(tFst p)..]] ->
       [Γ |- p ≅ p' : tSig A B] ;
     convtm_empty {Γ} :
-      [|-Γ] -> [Γ |- tEmpty ≅ tEmpty : U] ;
+      [|-Γ] -> [Γ |- tEmpty set ≅ tEmpty set : U] ;
     convtm_Id {Γ A A' x x' y y'} :
       (* [Γ |- A] -> ?  *)
       [Γ |- A ≅ A' : U] ->
@@ -477,9 +477,9 @@ Section GenericTyping.
         [Γ |- n ~ n' : tNat] ->
         [Γ |- tNatElim P hz hs n ~ tNatElim P' hz' hs' n' : P[n..]] ;
     convneu_emptyElim {Γ P P' e e' s} :
-        [Γ ,, tEmpty |- P ≅ P' @ s] ->
-        [Γ |- e ~ e' : tEmpty] ->
-        [Γ |- tEmptyElim P e ~ tEmptyElim P' e' : P[e..]] ;
+        [Γ ,, tEmpty set |- P ≅ P' @ s] ->
+        [Γ |- e ~ e' : tEmpty set] ->
+        [Γ |- tEmptyElim set P e ~ tEmptyElim set P' e' : P[e..]] ;
     convneu_fst {Γ A B p p'} :
       [Γ |- p ~ p' : tSig A B] ->
       [Γ |- tFst p ~ tFst p' : A] ;
@@ -579,9 +579,9 @@ Section GenericTyping.
       [ Γ |- n ⤳* n' : tNat ] ->
       [ Γ |- tNatElim P hz hs n ⤳* tNatElim P hz hs n' : P[n..] ];
     redtm_emptyelim {Γ P n n' s} :
-      [ Γ,, tEmpty |- P @ s ] ->
-      [ Γ |- n ⤳* n' : tEmpty ] ->
-      [ Γ |- tEmptyElim P n ⤳* tEmptyElim P n' : P[n..] ];
+      [ Γ,, tEmpty set |- P @ s ] ->
+      [ Γ |- n ⤳* n' : tEmpty set ] ->
+      [ Γ |- tEmptyElim set P n ⤳* tEmptyElim set P n' : P[n..] ];
     redtm_fst_beta {Γ A B a b} :
       [Γ |- A @ set] ->
       [Γ ,, A |- B @ set] ->

@@ -152,7 +152,7 @@ Proof.
 intros * ? []; split; eauto using dredalg_snd, dnf, dne, dne_dnf_whne, dredalg_whne.
 Qed.
 
-Lemma isNf_tEmptyElim : forall P P₀ t t₀, whne t -> isNf P P₀ -> isNf t t₀ -> isNf (tEmptyElim P t) (tEmptyElim P₀ t₀).
+Lemma isNf_tEmptyElim : forall s P P₀ t t₀, whne t -> isNf P P₀ -> isNf t t₀ -> isNf (tEmptyElim s P t) (tEmptyElim s P₀ t₀).
 Proof.
 intros * ? [] []; split; eauto using dredalg_emptyElim, dnf, dne, dne_dnf_whne, dredalg_whne.
 Qed.
@@ -354,9 +354,9 @@ intros * ?? [t₀ t₁]; exists (tSnd t₀) (tSnd t₁);
 eauto using isNf_tSnd, eqnf_tSnd.
 Qed.
 
-Lemma eqNf_tEmptyElim : forall P P' t t', whne t -> whne t' -> eqNf P P' -> eqNf t t' -> eqNf (tEmptyElim P t) (tEmptyElim P' t').
+Lemma eqNf_tEmptyElim : forall s P P' t t', whne t -> whne t' -> eqNf P P' -> eqNf t t' -> eqNf (tEmptyElim s P t) (tEmptyElim s P' t').
 Proof.
-intros * ?? [P₀ P₁] [t₀ t₁]; exists (tEmptyElim P₀ t₀) (tEmptyElim P₁ t₁);
+intros * ?? [P₀ P₁] [t₀ t₁]; exists (tEmptyElim s P₀ t₀) (tEmptyElim s P₁ t₁);
 eauto using isNf_tEmptyElim, eqnf_tEmptyElim.
 Qed.
 

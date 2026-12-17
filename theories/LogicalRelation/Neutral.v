@@ -221,8 +221,8 @@ Qed.
 Lemma reflect_Empty {l Γ A B} (NA : [Γ ||-Empty A ≅ B]) : reflect (LREmpty_ l NA).
 Proof.
   red; intros; pose proof (whredL_conv (LREmpty_ l NA)).
-  assert [Γ |- n : tEmpty] by now eapply ty_conv.
-  assert [Γ |- n' : tEmpty] by now eapply ty_conv.
+  assert [Γ |- n : tEmpty set] by now eapply ty_conv.
+  assert [Γ |- n' : tEmpty set] by now eapply ty_conv.
   econstructor.
   1,2: eapply redtmwf_refl; tea; now eapply ty_conv.
   constructor; tea; now eapply convneu_conv.

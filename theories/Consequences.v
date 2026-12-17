@@ -175,17 +175,17 @@ Qed.
 
 (** *** Consistency: there are no closed proofs of false, i.e. no closed inhabitants of the empty type. *)
 
-#[local] Lemma red_empty_empty : [ε ||-Empty tEmpty ≅ tEmpty].
+#[local] Lemma red_empty_empty : [ε ||-Empty tEmpty set ≅ tEmpty set].
 Proof.
   repeat econstructor.
 Qed.
 
 (* Import DeclarativeProperties.WeakDeclarativeTypingProperties. *)
 
-Lemma consistency {t} : [ε |-[de] t : tEmpty] -> False.
+Lemma consistency {t} : [ε |-[de] t : tEmpty set] -> False.
 Proof.
   intros H.
-  assert (Ht : [LREmpty_ one red_empty_empty | ε ||- t : tEmpty @ _]).
+  assert (Ht : [LREmpty_ one red_empty_empty | ε ||- t : tEmpty set @ _]).
   {
     eapply Fundamental in H as [?? Vt].
     eapply Properties.redValidTm', Vt.

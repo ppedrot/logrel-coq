@@ -17,8 +17,8 @@ match t with
 | tNatElim P hz hs t =>
   andb (is_closedn (S n) P)
     (andb (is_closedn n hz) (andb (is_closedn n hs) (is_closedn n t)))
-| tEmpty => true
-| tEmptyElim P t =>
+| tEmpty _ => true
+| tEmptyElim _ P t =>
   andb (is_closedn (S n) P) (is_closedn n t)
 | tSig A B =>
   andb (is_closedn n A) (is_closedn (S n) B)

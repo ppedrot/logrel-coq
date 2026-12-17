@@ -12,8 +12,8 @@ tZero : term
 tSucc : term -> term
 tNatElim : (bind term in term) -> term -> term -> term -> term
 
-tEmpty : term
-tEmptyElim : (bind term in term) -> term -> term
+tEmpty : sort -> term
+tEmptyElim : sort -> (bind term in term) -> term -> term
 
 tSig : term -> (bind term in term) -> term
 tPair : term -> (bind term in term) -> term -> term -> term

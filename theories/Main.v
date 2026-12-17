@@ -10,7 +10,7 @@ Set Printing Primitive Projection Parameters.
 
 Import DeclarativeTypingData.
 
-Lemma consistency : forall t, [nil |-[de] t : tEmpty] -> False.
+Lemma consistency : forall t, [nil |-[de] t : tEmpty set] -> False.
 Proof.
 intros t Ht.
 now eapply consistency.

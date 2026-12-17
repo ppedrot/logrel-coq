@@ -20,8 +20,8 @@ Inductive pred : term -> term -> Set :=
 | pred_natelimzero {P hz hz' hs} : [hz ⇉ hz'] -> [tNatElim P hz hs tZero ⇉ hz']
 | pred_natelimsucc {P P' hz hz' hs hs' t t'} : [P ⇉ P'] -> [hz ⇉ hz'] -> [hs ⇉ hs'] -> [t ⇉ t'] ->
   [tNatElim P hz hs (tSucc t) ⇉ tApp (tApp hs' t') (tNatElim P' hz' hs' t')]
-| pred_empty : [tEmpty ⇉ tEmpty]
-| pred_emptyelim {P P' t t'} : [P ⇉ P'] -> [t ⇉ t'] -> [tEmptyElim P t ⇉ tEmptyElim P' t']
+| pred_empty {s} : [tEmpty s ⇉ tEmpty s]
+| pred_emptyelim {s P P' t t'} : [P ⇉ P'] -> [t ⇉ t'] -> [tEmptyElim s P t ⇉ tEmptyElim s P' t']
 | pred_sig {A A' B B'} : [A ⇉ A'] -> [B ⇉ B'] -> [tSig A B ⇉ tSig A' B']
 | pred_pair {A A' B B' a a' b b'} : [a ⇉ a'] -> [b ⇉ b'] ->
   [tPair A B a b ⇉ tPair A' B' a' b']

@@ -14,8 +14,8 @@ Module EmptyRedTy.
     {Γ : context} {A B : term}
   : Set :=
   {
-    redL : [Γ |- A :⤳*: tEmpty @ set] ;
-    redR : [Γ |- B :⤳*: tEmpty @ set]
+    redL : [Γ |- A :⤳*: tEmpty set @ set] ;
+    redR : [Γ |- B :⤳*: tEmpty set @ set]
   }.
 
   Arguments EmptyRedTy {_ _ _}.
@@ -53,20 +53,20 @@ Section EmptyRedTmEq.
     {
       nfL : term ;
       nfR : term ;
-      redL : [Γ |- t :⤳*: nfL : tEmpty] ;
-      redR : [Γ |- u :⤳*: nfR : tEmpty ] ;
-      eq : [Γ ||-NeNf nfL ≅ nfR : tEmpty]
+      redL : [Γ |- t :⤳*: nfL : tEmpty set] ;
+      redR : [Γ |- u :⤳*: nfR : tEmpty set ] ;
+      eq : [Γ ||-NeNf nfL ≅ nfR : tEmpty set]
   }.
   Arguments  EmptyRedTmEq : clear implicits.
   Section Def.
     Context `{!GenericTypingProperties _ _ _ _ _ _ _ _ _}.
 
-    Definition whredL {Γ t u} : EmptyRedTmEq Γ t u -> [Γ |- t ↘ tEmpty].
+    Definition whredL {Γ t u} : EmptyRedTmEq Γ t u -> [Γ |- t ↘ tEmpty set].
     Proof.
       intros []; econstructor; tea; unshelve eapply NeNf.whredL; cycle 3; tea.
     Defined.
 
-    Definition whredR {Γ t u} : EmptyRedTmEq Γ t u -> [Γ |- u ↘ tEmpty].
+    Definition whredR {Γ t u} : EmptyRedTmEq Γ t u -> [Γ |- u ↘ tEmpty set].
     Proof.
       intros []; econstructor; tea; unshelve eapply NeNf.whredR; cycle 3; tea.
     Defined.
@@ -81,7 +81,7 @@ Export EmptyRedTmEq(EmptyRedTmEq,Build_EmptyRedTmEq).
 Notation "[ Γ ||-Empty t ≅ u :Empty]" := (@EmptyRedTmEq _ _ _ _ _ _ _ Γ t u).  (* (at level 0, Γ, t, u at level 50). *)
 
 #[program]
-Instance EmptyRedTmEqWhRed `{GenericTypingProperties} {Γ} : WhRedTmRel Γ tEmpty (EmptyRedTmEq Γ) :=
+Instance EmptyRedTmEqWhRed `{GenericTypingProperties} {Γ} : WhRedTmRel Γ (tEmpty set) (EmptyRedTmEq Γ) :=
   {| whredtmL := fun t u Rtu => EmptyRedTmEq.whredL Rtu ;
     whredtmR := fun t u Rtu => EmptyRedTmEq.whredR Rtu |}.
 Next Obligation.

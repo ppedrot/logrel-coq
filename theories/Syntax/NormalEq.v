@@ -32,13 +32,13 @@ Qed.
 Fixpoint noccurn (n : nat) (t : term) : bool :=
 match t with
 | tRel m => negb (Nat.eqb m n)
-| tSort _ | tNat | tZero | tEmpty => true
+| tSort _ | tNat | tZero | tEmpty _ => true
 | tProd A B => (noccurn n A) && (noccurn (S n) B)
 | tLambda A t => (noccurn n A) && (noccurn (S n) t)
 | tApp t u => noccurn n t && noccurn n u
 | tSucc t => noccurn n t
 | tNatElim P hz hs t => noccurn (S n) P && noccurn n hz && noccurn n hs && noccurn n t
-| tEmptyElim P t => noccurn (S n) P && noccurn n t
+| tEmptyElim _ P t => noccurn (S n) P && noccurn n t
 | tSig A B => (noccurn n A) && (noccurn (S n) B)
 | tPair A B a b => noccurn n A && noccurn (S n) B && noccurn n a && noccurn n b
 | tFst t => noccurn n t
@@ -135,7 +135,7 @@ Definition get_eta_pair a b := match a with
 end.
 
 Fixpoint erase (t : term) := match t with
-| tRel _ | tSort _ | tNat | tZero | tEmpty => t
+| tRel _ | tSort _ | tNat | tZero | tEmpty _ => t
 | tProd A B => tProd (erase A) (erase B)
 | tSig A B => tSig (erase A) (erase B)
 | tLambda A t =>
@@ -147,7 +147,7 @@ Fixpoint erase (t : term) := match t with
 | tApp t u => tApp (erase t) (erase u)
 | tSucc t => tSucc (erase t)
 | tNatElim P hz hs t => tNatElim (erase P) (erase hz) (erase hs) (erase t)
-| tEmptyElim P t => tEmptyElim (erase P) (erase t)
+| tEmptyElim s P t => tEmptyElim s (erase P) (erase t)
 | tPair A B a b =>
   let a := erase a in
   let b := erase b in
@@ -436,14 +436,14 @@ Qed.
 (** Alternative characterizations of erasure *)
 
 Fixpoint unannot (t : term) := match t with
-| tRel _ | tSort _ | tNat | tZero | tEmpty => t
+| tRel _ | tSort _ | tNat | tZero | tEmpty _ => t
 | tProd A B => tProd (unannot A) (unannot B)
 | tSig A B => tSig (unannot A) (unannot B)
 | tLambda A t => tLambda U (unannot t)
 | tApp t u => tApp (unannot t) (unannot u)
 | tSucc t => tSucc (unannot t)
 | tNatElim P hz hs t => tNatElim (unannot P) (unannot hz) (unannot hs) (unannot t)
-| tEmptyElim P t => tEmptyElim (unannot P) (unannot t)
+| tEmptyElim s P t => tEmptyElim s (unannot P) (unannot t)
 | tPair A B a b => tPair U U (unannot a) (unannot b)
 | tFst t => tFst (unannot t)
 | tSnd t => tSnd (unannot t)
@@ -455,7 +455,7 @@ Fixpoint unannot (t : term) := match t with
 end.
 
 Fixpoint etared (t : term) := match t with
-| tRel _ | tSort _ | tNat | tZero | tEmpty => t
+| tRel _ | tSort _ | tNat | tZero | tEmpty _ => t
 | tProd A B => tProd (etared A) (etared B)
 | tSig A B => tSig (etared A) (etared B)
 | tLambda A t =>
@@ -467,7 +467,7 @@ Fixpoint etared (t : term) := match t with
 | tApp t u => tApp (etared t) (etared u)
 | tSucc t => tSucc (etared t)
 | tNatElim P hz hs t => tNatElim (etared P) (etared hz) (etared hs) (etared t)
-| tEmptyElim P t => tEmptyElim (etared P) (etared t)
+| tEmptyElim s P t => tEmptyElim s (etared P) (etared t)
 | tPair A B a b =>
   let a := etared a in
   let b := etared b in
@@ -736,7 +736,7 @@ Proof.
 unfold eqnf; cbn; now intros ->.
 Qed.
 
-Lemma eqnf_tEmpty : eqnf tEmpty tEmpty.
+Lemma eqnf_tEmpty {s} : eqnf (tEmpty s) (tEmpty s).
 Proof.
 reflexivity.
 Qed.
@@ -792,8 +792,8 @@ Proof.
 unfold eqnf; cbn; now intros -> -> -> ->.
 Qed.
 
-Lemma eqnf_tEmptyElim {P P' n n'} :
-  eqnf P P' -> eqnf n n' -> eqnf (tEmptyElim P n) (tEmptyElim P' n').
+Lemma eqnf_tEmptyElim {s P P' n n'} :
+  eqnf P P' -> eqnf n n' -> eqnf (tEmptyElim s P n) (tEmptyElim s P' n').
 Proof.
 unfold eqnf; cbn; now intros -> ->.
 Qed.
@@ -857,11 +857,11 @@ Ltac unren t := lazymatch t with
   let hs := unren hs in
   let t := unren t in
   constr:(tNatElim P hz hs t)
-| tEmpty => constr:(tEmpty)
-| tEmptyElim ?P ?t =>
+| tEmpty ?s => constr:(tEmpty s)
+| tEmptyElim ?s ?P ?t =>
   let P := unren P in
   let t := unren t in
-  constr:(tEmptyElim P t)
+  constr:(tEmptyElim s P t)
 | tSig ?t ?u =>
   let t := unren t in
   let u := unren u in
@@ -1005,9 +1005,9 @@ Proof.
 unfold eqannot; cbn; congruence.
 Qed.
 
-Lemma eqannot_tEmptyElim : forall P P' t t',
+Lemma eqannot_tEmptyElim : forall s P P' t t',
   eqannot P P' -> eqannot t t' ->
-  eqannot (tEmptyElim P t) (tEmptyElim P' t').
+  eqannot (tEmptyElim s P t) (tEmptyElim s P' t').
 Proof.
 unfold eqannot; cbn; congruence.
 Qed.
