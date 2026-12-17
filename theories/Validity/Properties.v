@@ -178,6 +178,14 @@ Definition idSubst {Γ Γ'} (VΓ : [||-v Γ ≅ Γ']) : [Γ ||-v tRel : Γ | VΓ
 Lemma redValidTy {Γ Γ' A A' l s} {VΓ : [||-v Γ ≅ Γ']} (vA : [_ ||-v<l> A ≅ A' @ s | VΓ ]) : [Γ ||-<l> A ≅ A' @ s].
 Proof. intros; instValid (idSubst VΓ); now rewrite !subst_rel in *. Qed.
 
+(** Valid types are reducible, so they inherit the properties of the sorts of reducible types. *)
+Lemma validTy_sort_set {Γ Γ' A A' l s} {VΓ : [||-v Γ ≅ Γ']} : [_ ||-v<l> A ≅ A' @ s | VΓ ] -> s = set.
+Proof. now intros ?%redValidTy%LR_sort_set. Qed.
+
+Lemma validTy_sort_unique {Γ Γ' Γ'' A B B' l l' s s'} {VΓ : [||-v Γ ≅ Γ']} {VΓ' : [||-v Γ ≅ Γ'']} :
+  [_ ||-v<l> A ≅ B @ s | VΓ ] -> [_ ||-v<l'> A ≅ B' @ s' | VΓ' ] -> s = s'.
+Proof. intros RA%redValidTy RA'%redValidTy; exact (LR_sort_unique RA RA'). Qed.
+
 Lemma redValidTm {Γ Γ' A A' l s t t'} {VΓ : [||-v Γ ≅ Γ']} {VA : [_ ||-v<l> A ≅ A' @ s | VΓ ]}
   (Vt : [Γ ||-v<l> t ≅ t' : _ | _ | VA]) :  [Γ ||-<l> t ≅ t' : _ | redValidTy VA ].
 Proof. intros; instValid (idSubst VΓ); rewrite !subst_rel in *; eapply irrLREq; tea; now rewrite subst_rel. Qed.
@@ -201,9 +209,9 @@ Proof.
     - rewrite <- (scons_eta' σ) at 1; reflexivity.
     - rewrite <- (scons_eta' σ') at 1; reflexivity.
   + intros * Vσ.
-    pose proof (invValidity VΔ) as (?&s&?&?&?&?&?&h); subst; cbn in h; subst.
-    pose proof (invValidity VΓ) as (?&s'&?&?&?&?&?&h); subst; cbn in h; subst.
-    destruct (sort_unique s s').
+    pose proof (invValidity VΔ) as (?&s&?&?&?&VA&?&h); subst; cbn in h; subst.
+    pose proof (invValidity VΓ) as (?&s'&?&?&?&VA'&?&h); subst; cbn in h; subst.
+    pose proof (validTy_sort_set VA); pose proof (validTy_sort_set VA'); subst.
     destruct Vσ as [tl hd].
     eapply irrelevanceSubstEqExt.
     1:{ rewrite <- (scons_eta' σ); cbn; unfold up_ren; rewrite scons_comp'; cbn. reflexivity. }

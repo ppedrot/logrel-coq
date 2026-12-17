@@ -20,8 +20,9 @@ Section Var.
   Lemma var0Valid' {Γ Γ' l s A A'} (VΓ : [||-v Γ,,A ≅ Γ']) (VA : [Γ,,A ||-v<l> A⟨↑⟩ ≅ A' @ s | VΓ]) :
     [Γ,, A ||-v<l> tRel 0 : _ | VΓ | VA ].
   Proof.
-    pose proof (invValidity VΓ) as (?&s'&?&?&?&?&?&h) ; subst; cbn in h; subst.
-    destruct (sort_unique s s').
+    pose proof (invValidity VΓ) as (?&s'&?&?&?&VA'&?&h) ; subst; cbn in h; subst.
+    pose proof (VAw := wk1ValidTy VA' VA'); rewrite wk1_ren_on in VAw.
+    destruct (validTy_sort_unique VAw VA).
     constructor; intros; cbn; eapply irrLREqCum;[| exact (eqHead Vσσ')].
     now asimpl.
   Qed.
@@ -43,7 +44,8 @@ Section Var.
     1: eapply var0Valid'.
     pose proof (invValidity VΓ) as  (?&?&?&?&VΓ'&VA'&?&h) ; subst; cbn in h; subst.
     destruct (in_ctx_valid hin VΓ') as (?&s'&?&h).
-    destruct (sort_unique s s').
+    pose proof (hw := wk1ValidTy VA' h); rewrite wk1_ren_on in hw.
+    destruct (validTy_sort_unique hw VA).
     pose proof (h' := wk1ValidTm VA' _ (ih _ _ _ _ _ h)).
     cbn -[wk1] in h'; rewrite wk1_ren in h'; unfold shift in h'.
     eapply irrValidTm; tea; change (ren_term ↑ d) with d⟨↑⟩.

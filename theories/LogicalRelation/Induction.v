@@ -228,6 +228,24 @@ Ltac caseLR lr :=
     pattern l, Γ, A, B, s, lr; apply LR_case_TyUr; clear l Γ A B s lr; intros l Γ A B
   end.
 
+(** ** Sorts of reducible types *)
+
+(** There are no type formers for sorts other than [set], hence all reducible types live in [set]. *)
+Lemma LR_sort_set@{i j k l} `{GenericTypingProperties} {Γ l A B s} :
+  [LogRel@{i j k l} l | Γ ||- A ≅ B @ s] -> s = set.
+Proof.
+  intros [? lr]; now destruct lr.
+Qed.
+
+(** In particular, the sort of a reducible type is unique. Proofs that merely need to identify
+  two sorts of the same type should use this weaker statement, which does not rely on [set] being
+  the only inhabited sort. *)
+Lemma LR_sort_unique@{i j k l i' j' k' l'} `{GenericTypingProperties} {Γ l l' A B B' s s'} :
+  [LogRel@{i j k l} l | Γ ||- A ≅ B @ s] -> [LogRel@{i' j' k' l'} l' | Γ ||- A ≅ B' @ s'] -> s = s'.
+Proof.
+  intros ->%LR_sort_set ->%LR_sort_set; reflexivity.
+Qed.
+
 (** ** Inversion principles *)
 
 Instance whredTyLR `{GenericTypingProperties} {Γ l s} : WhRedTyRel Γ s (LRAdequate Γ (LogRel l) s).
@@ -280,7 +298,7 @@ Section Inversions.
   Definition idrhs (A : term) :=
     match A with | tId _ _ rhs => rhs | _ => A end.
 
-  (** All the type formers currently live in sort [set]. *)
+  (** All the type formers live in sort [set], the relation is empty at the other sorts. *)
   Definition invLRTyEqL {Γ l s A B A'} (lr : [Γ ||-<l> A ≅ B @ s]) (w : isType A') : Type :=
     match s as s return [Γ ||-<l> A ≅ B @ s] -> Type with
     | set => fun lr =>
@@ -293,6 +311,7 @@ Section Inversions.
       | IdType => ∑ (h : [Γ||-Id<l> A ≅ B]), [× lr = LRId' h, h.(IdRedTy.tyL) = idparam A', h.(IdRedTy.lhsL) = idlhs A' & h.(IdRedTy.rhsL) = idrhs A']
       | NeType _ => ∑ (h : [Γ ||-ne A ≅ B]), lr = LRne_ l h × h.(neRedTy.tyL) = A'
       end
+    | prop => fun _ => False
     end lr.
 
   Lemma invLREqL {Γ l s A B A'} (lr : [Γ ||-<l> A ≅ B @ s]) (r : [A ⤳* A']) (w : isType A') : invLRTyEqL lr w.
@@ -319,7 +338,8 @@ Section Inversions.
 
   Lemma invLRne {Γ l s A B} : whne A -> [Γ ||-<l> A ≅ B @ s] -> [Γ ||-ne A ≅ B].
   Proof.
-    destruct s; intros; now unshelve eapply  (invLREqL (s:=set) _ redIdAlg (NeType _)).π1.
+    intros ? RA; pose proof (LR_sort_set RA); subst.
+    now unshelve eapply (invLREqL (s:=set) _ redIdAlg (NeType _)).π1.
   Qed.
 
   Lemma invLRΠ {Γ l dom cod B} : [Γ ||-<l> tProd dom cod ≅ B @ set] -> [Γ ||-Π<l> tProd dom cod ≅ B].

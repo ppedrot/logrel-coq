@@ -20,12 +20,15 @@ Proof.
   revert veqsubst' vr'.  pattern Γ, Γ', veqsubst, vr.
   apply VR_rect; clear Γ Γ' veqsubst vr.
   - intros ? h; inversion h; intros; split; intros; constructor.
-  - intros ????? s ??? ih ? h; inversion h as [|????? s' ? VΓad' VA' ]; subst.
-    destruct (sort_unique s s').
+  - intros ????? s ?? VA ih ? h; inversion h as [|????? s' ? VΓad' VA' ]; subst.
     specialize (ih _ VΓad').
-    intros; split; intros []; unshelve econstructor.
-    1,2: now eapply ih.
-    all: now eapply irrLR.
+    intros Δ σ σ' wfΔ wfΔ'; split; intros [tl hd].
+    + destruct (ih _ (↑ >> σ) (↑ >> σ') wfΔ wfΔ') as [ihl _]; pose proof (tl' := ihl tl).
+      destruct (LR_sort_unique (validTyExt VA _ tl) (validTyExt VA' _ tl')).
+      exists tl'; now eapply irrLR.
+    + destruct (ih _ (↑ >> σ) (↑ >> σ') wfΔ wfΔ') as [_ ihr]; pose proof (tl' := ihr tl).
+      destruct (LR_sort_unique (validTyExt VA _ tl') (validTyExt VA' _ tl)).
+      exists tl'; now eapply irrLR.
 Qed.
 
 Succeed Constraint u1 < v1.
@@ -57,9 +60,10 @@ Proof.
   revert VΓ'; induction Γ, Γ', VΓ using validity_rect; intros VΓ'.
   - rewrite (invValidityEmpty VΓ'). constructor.
   - pose proof (x := invValiditySnoc VΓ').
-    destruct x as [lA' [s' [VΓ'' [VA' ->]]]]; destruct (sort_unique s s').
+    destruct x as [lA' [s' [VΓ'' [VA' ->]]]].
     intros ????? [tleq hdeq].
     pose (tleq' := IHVΓ VΓ'' _ _ _ wfΔ wfΔ' tleq).
+    destruct (LR_sort_unique (symmetry (validTyExt VA _ tleq)) (validTyExt VA' _ tleq')).
     exists tleq'; now eapply symLR, irrLR.
 Qed.
 
@@ -86,9 +90,9 @@ Lemma convSubst {Γ Γ' Γ''}
 Proof.
   revert Γ' VΓ; indValid VΓ'.
   - constructor.
-  - intros ????? s ?? ih ? VΓ0 *; pose proof (invValidity VΓ0) as (?&s'&?&?&?&?&e&h); subst; cbn in h; subst.
-    destruct (sort_unique s s').
+  - intros ????? s ? VA ih ? VΓ0 *; pose proof (invValidity VΓ0) as (?&s'&?&?&?&VA'&e&h); subst; cbn in h; subst.
     intros [tl hd]; pose proof (tl' := ih _ _ _ _ _ _ tl).
+    destruct (LR_sort_unique (validTyExt VA _ tl') (validTyExt VA' _ tl)).
     exists tl'; now eapply irrLREqCum.
 Qed.
 
@@ -106,6 +110,17 @@ Lemma convValidTy {Γ Γ' Γ''}
   (VΓ : [||-v Γ ≅ Γ']) (VΓ' : [||-v Γ ≅ Γ'']) {l s A B} :
   [_ ||-v<l> A ≅ B @ s | VΓ] -> [_ ||-v<l> A ≅ B @ s | VΓ'].
 Proof. intros VA; constructor; intros; eapply validTyExt; tea; now eapply convSubst. Qed.
+
+(** A type valid at two sorts can be transported from one to the other, since its sort is unique. *)
+Lemma convValidTySort {Γ Γ' Γ''}
+  (VΓ : [||-v Γ ≅ Γ']) (VΓ' : [||-v Γ ≅ Γ'']) {l l' s s' A B B'} :
+  [_ ||-v<l> A ≅ B @ s | VΓ] -> [_ ||-v<l'> A ≅ B' @ s' | VΓ'] -> [_ ||-v<l'> A ≅ B' @ s | VΓ'].
+Proof.
+  intros VA VA'; constructor; intros.
+  pose proof (Vσ := convSubst VΓ' VΓ wfΔ vσσ').
+  destruct (LR_sort_unique (validTyExt VA' _ vσσ') (validTyExt VA _ Vσ)).
+  now eapply validTyExt.
+Qed.
 
 Lemma convValidTy' {Γ Γ' Γ''}
   (VΓ : [||-v Γ ≅ Γ']) (VΓ' : [||-v Γ'' ≅ Γ']) {l s A B} :
@@ -127,11 +142,12 @@ Proof.
   revert  Γ' VΓ VΓ'; indValid VΓ''.
   - constructor.
   - intros ????? s VΓ VA ih ? VΓ0'.
-    pose proof (invValidity VΓ0') as (?&s'&?&?&?&?&e&?); subst; cbn in *.
-    intros VΓ'; pose proof (invValiditySnoc VΓ') as (?&s''&?&?&?); subst.
-    destruct (sort_unique s s'), (sort_unique s s'').
+    pose proof (invValidity VΓ0') as (?&s'&?&?&?&VA'&e&?); subst; cbn in *.
+    intros VΓ'; pose proof (invValiditySnoc VΓ') as (?&s''&?&VA''&?); subst.
     intros ???? wfΔ [tl hd] [tl' hd'].
     pose (tl'' := ih _ _ _ _ _ _ _ _ tl tl').
+    destruct (LR_sort_unique (validTyExt VA _ tl'') (validTyExt VA' _ tl)).
+    destruct (LR_sort_unique (symmetry (validTyExt VA' _ tl)) (validTyExt VA'' _ tl')).
     exists tl''; etransitivity; [now eapply irrLR|].
     eapply irrLRCum; tea; symmetry; now eapply validTyExt.
 Qed.
@@ -180,9 +196,9 @@ Proof.
   intros VΓ; revert Γ''; indValid VΓ.
   - easy.
   - intros ????? s ? VA ih ? VΓ0.
-    pose proof (invValidity VΓ0) as (?&s'&?&?&VΓ'&?&e&?); subst; cbn in *; subst.
-    destruct (sort_unique s s').
-     eapply (validSnoc (ih _ VΓ')), transValidTy; tea.
+    pose proof (invValidity VΓ0) as (?&s'&?&?&VΓ'&VA'&e&?); subst; cbn in *; subst.
+    pose proof (convValidTySort _ VΓ' (symValidTy (symValid VΓ) VA) VA').
+    eapply (validSnoc (ih _ VΓ')), transValidTy; tea.
 Qed.
 
 

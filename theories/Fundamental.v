@@ -148,8 +148,8 @@ Section Fundamental.
   Proof.
     intros Γ n d FΓ hin.
     unshelve econstructor; tea.
-    + pose proof (in_ctx_valid hin FΓ) as (?&s&?&?).
-      destruct (sort_unique set s).
+    + pose proof (in_ctx_valid hin FΓ) as (?&s&?&VA).
+      pose proof (validTy_sort_set VA); subst.
       now eapply lrefl, embValidTyOne.
     + now eapply varnValid.
   Qed.
@@ -893,10 +893,19 @@ Section Fundamental.
   Qed.
 
 
-(** The logical relation and the validity of terms are still restricted to the sort [set],
-  whereas the typing rules are not. Since there is a single sort, the two can be reconciled. *)
+(** The typing rules are agnostic with respect to the sort of types in a few places, but
+  valid types always live in [set]. *)
+Lemma FundTy_sort_set {Γ A s} : FundTy Γ A s -> s = set.
+Proof. intros []; now eapply validTy_sort_set. Qed.
+
+Lemma FundTyEq_sort_set {Γ s A B} : FundTyEq Γ s A B -> s = set.
+Proof. intros []; now eapply validTy_sort_set. Qed.
+
 Ltac sorts_to_set :=
-  repeat match goal with s : sort |- _ => destruct (sort_unique set s) end.
+  repeat match goal with
+  | H : FundTy _ _ ?s |- _ => is_var s; pose proof (FundTy_sort_set H); subst s
+  | H : FundTyEq _ ?s _ _ |- _ => is_var s; pose proof (FundTyEq_sort_set H); subst s
+  end.
 
 Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) Γ)
     × (forall (Γ : context) (A : term) (s : sort), [Γ |-[ de ] A @ s] -> FundTy (ta := ta) Γ A s)
@@ -992,7 +1001,7 @@ Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) 
     - inversion HΔ as [|??? HΔ' HA] ; subst ; clear HΔ ; refold.
       destruct IH ; tea.
       apply Fundamental in Hσ0 as [?? Hσ0].
-      sorts_to_set; eapply Fundamental in HA as [].
+      eapply Fundamental in HA; sorts_to_set; destruct HA.
       unshelve econstructor.
       1: now eapply validSnoc.
       unshelve econstructor.
@@ -1013,7 +1022,7 @@ Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) 
     - inversion HΔ as [|??? HΔ' HA] ; subst ; clear HΔ ; refold.
       destruct IH ; tea.
       apply Fundamental in Hσ0 as [?? Hστ] ; cbn in *.
-      sorts_to_set; eapply Fundamental in HA as [? HA].
+      eapply Fundamental in HA; sorts_to_set; destruct HA as [? HA].
       unshelve econstructor.
       + now eapply validSnoc.
       + unshelve econstructor.

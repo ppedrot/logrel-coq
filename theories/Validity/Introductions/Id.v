@@ -137,8 +137,8 @@ Context `{GenericTypingProperties}.
       [VΓext | Δ ||-v (e .: (y .: σ)) ≅ (e' .: (y' .: σ')) : _ | wfΔ].
   Proof.
     pose proof (invValiditySnoc VΓext) as (?&s&VΓA& VIdA &->).
-    pose proof (invValiditySnoc VΓA) as (?&s'&?& ? &->).
-    destruct (sort_unique set s), (sort_unique set s').
+    pose proof (invValiditySnoc VΓA) as (?&s'&?& VA' &->).
+    pose proof (validTy_sort_set VIdA); pose proof (validTy_sort_set VA'); subst.
     unshelve eapply consSubst.
     1: unshelve eapply consSubst; [now eapply irrelevanceSubst|now eapply irrLR].
     eapply irrLREqCum; tea; now bsimpl.
