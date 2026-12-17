@@ -55,9 +55,9 @@ Section NatRedTmEq.
   Inductive NatRedTmEq : term -> term -> Set :=
   | Build_NatRedTmEq {t u}
     (nfL nfR : term)
-    (redL : [Γ |- t :⤳*: nfL : tNat])
-    (redR : [Γ |- u :⤳*: nfR : tNat ])
-    (eq : [Γ |- nfL ≅ nfR : tNat])
+    (redL : [Γ |- t :⤳*: nfL : tNat @ set])
+    (redR : [Γ |- u :⤳*: nfR : tNat @ set ])
+    (eq : [Γ |- nfL ≅ nfR : tNat @ set])
     (prop : NatPropEq nfL nfR) : NatRedTmEq t u
 
   with NatPropEq : term -> term -> Set :=
@@ -66,7 +66,7 @@ Section NatRedTmEq.
   | succReq {n n'} :
     NatRedTmEq n n' ->
     NatPropEq (tSucc n) (tSucc n')
-  | neReq {ne ne'} : [Γ ||-NeNf ne ≅ ne' : tNat] -> NatPropEq ne ne'.
+  | neReq {ne ne'} : [Γ ||-NeNf ne ≅ ne' : tNat @ set] -> NatPropEq ne ne'.
 
   Section Def.
     Context `{!GenericTypingProperties _ _ _ _ _ _ _ _ _}.
@@ -84,12 +84,12 @@ Section NatRedTmEq.
     Definition whnfR {t u} : NatPropEq t u -> whnf u.
     Proof. intros []%NatPropEq_isNat; now eapply isNat_whnf. Qed.
 
-    Definition whredL {t u} : NatRedTmEq t u -> [Γ |- t ↘ tNat].
+    Definition whredL {t u} : NatRedTmEq t u -> [Γ |- t ↘ tNat @ set].
     Proof.
       intros []; econstructor; tea; now eapply whnfL.
     Defined.
 
-    Definition whredR {t u} : NatRedTmEq t u -> [Γ |- u ↘ tNat].
+    Definition whredR {t u} : NatRedTmEq t u -> [Γ |- u ↘ tNat @ set].
     Proof.
       intros []; econstructor; tea; now eapply whnfR.
     Defined.
@@ -136,7 +136,7 @@ Export NatRedTmEq(NatRedTmEq,Build_NatRedTmEq, NatPropEq, NatRedEqInduction, Nat
 Notation "[ Γ ||-Nat t ≅ u :Nat]" := (@NatRedTmEq _ _ _ _ _ Γ t u).  (* (at level 0, Γ, t, u, A, RA at level 50). *)
 
 #[program]
-Instance NatRedTmEqWhRed `{GenericTypingProperties} {Γ} : WhRedTmRel Γ tNat (NatRedTmEq Γ) :=
+Instance NatRedTmEqWhRed `{GenericTypingProperties} {Γ} : WhRedTmRel Γ set tNat (NatRedTmEq Γ) :=
   {| whredtmL := fun t u Rtu => NatRedTmEq.whredL Rtu ;
     whredtmR := fun t u Rtu => NatRedTmEq.whredR Rtu |}.
 Next Obligation.

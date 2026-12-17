@@ -62,8 +62,8 @@ Section IdRedTmEq.
   | reflReq {A A' x x'} :
     [Γ |- A @ set] ->
     [Γ |- A' @ set] ->
-    [Γ |- x : A] ->
-    [Γ |- x' : A'] ->
+    [Γ |- x : A @ set] ->
+    [Γ |- x' : A' @ set] ->
     [Γ |- IA.(IdRedTyPack.tyL) ≅ A @ set] ->
     [Γ |- IA.(IdRedTyPack.tyL) ≅ A' @ set] ->
     [IA.(IdRedTyPack.tyRed) | _ ||- IA.(IdRedTyPack.lhsL) ≅ x : _ @ _ ] ->
@@ -71,16 +71,16 @@ Section IdRedTmEq.
     [IA.(IdRedTyPack.tyRed) | _ ||- IA.(IdRedTyPack.rhsL) ≅ x : _ @ _ ] ->
     [IA.(IdRedTyPack.tyRed) | _ ||- IA.(IdRedTyPack.rhsL) ≅ x' : _ @ _ ] ->
     IdPropEq (tRefl A x) (tRefl A' x')
-  | neReq {ne ne'} : [Γ ||-NeNf ne ≅ ne' : IdRedTyPack.outTy IA] -> IdPropEq ne ne'.
+  | neReq {ne ne'} : [Γ ||-NeNf ne ≅ ne' : IdRedTyPack.outTy IA @ set] -> IdPropEq ne ne'.
 
 
   Record IdRedTmEq  {t u : term} : Type :=
     Build_IdRedTmEq {
       nfL : term ;
       nfR : term ;
-      redL : [Γ |- t :⤳*: nfL : IdRedTyPack.outTy IA ] ;
-      redR : [Γ |- u :⤳*: nfR : IdRedTyPack.outTy IA ] ;
-      eq : [Γ |- nfL ≅ nfR : IdRedTyPack.outTy IA] ;
+      redL : [Γ |- t :⤳*: nfL : IdRedTyPack.outTy IA @ set ] ;
+      redR : [Γ |- u :⤳*: nfR : IdRedTyPack.outTy IA @ set ] ;
+      eq : [Γ |- nfL ≅ nfR : IdRedTyPack.outTy IA @ set] ;
       prop : IdPropEq nfL nfR ;
   }.
 
@@ -99,10 +99,10 @@ Section IdRedTmEq.
     Definition whnfR {t u} : IdPropEq t u -> whnf u.
     Proof. intros []%IdPropEq_isId ; now eapply isId_whnf. Qed.
 
-    Definition whredL {t u} : @IdRedTmEq t u -> [Γ |- t ↘ IdRedTyPack.outTy IA].
+    Definition whredL {t u} : @IdRedTmEq t u -> [Γ |- t ↘ IdRedTyPack.outTy IA @ set].
     Proof. intros []; econstructor; tea; now eapply whnfL. Defined.
 
-    Definition whredR {t u} : @IdRedTmEq t u -> [Γ |- u ↘ IdRedTyPack.outTy IA].
+    Definition whredR {t u} : @IdRedTmEq t u -> [Γ |- u ↘ IdRedTyPack.outTy IA @ set].
     Proof. intros []; econstructor; tea; now eapply whnfR. Defined.
   End Def.
 

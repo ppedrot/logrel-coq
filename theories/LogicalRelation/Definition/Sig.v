@@ -38,7 +38,7 @@ Inductive isLRPair `{ta : tag} `{WfContext ta}
 
   isLRPair ΣA (tPair A' B' a b)
 
-| NeLRPair : forall p : term, [Γ |- p ~ p : SigRedTyPack.outTy ΣA] -> isLRPair ΣA p.
+| NeLRPair : forall p : term, [Γ |- p ~ p : SigRedTyPack.outTy ΣA @ set] -> isLRPair ΣA p.
 
 Module SigRedTmEq.
 
@@ -48,7 +48,7 @@ Module SigRedTmEq.
     {Γ : context} {A B : term} {ΣA : SigRedTyPack Γ A B} {t : term}
   : Type := {
     nf : term;
-    red : [ Γ |- t :⤳*: nf : SigRedTyPack.outTy ΣA ];
+    red : [ Γ |- t :⤳*: nf : SigRedTyPack.outTy ΣA @ set ];
     ispair : isLRPair ΣA nf;
   }.
 
@@ -62,7 +62,7 @@ Module SigRedTmEq.
   Qed.
 
   Definition whred `{GenericTypingProperties} {Γ A B} {ΣA : SigRedTyPack Γ A B} {t} :
-    SigRedTm ΣA t -> [Γ |- t ↘  SigRedTyPack.outTy ΣA].
+    SigRedTm ΣA t -> [Γ |- t ↘  SigRedTyPack.outTy ΣA @ set].
   Proof.
     intros [?? ispair]; econstructor; tea.
     destruct ispair; constructor; now eapply convneu_whne.
@@ -75,7 +75,7 @@ Module SigRedTmEq.
   : Type := {
     redL : SigRedTm ΣA t ;
     redR : SigRedTm ΣA u ;
-    eq : [ Γ |- redL.(nf) ≅ redR.(nf) : SigRedTyPack.outTy ΣA ];
+    eq : [ Γ |- redL.(nf) ≅ redR.(nf) : SigRedTyPack.outTy ΣA @ set ];
     eqFst [Δ] (ρ : Δ ≤ Γ) (h : [ |- Δ ]) :
       [ΣA.(PolyRedPack.shpRed) ρ h | Δ ||- tFst redL.(nf)⟨ρ⟩ ≅ tFst redR.(nf)⟨ρ⟩ : ΣA.(ParamRedTyPack.domL)⟨ρ⟩ @ _] ;
     eqSnd [Δ] (ρ : Δ ≤ Γ) (h : [ |- Δ ]) :
@@ -85,11 +85,11 @@ Module SigRedTmEq.
   Arguments SigRedTmEq {_ _ _ _ _ _ _ _ _ _ _ _}.
 
   Definition whredL `{GenericTypingProperties} {Γ A B} {ΣA : SigRedTyPack Γ A B} {t u} :
-    SigRedTmEq ΣA t u -> [Γ |- t ↘  SigRedTyPack.outTy ΣA ].
+    SigRedTmEq ΣA t u -> [Γ |- t ↘  SigRedTyPack.outTy ΣA @ set ].
   Proof. intros []; now eapply whred. Defined.
 
   Definition whredR `{GenericTypingProperties} {Γ A B} {ΣA : SigRedTyPack Γ A B} {t u} :
-    SigRedTmEq ΣA t u -> [Γ |- u ↘  SigRedTyPack.outTy ΣA ].
+    SigRedTmEq ΣA t u -> [Γ |- u ↘  SigRedTyPack.outTy ΣA @ set ].
   Proof. intros []; now eapply whred. Defined.
 
 End SigRedTmEq.

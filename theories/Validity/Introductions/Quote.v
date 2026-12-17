@@ -14,7 +14,7 @@ intros Γ n wfΓ.
 induction n; cbn.
 + constructor.
 + constructor.
-  assert ([Γ |-[ ta ] qNat n :⤳*: qNat n : tNat]).
+  assert ([Γ |-[ ta ] qNat n :⤳*: qNat n : tNat @ set]).
   { constructor; [now apply ty_qNat|].
     now apply redtm_refl, ty_qNat. }
   eexists (qNat n) (qNat n); eauto.
@@ -54,7 +54,7 @@ unshelve (eapply irrLREq; [reflexivity|]); [|now apply natRed|].
 assert [Γ |- A @ set] by now escape.
 assert [Γ |- A' @ set] by now escape.
 assert [Γ |- A ≅ A' @ set] by now escape.
-assert (re : [Γ |- t ≅ t' : A]) by now escape.
+assert (re : [Γ |- t ≅ t' : A @ set]) by now escape.
 apply snty_nf in re.
 destruct re as (l₀&r₀&[]&[]&?&?&?).
 remember (is_closedn 0 l₀) as b eqn:Hc; symmetry in Hc.
@@ -78,7 +78,7 @@ destruct b.
       now eapply urefl.
   + now apply convtm_qNat.
   + now apply qNatRedEq0.
-- assert [Γ |-[ ta ] tQuote A l₀ ~ tQuote A' r₀ : tNat].
+- assert [Γ |-[ ta ] tQuote A l₀ ~ tQuote A' r₀ : tNat @ set].
   { apply convneu_quote; tea.
     + transitivity t; [now symmetry|].
       transitivity t'; tea; now escape.
@@ -87,7 +87,7 @@ destruct b.
   exists (tQuote A l₀) (tQuote A' r₀).
   + constructor; [now eapply ty_quote, urefl|].
     apply redtm_quote; tea.
-  + assert [Γ |-[ ta ] t' ≅ r₀ : A'].
+  + assert [Γ |-[ ta ] t' ≅ r₀ : A' @ set].
     { eapply convtm_conv; tea. }
     constructor; [now eapply ty_quote, urefl|].
     apply redtm_quote; tea.

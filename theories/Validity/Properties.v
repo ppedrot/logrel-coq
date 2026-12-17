@@ -190,9 +190,9 @@ Lemma redValidTm {Γ Γ' A A' l s t t'} {VΓ : [||-v Γ ≅ Γ']} {VA : [_ ||-v<
   (Vt : [Γ ||-v<l> t ≅ t' : _ | _ | VA]) :  [Γ ||-<l> t ≅ t' : _ | redValidTy VA ].
 Proof. intros; instValid (idSubst VΓ); rewrite !subst_rel in *; eapply irrLREq; tea; now rewrite subst_rel. Qed.
 
-Lemma redValidTm' {Γ Γ' A A' l s s' t t'} {VΓ : [||-v Γ ≅ Γ']} {VA : [_ ||-v<l> A ≅ A' @ s | VΓ ]}
-  (RA : [Γ ||-<l> A ≅ A' @ s']) (Vt : [Γ ||-v<l> t ≅ t' : _ | _ | VA]) :  [Γ ||-<l> t ≅ t' : _ | RA].
-Proof. now eapply irrLRSort, redValidTm. Qed.
+Lemma redValidTm' {Γ Γ' A A' l s t t'} {VΓ : [||-v Γ ≅ Γ']} {VA : [_ ||-v<l> A ≅ A' @ s | VΓ ]}
+  (RA : [Γ ||-<l> A ≅ A' @ s]) (Vt : [Γ ||-v<l> t ≅ t' : _ | _ | VA]) :  [Γ ||-<l> t ≅ t' : _ | RA].
+Proof. now eapply irrLR, redValidTm. Qed.
 
 
 Lemma wkrenSubst {Γ Δ} (ρ : Δ ≤ Γ) :
@@ -248,7 +248,7 @@ Qed.
 
 Lemma escapeValidTm {Γ Γ' A A' l s t t'} (VΓ : [||-v Γ ≅ Γ'])
   (VA : [_ ||-v<l> A ≅ A' @ s | VΓ ]) :
-  [_ ||-v<l> t ≅ t' : _ | _ | VA] -> [Γ |- t : A] × [Γ |- t' : A] × [Γ |- t ≅ t' : A].
+  [_ ||-v<l> t ≅ t' : _ | _ | VA] -> [Γ |- t : A @ s] × [Γ |- t' : A @ s] × [Γ |- t ≅ t' : A @ s].
 Proof.
   intros Vt; pose proof (validTmExt Vt _ (idSubst VΓ)); escape.
   rewrite !subst_rel in *. now repeat split.
@@ -256,7 +256,7 @@ Qed.
 
 Lemma redSubstValid {Γ Γ' A A' t u l s}
   (VΓ : [||-v Γ ≅ Γ'])
-  (red : [Γ ||-v t ⤳* u : A | VΓ])
+  (red : [Γ ||-v t ⤳* u : A @ s | VΓ])
   (VA : [Γ ||-v<l> A ≅ A' @ s | VΓ])
   (Vu : [Γ ||-v<l> u : A | VΓ | VA]) :
   [Γ ||-v<l> t ≅ u : A | VΓ | VA].

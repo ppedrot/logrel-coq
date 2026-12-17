@@ -205,11 +205,11 @@ Instance PiRedTyWhRed `{GenericTypingProperties} {Γ l} : WhRedTyRel Γ set (PiR
 Next Obligation. now destruct h. Qed.
 
 Instance PiRedTmWhRed `{GenericTypingProperties} {Γ l A B} (ΠA : [Γ ||-Π<l> A ≅ B])
-  : WhRedTm Γ (outTyL ΠA) (PiRedTm ΠA) := fun t Rt => PiRedTmEq.whred Rt.
+  : WhRedTm Γ set (outTyL ΠA) (PiRedTm ΠA) := fun t Rt => PiRedTmEq.whred Rt.
 
 #[program]
 Instance PiRedTmWhRedRel `{GenericTypingProperties} {Γ l A B} (ΠA : [Γ ||-Π<l> A ≅ B])
-  : WhRedTmRel Γ (outTyL ΠA) (PiRedTmEq ΠA) :=
+  : WhRedTmRel Γ set (outTyL ΠA) (PiRedTmEq ΠA) :=
   {| whredtmL := fun t u Rtu => PiRedTmEq.whredL Rtu ;
      whredtmR := fun t u Rtu => PiRedTmEq.whredR Rtu ; |}.
 Next Obligation. now destruct h. Qed.
@@ -233,11 +233,11 @@ Instance SigRedTyWhRed `{GenericTypingProperties} {Γ l} : WhRedTyRel Γ set (Si
 Next Obligation. now destruct h. Qed.
 
 Instance SigRedTmWhRed `{GenericTypingProperties} {Γ l A B} (ΠA : [Γ ||-Σ<l> A ≅ B])
-  : WhRedTm Γ (outTyL ΠA) (SigRedTm ΠA) := fun t Rt => SigRedTmEq.whred Rt.
+  : WhRedTm Γ set (outTyL ΠA) (SigRedTm ΠA) := fun t Rt => SigRedTmEq.whred Rt.
 
 #[program]
 Instance SigRedTmWhRedRel `{GenericTypingProperties} {Γ l A B} (ΠA : [Γ ||-Σ<l> A ≅ B])
-  : WhRedTmRel Γ (outTyL ΠA) (SigRedTmEq ΠA) :=
+  : WhRedTmRel Γ set (outTyL ΠA) (SigRedTmEq ΠA) :=
   {| whredtmL := fun t u Rtu => SigRedTmEq.whredL Rtu ;
      whredtmR := fun t u Rtu => SigRedTmEq.whredR Rtu ; |}.
 Next Obligation. now destruct h. Qed.
@@ -344,21 +344,21 @@ Next Obligation. now destruct h. Qed.
 
 #[program]
 Instance IdRedTmWhRedRel `{GenericTypingProperties} {Γ l A B} (IA : [Γ ||-Id<l> A ≅ B])
-  : WhRedTmRel Γ (IdRedTy.outTy IA) (IdRedTmEq IA) :=
+  : WhRedTmRel Γ set (IdRedTy.outTy IA) (IdRedTmEq IA) :=
   {| whredtmL := fun t u Rtu => IdRedTmEq.whredL Rtu ;
      whredtmR := fun t u Rtu => IdRedTmEq.whredR Rtu ; |}.
 Next Obligation. now destruct h. Qed.
 
 #[program]
 Instance URedTmEqWhRedRel  `{GenericTypingProperties} {Γ l A B} (UA : [Γ ||-U<l> A ≅ B])
-  : WhRedTmRel Γ U (URedTmEq (LogRelRec l) Γ _ _ UA) :=
+  : WhRedTmRel Γ set U (URedTmEq (LogRelRec l) Γ _ _ UA) :=
   {| whredtmL := fun t u Rtu => URedTm.whredL Rtu ;
      whredtmR := fun t u Rtu => URedTm.whredR Rtu ; |}.
 Next Obligation. now destruct h. Qed.
 
 #[program]
 Instance PROPRedTmEqWhRedRel  `{GenericTypingProperties} {Γ l A B} (PA : [Γ ||-PROP<l> A ≅ B])
-  : WhRedTmRel Γ PROP (PROPRedTmEq (LogRelRec l) Γ _ _ PA) :=
+  : WhRedTmRel Γ set PROP (PROPRedTmEq (LogRelRec l) Γ _ _ PA) :=
   {| whredtmL := fun t u Rtu => PROPRedTm.whredL Rtu ;
      whredtmR := fun t u Rtu => PROPRedTm.whredR Rtu ; |}.
 Next Obligation. now destruct h. Qed.

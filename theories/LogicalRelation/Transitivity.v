@@ -478,15 +478,6 @@ Proof.
   intros Rtu%(irrLR _ RAB)%((symLR _).(symRedTm))%symRedTm'; now eapply irrLR.
 Qed.
 
-
-(** The sort at which the types are reducible is irrelevant *)
-Lemma irrLRSortConv {Γ l0 s l l' s1 s2 A A' B B'} (RAB : [Γ ||-<l0> A ≅ B @ s])
-  (RA : [Γ ||-<l> A ≅ A' @ s1]) (RB : [Γ ||-<l'> B ≅ B' @ s2]) {t u} :
-  [Γ ||-<l> t ≅ u : _ | RA ] -> [Γ ||-<l'> t ≅ u : _ | RB ].
-Proof.
-  intros Rtu%(irrLRSort _ RAB)%((symLR _).(symRedTm))%symRedTm'; now eapply irrLRSort.
-Qed.
-
 Lemma irrLRSym {Γ l s A B} (RAB : [Γ ||-<l> A ≅ B @ s]) (RBA : [Γ ||-<l> B ≅ A @ s]) {t u} :
   [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l> t ≅ u : _ | RBA].
 Proof. intros; now eapply irrLRConv. Qed.

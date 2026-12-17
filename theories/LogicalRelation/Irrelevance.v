@@ -26,7 +26,7 @@ Section Irrelevance.
   Definition cumImpl l := forall Γ A B s, [LogRel@{i j k l} l | Γ ||- A ≅ B @ s] -> [LogRel@{i' j' k' l'} l | Γ ||- A ≅ B @ s].
   Definition cum l := forall Γ A B s, [LogRel@{i j k l} l | Γ ||- A ≅ B @ s] <≈> [LogRel@{i' j' k' l'} l | Γ ||- A ≅ B @ s].
 
-  Definition irr {Γ l1 l2 s1 s2 A B1 B2} (RA1 : [Γ ||-<l1> A ≅ B1 @ s1]) (RA2 : [Γ ||-<l2> A ≅ B2 @ s2]) :=
+  Definition irr {Γ l1 l2 s A B1 B2} (RA1 : [Γ ||-<l1> A ≅ B1 @ s]) (RA2 : [Γ ||-<l2> A ≅ B2 @ s]) :=
     forall t u, [LogRel@{i j k l} l1 | Γ ||- t ≅ u : _ | RA1] <≈> [LogRel@{i' j' k' l'} l2 | Γ ||- t ≅ u : _ | RA2].
 
   End Defs.
@@ -64,7 +64,7 @@ Section Irrelevance.
 
   Universe i j k l i' j' k' l'.
 
-  Let irr {Γ l1 l2 s1 s2 A B1 B2} (RA1 : [Γ ||-<l1> A ≅ B1 @ s1]) (RA2 : [Γ ||-<l2> A ≅ B2 @ s2]) :=
+  Let irr {Γ l1 l2 s A B1 B2} (RA1 : [Γ ||-<l1> A ≅ B1 @ s]) (RA2 : [Γ ||-<l2> A ≅ B2 @ s]) :=
     Eval unfold irr in irr@{i j k l i' j' k' l'} RA1 RA2.
 
   Lemma irrU@{h h'} {l1 l2}
@@ -184,27 +184,27 @@ Section Irrelevance.
 
 
   Lemma irrLR_rec@{h h'}
-    {l1 l2 s1 s2}
+    {l1 l2 s}
     (ih : forall l, l << l1 -> l << l2 -> cum@{h i j k h' i' j' k'} l)
-    {Γ A B1 B2} (R1 : [Γ ||-<l1> A ≅ B1 @ s1]) (R2 : [Γ ||-<l2> A ≅ B2 @ s2]) : irr R1 R2.
+    {Γ A B1 B2} (R1 : [Γ ||-<l1> A ≅ B1 @ s]) (R2 : [Γ ||-<l2> A ≅ B2 @ s]) : irr R1 R2.
   Proof.
     pose (i := invLREqL_whred R1 R2).
-    revert s2 B2 R2 i ih; indLR R1.
-    - intros h [] B2 R2 i ?; [destruct i as [h']|destruct i]; subst; now eapply irrU.
-    - intros h [] B2 R2 i ?; [destruct i as [h']|destruct i]; subst; now eapply irrPROP.
-    - intros s neA s2 ?? i _.
+    revert B2 R2 i ih; indLR R1.
+    - intros h B2 R2 [h'] ?; subst; now eapply irrU.
+    - intros h B2 R2 [h'] ?; subst; now eapply irrPROP.
+    - intros s neA ?? i _.
       assert (∑ neB, R2 = LRne_ l2 neB × neB.(neRedTy.tyL) = neA.(neRedTy.tyL)) as [neB [? eq]]
-        by now destruct s2, i.
+        by now destruct s, i.
       subst; intros ??; split; cbn.
       + intros []; econstructor; now rewrite eq.
       + intros [??]; econstructor; now rewrite eq in *.
-    - intros ΠA ihdom ihcod [] ?? i ?; [destruct i as [ΠA' [? eqdom eqcod]]|destruct i]; subst; cbn in *.
+    - intros ΠA ihdom ihcod ?? [ΠA' [? eqdom eqcod]] ?; subst; cbn in *.
       now eapply irrΠ.
-    - intros NA [] ?? i ?; [destruct i as [NA' ?]|destruct i]; subst; intros ??; split; now cbn.
-    - intros EA [] ?? i ?; [destruct i as [EA' ?]|destruct i]; subst; intros ??; split; now cbn.
-    - intros ΣA ihdom ihcod [] ?? i ?; [destruct i as [ΣA' [? eqdom eqcod]]|destruct i]; subst; cbn in *.
+    - intros NA ?? [NA' ?] ?; subst; intros ??; split; now cbn.
+    - intros EA ?? [EA' ?] ?; subst; intros ??; split; now cbn.
+    - intros ΣA ihdom ihcod ?? [ΣA' [? eqdom eqcod]] ?; subst; cbn in *.
       now eapply irrΣ.
-    - intros IA ih [] ?? i ?; [destruct i as [IA' [? eqty eqlhs eqrhs]]|destruct i]; subst.
+    - intros IA ih ?? [IA' [? eqty eqlhs eqrhs]] ?; subst.
       now eapply irrId.
   Qed.
 
@@ -269,19 +269,11 @@ Qed.
 
 
 
-(** Irrelevance, including with respect to the sort of the type. *)
-Theorem irrLRSort@{i j k l i' j' k' l' v} `{GenericTypingProperties} {l1 l2 s1 s2}
-  {Γ A B1 B2} (R1 : [Γ ||-<l1> A ≅ B1 @ s1]) (R2 : [Γ ||-<l2> A ≅ B2 @ s2]) :
-    irr@{v i j k l i' j' k' l'} R1 R2.
-Proof.
-  split; eapply irrLR_rec; intros l [] ?; exact cumLR0.
-Qed.
-
 Theorem irrLR@{i j k l i' j' k' l' v} `{GenericTypingProperties} {l1 l2 s}
   {Γ A B1 B2} (R1 : [Γ ||-<l1> A ≅ B1 @ s]) (R2 : [Γ ||-<l2> A ≅ B2 @ s]) :
     irr@{v i j k l i' j' k' l'} R1 R2.
 Proof.
-  apply irrLRSort.
+  split; eapply irrLR_rec; intros l [] ?; exact cumLR0.
 Qed.
 
 Theorem cumLR@{i j k l i' j' k' l'} `{GenericTypingProperties} {lA}

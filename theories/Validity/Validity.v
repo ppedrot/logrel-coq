@@ -176,10 +176,10 @@ Section MoreDefs.
       Veq  : @termEqValidity Γ Γ' l s A A' VΓ Vty t t'
     }.
 
-  Record redValidity {Γ Γ'} {t u A : term} {VΓ : [||-v Γ ≅ Γ']} : Type :=
+  Record redValidity {Γ Γ' s} {t u A : term} {VΓ : [||-v Γ ≅ Γ']} : Type :=
     {
       validRed : forall {Δ} (wfΔ : [|- Δ]) {σ σ'} (Vσσ' : [Δ ||-v σ ≅ σ' : Γ | VΓ | wfΔ]),
-        [Δ |- t[σ] ⤳* u[σ] : A[σ]]
+        [Δ |- t[σ] ⤳* u[σ] : A[σ] @ s]
     }.
 End MoreDefs.
 
@@ -198,7 +198,7 @@ Arguments Build_redValidity {_ _ _ _ _ _ _ _ _}.
 Notation "[ Γ ||-v< l > t : A | VΓ | VA ]"     := (termEqValidity Γ _ l _ A _ VΓ VA t t) (at level 0, Γ, l, t, A, VΓ, VA at level 50).
 Notation "[ Γ ||-v< l > t ≅ u : A | VΓ | VA ]" := (termEqValidity Γ _ l _ A _ VΓ VA t u) (at level 0, Γ, l, t, u, A, VΓ, VA at level 50).
 Notation "[ Γ ||-v< l > t ≅ u : A @ s | VΓ ]"      := (tmEqValidity Γ _ l s t u A _ VΓ) (at level 0, Γ, l, t, u, A, s, VΓ at level 50).
-Notation "[ Γ ||-v t ⤳* u : A | VΓ ]"      := (redValidity Γ _ t u A VΓ) (at level 0, Γ, t, u, A, VΓ at level 50).
+Notation "[ Γ ||-v t ⤳* u : A @ s | VΓ ]"      := (redValidity Γ _ s t u A VΓ) (at level 0, Γ, t, u, A, s, VΓ at level 50).
 
 Section Inductions.
   Context `{ta : tag} `{WfContext ta} `{WfType ta} `{Typing ta}

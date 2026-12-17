@@ -30,7 +30,7 @@ Inductive isLRFun `{ta : tag} `{WfContext ta}
       (ha : [ ΠA.(PolyRedPack.shpRed) ρ h | Δ ||- a ≅ b : ΠA.(PiRedTyPack.domL)⟨ρ⟩ @ _ ]),
       [ΠA.(PolyRedPack.posRed) ρ h ha | Δ ||- t[a .: (ρ >> tRel)] ≅ t[b .: (ρ >> tRel)] : ΠA.(PiRedTyPack.codL)[a .: (ρ >> tRel)] @ _]) ->
   isLRFun ΠA (tLambda A' t)
-| NeLRFun : forall f : term, [Γ |- f ~ f : PiRedTyPack.outTy ΠA] -> isLRFun ΠA f.
+| NeLRFun : forall f : term, [Γ |- f ~ f : PiRedTyPack.outTy ΠA @ set] -> isLRFun ΠA f.
 
 Module PiRedTmEq.
 
@@ -50,7 +50,7 @@ Module PiRedTmEq.
     {Γ : context} {A B} {ΠA : PiRedTyPack Γ A B} {t : term}
   : Type := {
     nf : term;
-    red : [ Γ |- t :⤳*: nf : outTy ΠA ];
+    red : [ Γ |- t :⤳*: nf : outTy ΠA @ set ];
     isfun : isLRFun ΠA nf;
   }.
 
@@ -58,7 +58,7 @@ Module PiRedTmEq.
 
   Definition whred `{GenericTypingProperties}
     {Γ : context} {A B} {ΠA : PiRedTyPack Γ A B} {t : term} :
-    PiRedTm ΠA t -> [Γ |- t ↘  outTy ΠA].
+    PiRedTm ΠA t -> [Γ |- t ↘  outTy ΠA @ set].
   Proof.
     intros [?? isfun]; econstructor; tea; destruct isfun.
     1: gtyping.
@@ -72,7 +72,7 @@ Module PiRedTmEq.
   : Type := {
     redL : PiRedTm ΠA t ;
     redR : PiRedTm ΠA u ;
-    eq : [ Γ |- redL.(nf) ≅ redR.(nf) : outTy ΠA ];
+    eq : [ Γ |- redL.(nf) ≅ redR.(nf) : outTy ΠA @ set ];
     eqApp {Δ a b} : appRed ΠA redL.(nf) redR.(nf) Δ a b;
   }.
 
@@ -80,12 +80,12 @@ Module PiRedTmEq.
 
   Definition whredL `{GenericTypingProperties}
     {Γ : context} {A B} {ΠA : PiRedTyPack Γ A B} {t u : term} :
-    PiRedTmEq ΠA t u -> [Γ |- t ↘  outTy ΠA].
+    PiRedTmEq ΠA t u -> [Γ |- t ↘  outTy ΠA @ set].
   Proof. intros []; now eapply whred. Defined.
 
   Definition whredR `{GenericTypingProperties}
     {Γ : context} {A B} {ΠA : PiRedTyPack Γ A B} {t u : term} :
-    PiRedTmEq ΠA t u -> [Γ |- u ↘  outTy ΠA].
+    PiRedTmEq ΠA t u -> [Γ |- u ↘  outTy ΠA @ set].
   Proof. intros []; now eapply whred. Defined.
 
 End PiRedTmEq.

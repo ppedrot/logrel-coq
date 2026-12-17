@@ -19,7 +19,7 @@ Module neRedTy.
     redL : [ Γ |- A :⤳*: tyL @ s];
     tyR : term;
     redR : [ Γ |- B :⤳*: tyR @ s];
-    eq : [ Γ |- tyL ~ tyR : tSort s] ;
+    eq : [ Γ |- tyL ~ tyR : tSort s @ set] ;
   }.
 
   Arguments neRedTy {_ _ _ _}.
@@ -57,19 +57,19 @@ Module neRedTmEq.
   : Set := {
     termL     : term;
     termR     : term;
-    redL      : [ Γ |- t :⤳*: termL : R.(neRedTy.tyL) ];
-    redR      : [ Γ |- u :⤳*: termR : R.(neRedTy.tyL) ];
-    eq : [ Γ |- termL ~ termR : R.(neRedTy.tyL)] ;
+    redL      : [ Γ |- t :⤳*: termL : R.(neRedTy.tyL) @ s ];
+    redR      : [ Γ |- u :⤳*: termR : R.(neRedTy.tyL) @ s ];
+    eq : [ Γ |- termL ~ termR : R.(neRedTy.tyL) @ s] ;
   }.
 
   Arguments neRedTmEq {_ _ _ _ _ _ _ _ _ _ _ _} _ _ _.
 
   Definition whredL `{GenericTypingProperties} {Γ : context} {s : sort} {t u A B : term} {R : [ Γ ||-ne A ≅ B @ s]} :
-    neRedTmEq R t u -> [Γ |- t ↘  R.(neRedTy.tyL)].
+    neRedTmEq R t u -> [Γ |- t ↘  R.(neRedTy.tyL) @ s].
   Proof.  intros []; econstructor; tea; constructor; now eapply convneu_whne. Defined.
 
   Definition whredR `{GenericTypingProperties} {Γ : context} {s : sort} {t u A B : term} {R : [ Γ ||-ne A ≅ B @ s]} :
-    neRedTmEq R t u -> [Γ |- u ↘  R.(neRedTy.tyL)].
+    neRedTmEq R t u -> [Γ |- u ↘  R.(neRedTy.tyL) @ s].
   Proof. intros []; econstructor; tea; constructor; eapply convneu_whne; now symmetry. Defined.
 
 End neRedTmEq.
@@ -78,7 +78,7 @@ Export neRedTmEq(neRedTmEq, Build_neRedTmEq).
 Notation "[ Γ ||-ne t ≅ u : A | R ] " := (neRedTmEq (Γ:=Γ) (A:=A) R t u).
 
 #[program]
-Instance neRedTmWhRedTm `{GenericTypingProperties} {Γ s A B} (R : [Γ ||-ne A ≅ B @ s]) : WhRedTmRel Γ (neRedTy.tyL R) (neRedTmEq R) :=
+Instance neRedTmWhRedTm `{GenericTypingProperties} {Γ s A B} (R : [Γ ||-ne A ≅ B @ s]) : WhRedTmRel Γ s (neRedTy.tyL R) (neRedTmEq R) :=
   {| whredtmL := fun t u Rtu => neRedTmEq.whredL Rtu ;
      whredtmR := fun t u Rtu => neRedTmEq.whredR Rtu ;
   |}.
@@ -91,25 +91,25 @@ Qed.
 
 Module NeNf.
 
-  Record RedTmEq `{ta : tag} `{Typing ta} `{ConvNeuConv ta} {Γ A k l} : Set :=
+  Record RedTmEq `{ta : tag} `{Typing ta} `{ConvNeuConv ta} {Γ s A k l} : Set :=
     {
-      tyL : [Γ |- k : A] ;
-      tyR : [Γ |- l : A] ;
-      conv : [Γ |- k ~ l : A]
+      tyL : [Γ |- k : A @ s] ;
+      tyR : [Γ |- l : A @ s] ;
+      conv : [Γ |- k ~ l : A @ s]
     }.
 
   Arguments RedTmEq {_ _ _}.
 
-  Definition whredL `{GenericTypingProperties} {Γ : context} {t u A : term} :
-    RedTmEq Γ A t u -> [Γ |- t ↘  A].
+  Definition whredL `{GenericTypingProperties} {Γ : context} {s : sort} {t u A : term} :
+    RedTmEq Γ s A t u -> [Γ |- t ↘  A @ s].
   Proof.
     intros []; econstructor.
     1: now eapply redtmwf_refl.
     constructor; now eapply convneu_whne.
   Defined.
 
-  Definition whredR `{GenericTypingProperties} {Γ : context} {t u A : term} :
-    RedTmEq Γ A t u -> [Γ |- u ↘  A].
+  Definition whredR `{GenericTypingProperties} {Γ : context} {s : sort} {t u A : term} :
+    RedTmEq Γ s A t u -> [Γ |- u ↘  A @ s].
   Proof.
     intros []; econstructor.
     1: now eapply redtmwf_refl.
@@ -117,7 +117,7 @@ Module NeNf.
   Defined.
 
   Definition conv_ `{GenericTypingProperties} {Γ : context} {t u A B : term} {s} :
-    [Γ |- A ≅ B @ s] -> RedTmEq Γ A t u -> RedTmEq Γ B t u.
+    [Γ |- A ≅ B @ s] -> RedTmEq Γ s A t u -> RedTmEq Γ s B t u.
   Proof.
     intros ? []; econstructor.
     1,2: now eapply ty_conv.
@@ -126,11 +126,11 @@ Module NeNf.
 
 End NeNf.
 
-Notation "[ Γ ||-NeNf k ≅ l : A ]" := (NeNf.RedTmEq Γ A k l) (at level 0, Γ, k, l, A at level 50).
+Notation "[ Γ ||-NeNf k ≅ l : A @ s ]" := (NeNf.RedTmEq Γ s A k l) (at level 0, Γ, k, l, A, s at level 50).
 
 
 #[program]
-Instance NeNfWhRedTm `{GenericTypingProperties} {Γ A} (posA : isPosType A) : WhRedTmRel Γ A (NeNf.RedTmEq Γ A) :=
+Instance NeNfWhRedTm `{GenericTypingProperties} {Γ s A} (posA : isPosType A) : WhRedTmRel Γ s A (NeNf.RedTmEq Γ s A) :=
   {| whredtmL := fun t u Rtu => NeNf.whredL Rtu ;
      whredtmR := fun t u Rtu => NeNf.whredR Rtu ;
   |}.

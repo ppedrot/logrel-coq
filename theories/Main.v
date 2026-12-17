@@ -10,7 +10,7 @@ Set Printing Primitive Projection Parameters.
 
 Import DeclarativeTypingData.
 
-Lemma consistency : forall t, [nil |-[de] t : tEmpty set] -> False.
+Lemma consistency : forall t, [nil |-[de] t : tEmpty set @ set] -> False.
 Proof.
 intros t Ht.
 now eapply consistency.
@@ -33,7 +33,7 @@ run_spec_None
     [[tApp (tApp (tApp run (qNat (quote t))) (qNat u)) (qNat k) ⇶* tZero]]
 *)
 
-Lemma strong_normalization : forall Γ A t, [Γ |-[de] t : A] -> ∑ v, [t ⇊ v].
+Lemma strong_normalization : forall Γ A t s, [Γ |-[de] t : A @ s] -> ∑ v, [t ⇊ v].
 Proof.
 intros; now eapply strong_normalization.
 Qed.
@@ -41,7 +41,7 @@ Qed.
 Print Assumptions strong_normalization.
 
 (*
-Lemma nat_canonicity_dred {t} : [ε |-[de] t : tNat] -> ∑ n : nat, [t ⇊ qNat n].
+Lemma nat_canonicity_dred {t} : [ε |-[de] t : tNat @ set] -> ∑ n : nat, [t ⇊ qNat n].
 Proof.
 intros; now eapply nat_canonicity_dred.
 Qed.

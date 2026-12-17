@@ -13,12 +13,12 @@ Section TypingWk.
 
   Let PCon (Γ : context) := True.
   Let PTy (Γ : context) (A : term) (s : sort) := forall Δ (ρ : Δ ≤ Γ), [|- Δ ] -> [Δ |- A⟨ρ⟩ @ s].
-  Let PTm (Γ : context) (A t : term) := forall Δ (ρ : Δ ≤ Γ), [|- Δ ] ->
-    [Δ |- t⟨ρ⟩ : A⟨ρ⟩].
+  Let PTm (Γ : context) (s : sort) (A t : term) := forall Δ (ρ : Δ ≤ Γ), [|- Δ ] ->
+    [Δ |- t⟨ρ⟩ : A⟨ρ⟩ @ s].
   Let PTyEq (Γ : context) (s : sort) (A B : term) := forall Δ (ρ : Δ ≤ Γ), [|- Δ ] ->
     [Δ |- A⟨ρ⟩ ≅ B⟨ρ⟩ @ s].
-  Let PTmEq (Γ : context) (A t u : term) := forall Δ (ρ : Δ ≤ Γ), [|- Δ ] ->
-    [Δ |- t⟨ρ⟩ ≅ u⟨ρ⟩ : A⟨ρ⟩].
+  Let PTmEq (Γ : context) (s : sort) (A t u : term) := forall Δ (ρ : Δ ≤ Γ), [|- Δ ] ->
+    [Δ |- t⟨ρ⟩ ≅ u⟨ρ⟩ : A⟨ρ⟩ @ s].
 
   Theorem typing_wk : WfDeclInductionConcl PCon PTy PTm PTyEq PTmEq.
   Proof.
@@ -58,10 +58,9 @@ Section TypingWk.
       econstructor ; tea.
       econstructor.
       now eapply IHA.
-    - intros * _ IHA _ IHB _ IHt ? ρ ?.
+    - intros * _ IHA _ IHt ? ρ ?.
       econstructor.
       1: now eapply IHA.
-      1: eapply IHB with (ρ := wk_up _ _ ρ); econstructor; tea; now eapply IHA.
       eapply IHt with (ρ := wk_up _ _ ρ).
       econstructor ; tea.
       now eapply IHA.
@@ -166,14 +165,11 @@ Section TypingWk.
       eapply TypeTrans.
       + now eapply IHA.
       + now eapply IHB.
-    - intros Γ u t A B _ IHA _ IHB _ IHt _ IHu ? ρ ?.
+    - intros Γ u t A B _ IHA _ IHt _ IHu ? ρ ?.
       cbn.
       eapply convtm_meta_conv.
       1: econstructor.
       + now eapply IHA.
-      + eapply IHB with (ρ := wk_up _ _ ρ).
-        econstructor ; tea.
-        now eapply IHA.
       + eapply IHt with (ρ := wk_up _ _ ρ).
         econstructor ; tea.
         now eapply IHA.
@@ -257,9 +253,8 @@ Section TypingWk.
       + now eapply IHu.
       + now asimpl.
       + now asimpl.
-    - intros * _ IHA _ IHA' _ IHA'' _ IHB _ IHe ? ρ ?.
+    - intros * _ IHA _ IHA' _ IHA'' _ IHe ? ρ ?.
       cbn; econstructor; try easy.
-      1: apply (IHB _ (wk_up _ _ ρ)); now econstructor.
       apply (IHe _ (wk_up _ _ ρ)).
       now econstructor.
     - intros * _ IHf ? ρ ?.
@@ -367,8 +362,8 @@ End TypingWk.
 (** ** A first set of boundary conditions *)
 
 (** These lemmas assert that various boundary conditions, ie that if a certain typing-like relation
-holds, some of its components are themselves well-formed. For instance, if [Γ |- t ⤳* u : A] then
-[Γ |- t : A ]. The tactic boundary automates usage of these lemmas. *)
+holds, some of its components are themselves well-formed. For instance, if [Γ |- t ⤳* u : A @ s] then
+[Γ |- t : A @ s ]. The tactic boundary automates usage of these lemmas. *)
 
 (** We cannot prove yet that all boundaries are well-typed: this needs stability of typing
 by substitution and injectivity of type constructors, which we get from the logical relation.*)
@@ -380,9 +375,9 @@ Section Boundaries.
 
     Let PCon (Γ : context) := True.
     Let PTy (Γ : context) (A : term) (s : sort) := [|- Γ].
-    Let PTm (Γ : context) (A t : term) := [|- Γ].
+    Let PTm (Γ : context) (s : sort) (A t : term) := [|- Γ].
     Let PTyEq (Γ : context) (s : sort) (A B : term) := [|- Γ].
-    Let PTmEq (Γ : context) (A t u : term) := [|- Γ].
+    Let PTmEq (Γ : context) (s : sort) (A t u : term) := [|- Γ].
 
     Theorem typing_boundary : WfDeclInductionConcl PCon PTy PTm PTyEq PTmEq.
     Proof.
@@ -392,18 +387,18 @@ Section Boundaries.
 
   End TypingBoundaries.
 
-  Definition boundary_ctx_ctx {Γ A} : [|- Γ,, A @ set] -> [|- Γ].
+  Definition boundary_ctx_ctx {Γ A s} : [|- Γ,, A @ s] -> [|- Γ].
   Proof.
     now inversion 1.
   Qed.
 
-  Definition boundary_ctx_tip {Γ A} : [|- Γ,, A @ set] -> ∑ s, [Γ |- A @ s].
+  Definition boundary_ctx_tip {Γ A s} : [|- Γ,, A @ s] -> [Γ |- A @ s].
   Proof.
     now inversion 1.
   Qed.
 
-  Definition boundary_tm_ctx {Γ} {t A} :
-      [ Γ |- t : A ] ->
+  Definition boundary_tm_ctx {Γ} {t A s} :
+      [ Γ |- t : A @ s ] ->
       [ |- Γ ].
   Proof.
     apply typing_boundary.
@@ -416,8 +411,8 @@ Section Boundaries.
     induction 1; now eauto using boundary_tm_ctx.
   Qed.
 
-  Definition boundary_tm_conv_ctx {Γ} {t u A} :
-      [ Γ |- t ≅ u : A ] ->
+  Definition boundary_tm_conv_ctx {Γ} {t u A s} :
+      [ Γ |- t ≅ u : A @ s ] ->
       [ |- Γ ].
   Proof.
       induction 1 ; now eauto using boundary_tm_ctx, boundary_ty_ctx.
@@ -433,16 +428,16 @@ Section Boundaries.
 
   Definition boundary_red_l {Γ t u K} :
     [ Γ |- t ⤳* u ∈ K] ->
-    match K with istype s => [ Γ |- t @ s ] | isterm A => [ Γ |- t : A ] end.
+    match K with istype s => [ Γ |- t @ s ] | isterm A s => [ Γ |- t : A @ s ] end.
   Proof.
     destruct 1; assumption.
   Qed.
 
-  Definition boundary_red_tm_l {Γ t u A} :
-    [ Γ |- t ⤳* u : A] ->
-    [ Γ |- t : A ].
+  Definition boundary_red_tm_l {Γ t u A s} :
+    [ Γ |- t ⤳* u : A @ s] ->
+    [ Γ |- t : A @ s ].
   Proof.
-    apply @boundary_red_l with (K := isterm A).
+    apply @boundary_red_l with (K := isterm A s).
   Qed.
 
   Definition boundary_red_ty_l {Γ s A B} :
@@ -466,8 +461,8 @@ End Boundaries.
 Section TypeErasure.
   Import DeclarativeTypingData.
 
-Lemma redtmdecl_red Γ t u A :
-  [Γ |- t ⤳* u : A] ->
+Lemma redtmdecl_red Γ t u A {s} :
+  [Γ |- t ⤳* u : A @ s] ->
   [t ⤳* u].
 Proof.
 apply reddecl_red.
@@ -486,16 +481,16 @@ End TypeErasure.
 
 Definition RedConvC {Γ} {t u : term} {K} :
     [Γ |- t ⤳* u ∈ K] ->
-    match K with istype s => [Γ |- t ≅ u @ s] | isterm A => [Γ |- t ≅ u : A] end.
+    match K with istype s => [Γ |- t ≅ u @ s] | isterm A s => [Γ |- t ≅ u : A @ s] end.
 Proof.
 apply reddecl_conv.
 Qed.
 
-Definition RedConvTeC {Γ} {t u A : term} :
-    [Γ |- t ⤳* u : A] ->
-    [Γ |- t ≅ u : A].
+Definition RedConvTeC {Γ s} {t u A : term} :
+    [Γ |- t ⤳* u : A @ s] ->
+    [Γ |- t ≅ u : A @ s].
 Proof.
-apply @RedConvC with (K := isterm A).
+apply @RedConvC with (K := isterm A s).
 Qed.
 
 Definition RedConvTyC {Γ s} {A B : term} :
@@ -508,7 +503,7 @@ Qed.
 (** Some derived rules *)
 
 Lemma simple_TermApp : forall Γ A B t u,
-  [Γ |- t : arr A B] -> [Γ |- u : A] -> [Γ |- tApp t u : B].
+  [Γ |- t : arr A B @ set] -> [Γ |- u : A @ set] -> [Γ |- tApp t u : B @ set].
 Proof.
 intros.
 replace B with B⟨↑⟩[u..] by now bsimpl.
@@ -516,7 +511,7 @@ eapply wfTermApp; tea.
 Qed.
 
 Lemma simple_TermAppCong : forall Γ A B t t' u u',
-  [Γ |- t ≅ t' : arr A B] -> [Γ |- u ≅ u' : A] -> [Γ |- tApp t u ≅ tApp t' u' : B].
+  [Γ |- t ≅ t' : arr A B @ set] -> [Γ |- u ≅ u' : A @ set] -> [Γ |- tApp t u ≅ tApp t' u' : B @ set].
 Proof.
 intros.
 replace B with B⟨↑⟩[u..] by now bsimpl.
@@ -525,14 +520,13 @@ Qed.
 
 Lemma simple_TermLambdaCong : forall Γ A B t t',
   [Γ |- A @ set] ->
-  [Γ,, A @ set |- B⟨↑⟩ @ set] ->
-  [Γ,, A @ set |- t ≅ t' : B⟨↑⟩] -> [Γ |- tLambda A t ≅ tLambda A t' : arr A B].
+  [Γ,, A @ set |- t ≅ t' : B⟨↑⟩ @ set] -> [Γ |- tLambda A t ≅ tLambda A t' : arr A B @ set].
 Proof.
 intros; eapply TermLambdaCong; tea; now apply TypeRefl.
 Qed.
 
 Lemma wfTermAnd : forall Γ A B,
-  [Γ |- A : U] -> [Γ |- B : U] -> [Γ |- tAnd A B : U].
+  [Γ |- A : U @ set] -> [Γ |- B : U @ set] -> [Γ |- tAnd A B : U @ set].
 Proof.
 intros.
 apply wfTermSig; [tea|].
@@ -547,14 +541,14 @@ Qed.
   try match goal with
   | |- [|-[de] _] => do 2 red
   | |- [_ |-[de] _ @ _] => do 2 red
-  | |- [_ |-[de] _ : _] => do 2 red
+  | |- [_ |-[de] _ : _ @ _] => do 2 red
   end; eauto using WfContextDecl, TypingDecl, WfTypeDecl.
 
 Lemma tEval_decl_cong : forall Γ t t' k k' v v',
-  [Γ |- t ≅ t' : arr tNat tNat] ->
-  [Γ |- k ≅ k' : tNat] ->
-  [Γ |- v ≅ v' : tNat] ->
-  [Γ |- tEval t k v ≅ tEval t' k' v' : U].
+  [Γ |- t ≅ t' : arr tNat tNat @ set] ->
+  [Γ |- k ≅ k' : tNat @ set] ->
+  [Γ |- v ≅ v' : tNat @ set] ->
+  [Γ |- tEval t k v ≅ tEval t' k' v' : U @ set].
 Proof.
 intros.
 assert [|- Γ] by now eapply boundary_tm_conv_ctx.
@@ -570,7 +564,7 @@ eapply TermNatElimCong.
   - do 2 econstructor; [tea|now econstructor].
   - do 2 econstructor; [tea|eapply wfTypeProd]; cbn; auto_type.
 + change (arr (arr tNat tNat) U)[tZero..] with (arr (arr tNat tNat) U).
-  eapply simple_TermLambdaCong; tea; [cbn; repeat econstructor; tea|].
+  eapply simple_TermLambdaCong; tea.
   apply TermIdCong.
   - apply TermRefl; auto_type.
   - apply TermRefl.
@@ -585,10 +579,10 @@ eapply TermNatElimCong.
     auto_type.
 + apply TermRefl.
   change (elimSuccHypTy (arr (arr tNat tNat) U)) with (arr tNat (arr (arr (arr tNat tNat) U) (arr (arr tNat tNat) U))).
-  eapply wfTermLam; [auto_type|cbn; repeat econstructor; tea|cbn].
-  eapply wfTermLam; [eauto 10 using WfContextDecl, TypingDecl, WfTypeDecl|repeat econstructor; tea|].
-  eapply wfTermLam; [repeat econstructor; tea|repeat econstructor; tea|].
-  match goal with |- TypingDecl ?Γ _ _ => assert [|- Γ] end.
+  eapply wfTermLam; [auto_type|cbn].
+  eapply wfTermLam; [eauto 10 using WfContextDecl, TypingDecl, WfTypeDecl|].
+  eapply wfTermLam; [repeat econstructor; tea|].
+  match goal with |- TypingDecl ?Γ _ _ _ => assert [|- Γ] end.
   { repeat econstructor; tea. }
   apply wfTermAnd.
   - apply wfTermId; auto_type.
@@ -598,8 +592,8 @@ eapply TermNatElimCong.
     * eapply wfVar; [auto_type|].
       change (tProd tPNat U) with (tProd tPNat U)⟨↑⟩⟨↑⟩ at 1.
       do 2 econstructor.
-    * eapply wfTermLam; [auto_type|cbn; repeat econstructor; tea|].
-      match goal with |- TypingDecl ?Γ _ _ => assert [|- Γ] by auto_type end.
+    * eapply wfTermLam; [auto_type|].
+      match goal with |- TypingDecl ?Γ _ _ _ => assert [|- Γ] by auto_type end.
       apply simple_TermApp with tNat; [|econstructor]; eapply wfVar; tea.
       { change (arr tNat tNat⟨↑⟩) with (arr tNat tNat)⟨↑⟩⟨↑⟩; do 2 econstructor. }
       { change tNat with tNat⟨↑⟩ at 7; econstructor. }
@@ -608,10 +602,10 @@ Qed.
 
 (*
 Lemma tTotal_decl_cong : forall Γ t t' u u',
-  [Γ |- run : arr tNat (arr tNat (arr tNat tNat))] ->
-  [Γ |- t ≅ t' : arr tNat tNat] ->
-  [Γ |- u ≅ u' : tNat] ->
-  [Γ |- tTotal t u ≅ tTotal t' u' : U].
+  [Γ |- run : arr tNat (arr tNat (arr tNat tNat)) @ set] ->
+  [Γ |- t ≅ t' : arr tNat tNat @ set] ->
+  [Γ |- u ≅ u' : tNat @ set] ->
+  [Γ |- tTotal t u ≅ tTotal t' u' : U @ set].
 Proof.
 intros.
 assert [|- Γ] by now eapply boundary_tm_conv_ctx.
@@ -628,8 +622,8 @@ Qed.
 
 (** ** Weakenings of reduction *)
 
-Lemma redtmdecl_wk {Γ Δ t u A} (ρ : Δ ≤ Γ) :
-  [|- Δ ] -> [Γ |- t ⤳* u : A] -> [Δ |- t⟨ρ⟩ ⤳* u⟨ρ⟩ : A⟨ρ⟩].
+Lemma redtmdecl_wk {Γ Δ t u A s} (ρ : Δ ≤ Γ) :
+  [|- Δ ] -> [Γ |- t ⤳* u : A @ s] -> [Δ |- t⟨ρ⟩ ⤳* u⟨ρ⟩ : A⟨ρ⟩ @ s].
 Proof.
   intros * ? []; split.
   - now apply typing_wk.
@@ -649,9 +643,9 @@ Qed.
 (** ** Derived rules for multi-step reduction *)
 
 Lemma redtmdecl_app Γ A B f f' t :
-  [ Γ |- f ⤳* f' : tProd A B ] ->
-  [ Γ |- t : A ] ->
-  [ Γ |- tApp f t ⤳* tApp f' t : B[t..] ].
+  [ Γ |- f ⤳* f' : tProd A B @ set ] ->
+  [ Γ |- t : A @ set ] ->
+  [ Γ |- tApp f t ⤳* tApp f' t : B[t..] @ set ].
 Proof.
   intros [] ?; split.
   + now econstructor.
@@ -660,9 +654,9 @@ Proof.
 Qed.
 
 Lemma redtmdecl_conv Γ t u A A' {s} :
-  [Γ |- t ⤳* u : A] ->
+  [Γ |- t ⤳* u : A @ s] ->
   [Γ |- A ≅ A' @ s] ->
-  [Γ |- t ⤳* u : A'].
+  [Γ |- t ⤳* u : A' @ s].
 Proof.
   intros [] ?; split.
   + now econstructor.
@@ -671,7 +665,7 @@ Proof.
 Qed.
 
 Lemma redtydecl_term Γ A B s :
-  [ Γ |- A ⤳* B : tSort s] -> [Γ |- A ⤳* B @ s ].
+  [ Γ |- A ⤳* B : tSort s @ set] -> [Γ |- A ⤳* B @ s ].
 Proof.
   intros []; split.
   + now econstructor.
@@ -679,7 +673,7 @@ Proof.
   + now econstructor.
 Qed.
 
-#[export] Instance RedTermTrans Γ A : Transitive (red_tm Γ A).
+#[export] Instance RedTermTrans Γ s A : Transitive (red_tm Γ s A).
 Proof.
   intros t u r [] []; split.
   + assumption.
@@ -798,12 +792,12 @@ Module WeakDeclarativeTypingProperties.
     + intros ?? []; split; tea; now econstructor.
     + intros ??? [] []; split; tea; now econstructor.
   - intros ?????? [] ?; split; tea; now econstructor.
-  - intros ??????? []; split.
+  - intros * ? []; split.
     + now eapply whne_ren.
     + now eapply whne_ren.
     + now eapply typing_wk.
-  - now intros ???? [].
-  - intros ???; split; now econstructor.
+  - now intros * [].
+  - intros *; split; now econstructor.
   - intros ??????? [] ?; split; now econstructor.
   - intros ???????????? []; split; now econstructor.
   - intros ??????? []; split; now econstructor.

@@ -112,7 +112,7 @@ Module URedTm.
     {level : TypeLevel} {Γ : context} {t : term}
   : Set := {
     te : term;
-    red : [ Γ |- t :⤳*: te : U (* level *) ];
+    red : [ Γ |- t :⤳*: te : U (* level *) @ set ];
     type : isType te;
   }.
 
@@ -120,7 +120,7 @@ Module URedTm.
 
   Definition whred `{ta : tag} `{Typing ta} `{RedTerm ta}
     {l} {Γ : context} {t: term} :
-    URedTm l Γ t -> [Γ |- t ↘  U].
+    URedTm l Γ t -> [Γ |- t ↘  U @ set].
   Proof. intros []; gtyping. Defined.
 
   Record URedTmEq@{i j} `{ta : tag} `{WfType ta}
@@ -130,7 +130,7 @@ Module URedTm.
   : Type@{j} := {
       redL : URedTm R.(URedTy.level) Γ t ;
       redR : URedTm R.(URedTy.level) Γ u ;
-      eq   : [ Γ |- redL.(te) ≅ redR.(te) : U ];
+      eq   : [ Γ |- redL.(te) ≅ redR.(te) : U @ set ];
       relEq : [ rec R.(URedTy.lt) | Γ ||- t ≅ u @ set ] ;
   }.
 
@@ -140,14 +140,14 @@ Module URedTm.
     `{Typing ta} `{ConvTerm ta} `{RedType ta} `{RedTerm ta}
     {l} {rec : forall l', l' << l -> RedRel}
     {Γ : context} {t u A B : term} {R : [Γ ||-U<l> A ≅ B]} :
-    URedTmEq rec Γ A B R t u -> [Γ |- t ↘  U].
+    URedTmEq rec Γ A B R t u -> [Γ |- t ↘  U @ set].
   Proof. intros []; now eapply whred. Defined.
 
   Definition whredR `{ta : tag} `{WfContext ta} `{WfType ta}
     `{Typing ta} `{ConvTerm ta} `{RedType ta} `{RedTerm ta}
     {l} {rec : forall l', l' << l -> RedRel}
     {Γ : context} {t u A B : term} {R : [Γ ||-U<l> A ≅ B]} :
-    URedTmEq rec Γ A B R t u -> [Γ |- u ↘  U].
+    URedTmEq rec Γ A B R t u -> [Γ |- u ↘  U @ set].
   Proof. intros []; now eapply whred. Defined.
 
 End URedTm.
@@ -156,7 +156,7 @@ Export URedTm(URedTm,Build_URedTm,URedTmEq,Build_URedTmEq).
 Notation "[ R | Γ ||-U t ≅ u : A | l ]" := (URedTmEq R Γ A _ l t u) (at level 0, R, Γ, t, u, A, l at level 50).
 Notation "[ R | Γ ||-U t ≅ u : A ≅ B | l ]" := (URedTmEq R Γ A B l t u) (at level 0, R, Γ, t, u, A, B, l at level 50).
 
-Instance URedTmWhRed `{GenericTypingProperties} {Γ l} : WhRedTm Γ U (URedTm l Γ) :=
+Instance URedTmWhRed `{GenericTypingProperties} {Γ l} : WhRedTm Γ set U (URedTm l Γ) :=
   fun t => URedTm.whred.
 
 (** ** Reducibility of the universe of propositions, currently a mere copy of the above *)
@@ -167,7 +167,7 @@ Module PROPRedTm.
     {level : TypeLevel} {Γ : context} {t : term}
   : Set := {
     te : term;
-    red : [ Γ |- t :⤳*: te : PROP ];
+    red : [ Γ |- t :⤳*: te : PROP @ set ];
     type : isType te;
   }.
 
@@ -175,7 +175,7 @@ Module PROPRedTm.
 
   Definition whred `{ta : tag} `{Typing ta} `{RedTerm ta}
     {l} {Γ : context} {t: term} :
-    PROPRedTm l Γ t -> [Γ |- t ↘  PROP].
+    PROPRedTm l Γ t -> [Γ |- t ↘  PROP @ set].
   Proof. intros []; gtyping. Defined.
 
   Record PROPRedTmEq@{i j} `{ta : tag} `{WfType ta}
@@ -185,7 +185,7 @@ Module PROPRedTm.
   : Type@{j} := {
       redL : PROPRedTm R.(URedTy.level) Γ t ;
       redR : PROPRedTm R.(URedTy.level) Γ u ;
-      eq   : [ Γ |- redL.(te) ≅ redR.(te) : PROP ];
+      eq   : [ Γ |- redL.(te) ≅ redR.(te) : PROP @ set ];
       relEq : [ rec R.(URedTy.lt) | Γ ||- t ≅ u @ prop ] ;
   }.
 
@@ -195,14 +195,14 @@ Module PROPRedTm.
     `{Typing ta} `{ConvTerm ta} `{RedType ta} `{RedTerm ta}
     {l} {rec : forall l', l' << l -> RedRel}
     {Γ : context} {t u A B : term} {R : [Γ ||-PROP<l> A ≅ B]} :
-    PROPRedTmEq rec Γ A B R t u -> [Γ |- t ↘  PROP].
+    PROPRedTmEq rec Γ A B R t u -> [Γ |- t ↘  PROP @ set].
   Proof. intros []; now eapply whred. Defined.
 
   Definition whredR `{ta : tag} `{WfContext ta} `{WfType ta}
     `{Typing ta} `{ConvTerm ta} `{RedType ta} `{RedTerm ta}
     {l} {rec : forall l', l' << l -> RedRel}
     {Γ : context} {t u A B : term} {R : [Γ ||-PROP<l> A ≅ B]} :
-    PROPRedTmEq rec Γ A B R t u -> [Γ |- u ↘  PROP].
+    PROPRedTmEq rec Γ A B R t u -> [Γ |- u ↘  PROP @ set].
   Proof. intros []; now eapply whred. Defined.
 
 End PROPRedTm.
@@ -211,5 +211,5 @@ Export PROPRedTm(PROPRedTm,Build_PROPRedTm,PROPRedTmEq,Build_PROPRedTmEq).
 Notation "[ R | Γ ||-PROP t ≅ u : A | l ]" := (PROPRedTmEq R Γ A _ l t u) (at level 0, R, Γ, t, u, A, l at level 50).
 Notation "[ R | Γ ||-PROP t ≅ u : A ≅ B | l ]" := (PROPRedTmEq R Γ A B l t u) (at level 0, R, Γ, t, u, A, B, l at level 50).
 
-Instance PROPRedTmWhRed `{GenericTypingProperties} {Γ l} : WhRedTm Γ PROP (PROPRedTm l Γ) :=
+Instance PROPRedTmWhRed `{GenericTypingProperties} {Γ l} : WhRedTm Γ set PROP (PROPRedTm l Γ) :=
   fun t => PROPRedTm.whred.

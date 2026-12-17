@@ -8,15 +8,15 @@ Set Printing Primitive Projection Parameters.
 Section Neutral.
 Context `{GenericTypingProperties}.
 
-Definition neu {l s Γ A B} : [Γ |- A @ s] -> [Γ |- B @ s] -> [ Γ |- A ~ B : tSort s] -> [Γ ||-<l> A ≅ B @ s].
+Definition neu {l s Γ A B} : [Γ |- A @ s] -> [Γ |- B @ s] -> [ Γ |- A ~ B : tSort s @ set] -> [Γ ||-<l> A ≅ B @ s].
 Proof.
   intros; apply LRne_.
   exists A B ; tea; gtyping.
 Defined.
 
 Lemma neU {l l' Γ A B n n'} (h : [Γ ||-U<l> A ≅ B]) :
-  [Γ |- n : A] ->
-  [Γ |- n ~ n' : A] ->  URedTm l' Γ n.
+  [Γ |- n : A @ set] ->
+  [Γ |- n ~ n' : A @ set] ->  URedTm l' Γ n.
 Proof.
   assert [Γ |- A ≅ U @ set] by (destruct h; gen_typing).
   intros; exists n.
@@ -25,8 +25,8 @@ Proof.
 Defined.
 
 Lemma nePROP {l l' Γ A B n n'} (h : [Γ ||-PROP<l> A ≅ B]) :
-  [Γ |- n : A] ->
-  [Γ |- n ~ n' : A] ->  PROPRedTm l' Γ n.
+  [Γ |- n : A @ set] ->
+  [Γ |- n ~ n' : A @ set] ->  PROPRedTm l' Γ n.
 Proof.
   assert [Γ |- A ≅ PROP @ set] by (destruct h; gen_typing).
   intros; exists n.
@@ -36,14 +36,14 @@ Defined.
 
 Definition reflect {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) :=
  forall n n',
-    [Γ |- n : A] ->
-    [Γ |- n' : A] ->
-    [Γ |- n ~ n' : A] ->
+    [Γ |- n : A @ s] ->
+    [Γ |- n' : A @ s] ->
+    [Γ |- n ~ n' : A @ s] ->
     [Γ ||-<l> n ≅ n' : _ | RA].
 
 
 Lemma reflect_diag {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) (c : reflect RA) :
-  forall n, [Γ |- n : A] -> [Γ |- n ~ n : A] -> [Γ ||-<l> n : A | RA].
+  forall n, [Γ |- n : A @ s] -> [Γ |- n ~ n : A @ s] -> [Γ ||-<l> n : A | RA].
 Proof.
   intros; eapply c.
   all: eassumption.
@@ -56,7 +56,7 @@ Lemma reflect_var0 {l s Γ A A' B'} (RA : [Γ ,, A @ s ||-<l> A' ≅ B' @ s]) :
   [Γ ,, A @ s ||-<l> tRel 0 : A' | RA].
 Proof.
   intros cRA conv HA.
-  assert [Γ ,, A @ s |- tRel 0 : A'].
+  assert [Γ ,, A @ s |- tRel 0 : A' @ s].
   1:{
     eapply ty_conv; tea; escape.
     unshelve eapply (ty_var _ (in_here _ _ _)).
@@ -106,7 +106,7 @@ Context {l Γ A B} (RA : [Γ ||-Π< l > A ≅ B]).
 Let convΠ : [Γ |- A ≅ outTyL RA @ set] := whredL_conv (LRPi' RA).
 
 #[local]
-Definition funred {n} : [Γ |- n : A] -> [Γ |- n ~ n : A] -> PiRedTm RA n.
+Definition funred {n} : [Γ |- n : A @ set] -> [Γ |- n ~ n : A @ set] -> PiRedTm RA n.
 Proof.
   intros. exists n; cbn.
   - now eapply redtmwf_refl, ty_conv.
@@ -129,7 +129,7 @@ Proof.
   * cbn; eapply convtm_eta ; tea.
     1-4: first [now eapply ty_conv| constructor; now eapply convneu_conv].
     rewrite <-(@var0_wk1_id Γ set RA.(ParamRedTy.domL) RA.(ParamRedTy.codL)).
-    assert [Γ,, PiRedTy.domL RA @ set |-[ ta ] tRel 0 : (PiRedTy.domL RA)⟨@wk1 Γ set (PiRedTy.domL RA)⟩]
+    assert [Γ,, PiRedTy.domL RA @ set |-[ ta ] tRel 0 : (PiRedTy.domL RA)⟨@wk1 Γ set (PiRedTy.domL RA)⟩ @ set]
     by (rewrite wk1_ren_on; eapply ty_var0; now destruct RA as [???? []]).
     unshelve eapply escapeTm, ihcod.
     2: gtyping.
@@ -159,7 +159,7 @@ Context {l Γ A B} (RA : [Γ ||-Σ< l > A ≅ B]).
 Let convΣ : [Γ |- A ≅ outTyL RA @ set] := whredL_conv (LRSig' RA).
 
 #[local]
-Definition sigred {n} : [Γ |- n : A] -> [Γ |- n ~ n : A] -> SigRedTm RA n.
+Definition sigred {n} : [Γ |- n : A @ set] -> [Γ |- n ~ n : A @ set] -> SigRedTm RA n.
 Proof.
   intros. exists n; cbn.
   - now eapply redtmwf_refl, ty_conv.
@@ -171,7 +171,7 @@ Definition hconv_fst
   (ihdom : forall (Δ : context) (ρ : Δ ≤ Γ) (h : [ |-[ ta ] Δ]),
         reflect (PolyRed.shpRed RA ρ h))
   {n n' Δ} (ρ : Δ ≤ Γ) (h : [ |- Δ])  :
-  [Γ |- n : A] -> [Γ |- n' : A] -> [Γ |- n ~ n' : A] ->
+  [Γ |- n : A @ set] -> [Γ |- n' : A @ set] -> [Γ |- n ~ n' : A @ set] ->
   [PolyRed.shpRed RA ρ h | Δ ||- tFst n⟨ρ⟩ ≅ tFst n'⟨ρ⟩ : _ @ _].
 Proof.
   intros; eapply ihdom; rewrite !wk_fst.
@@ -187,7 +187,7 @@ Definition hconv_snd
           (ha : [PolyRed.shpRed RA ρ h | Δ ||- a ≅ b: _ @ _]),
         reflect (PolyRed.posRed RA ρ h ha))
   {n n' Δ} (ρ : Δ ≤ Γ) (h : [ |- Δ])
-  (tyn : [Γ |- n : A]) (tyn' : [Γ |- n' : A]) (convnn' : [Γ |- n ~ n' : A])
+  (tyn : [Γ |- n : A @ set]) (tyn' : [Γ |- n' : A @ set]) (convnn' : [Γ |- n ~ n' : A @ set])
   (hfst := hconv_fst ihdom ρ h tyn tyn' convnn') :
   [PolyRed.posRed RA ρ h hfst | Δ ||- tSnd n⟨ρ⟩ ≅ tSnd n'⟨ρ⟩ : _ @ _].
 Proof.
@@ -231,7 +231,7 @@ End ReflectSig.
 Lemma reflect_Nat {l Γ A B} (NA : [Γ ||-Nat A ≅ B]) : reflect (LRNat_ l NA).
 Proof.
   red; intros; pose proof (whredL_conv (LRNat_ l NA)).
-  assert [Γ |- n : tNat] by now eapply ty_conv.
+  assert [Γ |- n : tNat @ set] by now eapply ty_conv.
   econstructor.
   1,2: eapply redtmwf_refl; tea; now eapply ty_conv.
   2: do 2 constructor; tea.
@@ -243,8 +243,8 @@ Qed.
 Lemma reflect_Empty {l Γ A B} (NA : [Γ ||-Empty A ≅ B]) : reflect (LREmpty_ l NA).
 Proof.
   red; intros; pose proof (whredL_conv (LREmpty_ l NA)).
-  assert [Γ |- n : tEmpty set] by now eapply ty_conv.
-  assert [Γ |- n' : tEmpty set] by now eapply ty_conv.
+  assert [Γ |- n : tEmpty set @ set] by now eapply ty_conv.
+  assert [Γ |- n' : tEmpty set @ set] by now eapply ty_conv.
   econstructor.
   1,2: eapply redtmwf_refl; tea; now eapply ty_conv.
   constructor; tea; now eapply convneu_conv.
@@ -254,8 +254,8 @@ Lemma reflect_Id {l Γ A B} (IA : [Γ ||-Id<l> A ≅ B]) :
   reflect (LRId' IA).
 Proof.
   red; intros; pose proof (whredL_conv (LRId' IA)).
-  assert [Γ |- n : IdRedTy.outTy IA] by now eapply ty_conv.
-  assert [Γ |- n' : IdRedTy.outTy IA] by now eapply ty_conv.
+  assert [Γ |- n : IdRedTy.outTy IA @ set] by now eapply ty_conv.
+  assert [Γ |- n' : IdRedTy.outTy IA @ set] by now eapply ty_conv.
   econstructor.
   1,2: eapply redtmwf_refl; tea; now eapply ty_conv.
   2: do 2 constructor; tea.
@@ -279,7 +279,7 @@ Qed.
 Definition neuTerm {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) {n} :=
   reflect_diag RA (reflectLR RA) n.
 
-Lemma neNfTermEq {Γ l s A n n'} (RA : [Γ ||-<l> A @ s]) : [Γ ||-NeNf n ≅ n' : A] -> [RA | Γ ||- n ≅ n' : A @ _].
+Lemma neNfTermEq {Γ l s A n n'} (RA : [Γ ||-<l> A @ s]) : [Γ ||-NeNf n ≅ n' : A @ s] -> [RA | Γ ||- n ≅ n' : A @ _].
 Proof. intros []; now eapply reflectLR. Qed.
 
 

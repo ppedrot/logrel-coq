@@ -48,9 +48,8 @@ Export FundTyEq(FundTyEq,Build_FundTyEq).
 
 Module FundTm.
   Record FundTm `{GenericTypingProperties}
-    {Γ : context} {A t : term}
+    {Γ : context} {s : sort} {A t : term}
   : Type := {
-    s : sort;
     VΓ : [||-v Γ ];
     VA : [ Γ ||-v< one > A @ s | VΓ ];
     Vt : [ Γ ||-v< one > t : A | VΓ | VA ];
@@ -62,9 +61,8 @@ Export FundTm(FundTm,Build_FundTm).
 
 Module FundTmEq.
   Record FundTmEq `{GenericTypingProperties}
-    {Γ : context} {A t u : term}
+    {Γ : context} {s : sort} {A t u : term}
   : Type := {
-    s : sort;
     VΓ : [||-v Γ ];
     VA : [ Γ ||-v< one > A @ s | VΓ ];
     Vtu : [ Γ ||-v< one > t ≅ u : A | VΓ | VA ];
@@ -110,84 +108,7 @@ Section Fundamental.
   Context `{GenericTypingProperties}.
   Context {SN : SNTypingProperties ta _ _ _ _ _}.
   Context {SNC : SNCompleteTypingProperties ta _ _ _ _ _ _}.
-  (** The validity of a term does not depend on the sort at which its type is valid,
-  so that it can be transported to any validity derivation for this type. *)
-  Lemma FundTm_at {Γ Γ' A A' t s} {VΓ : [||-v Γ ≅ Γ']}
-    (VA : [Γ ||-v<one> A ≅ A' @ s | VΓ]) :
-    FundTm Γ A t -> [Γ ||-v<one> t : A | VΓ | VA].
-  Proof.
-    intros [s0 VΓ0 VA0 Vt].
-    now eapply (irrValidTmSort VΓ0 VA0 VA).
-  Qed.
-
-  Lemma FundTmEq_at {Γ Γ' A A' t u s} {VΓ : [||-v Γ ≅ Γ']}
-    (VA : [Γ ||-v<one> A ≅ A' @ s | VΓ]) :
-    FundTmEq Γ A t u -> [Γ ||-v<one> t ≅ u : A | VΓ | VA].
-  Proof.
-    intros [s0 VΓ0 VA0 Vt].
-    now eapply (irrValidTmSort VΓ0 VA0 VA).
-  Qed.
-
-  Lemma mkFundTm {Γ A t s} (VΓ : [||-v Γ ]) (VA : [ Γ ||-v< one > A @ s | VΓ ]) :
-    [ Γ ||-v< one > t : A | VΓ | VA ] -> FundTm Γ A t.
-  Proof. intros; now econstructor. Qed.
-
-  Lemma mkFundTmEq {Γ A t u s} (VΓ : [||-v Γ ]) (VA : [ Γ ||-v< one > A @ s | VΓ ]) :
-    [ Γ ||-v< one > t ≅ u : A | VΓ | VA ] -> FundTmEq Γ A t u.
-  Proof. intros; now econstructor. Qed.
-
-  Lemma mkFundTmEq' {Γ Γ' A A' t u s} {VΓ : [||-v Γ ≅ Γ']}
-    (VA : [ Γ ||-v< one > A ≅ A' @ s | VΓ ]) :
-    [ Γ ||-v< one > t ≅ u : A | VΓ | VA ] -> FundTmEq Γ A t u.
-  Proof.
-    intros Vtu.
-    pose (VΓ' := lrefl VΓ).
-    assert (VA' : [ Γ ||-v<one> A @ s | VΓ' ]) by (eapply irrValidTy; [exact VΓ'|now eapply lrefl]).
-    eapply (mkFundTmEq VΓ' VA'); now eapply (irrValidTmSort VΓ' VA VA').
-  Qed.
-
-  (** Validity of substituted types, for any validity derivation of the extended context. *)
-  Lemma substTy_at {Γ Γ' Θ A A' B B' a a' sA s}
-    {VΓ : [||-v Γ ≅ Γ']} {VΓA : [||-v Γ,, A @ sA ≅ Θ]}
-    (VA : [Γ ||-v<one> A ≅ A' @ sA | VΓ])
-    (VB : [Γ,, A @ sA ||-v<one> B ≅ B' @ s | VΓA]) :
-    [Γ ||-v<one> a ≅ a' : A | VΓ | VA] ->
-    [Γ ||-v<one> B[a..] ≅ B'[a'..] @ s | VΓ].
-  Proof.
-    intros Va; refine (substS (VF := VA) _ Va).
-    eapply irrValidTy; [now eapply lrefl|exact VB].
-  Qed.
-
   Import DeclarativeTypingData.
-
-  (** Canonical types are only valid at [set] *)
-  Ltac sort_to_set VA s :=
-    let e := fresh "e" in
-    let h := fresh "h" in
-    assert (e : s = set) by
-      (eapply validTy_sort_set; [| |exact VA];
-        [solve [constructor] | intros h; solve [unfold elimSuccHypTy in h; inversion h]]);
-    subst s.
-
-  Ltac destruct_funds :=
-    repeat match goal with
-    | f : FundTy _ _ _ |- _ => destruct f
-    | f : FundTyEq _ _ _ _ |- _ => destruct f
-    | f : FundTm _ ?A _ |- _ =>
-      let s := fresh "s" in let VA := fresh "VA" in destruct f as [s ? VA ?]; sort_to_set VA s
-    | f : FundTmEq _ ?A _ _ |- _ =>
-      let s := fresh "s" in let VA := fresh "VA" in destruct f as [s ? VA ?]; sort_to_set VA s
-    end.
-
-  Ltac align_funds :=
-    repeat match goal with
-    | VA : [?Γ ||-v<one> ?A ≅ _ @ _ | _], f : FundTm ?Γ ?A _ |- _ =>
-      let V := fresh "Vt" in pose proof (V := FundTm_at VA f); clear f
-    | VA : [?Γ ||-v<one> ?A ≅ _ @ _ | _], f : FundTmEq ?Γ ?A _ _ |- _ =>
-      let V := fresh "Vtu" in pose proof (V := FundTmEq_at VA f); clear f
-    end.
-
-  Ltac funds := intros; destruct_funds; align_funds.
 
   Lemma FundConNil : FundCon ε.
   Proof. eapply validEmpty. Qed.
@@ -219,59 +140,56 @@ Section Fundamental.
   Qed.
 
   Lemma FundTyUniv (Γ : context) (A : term) (s : sort)
-    (fA : FundTm Γ (tSort s) A)
+    (fA : FundTm Γ set (tSort s) A)
     : FundTy Γ A s.
   Proof.
-    funds. econstructor.
+    destruct fA as [ VΓ VU RA]. econstructor.
     now eapply univValid.
   Qed.
 
   Lemma FundTmVar : forall (Γ : context) (n : nat) decl s,
     FundCon Γ ->
-    in_ctx Γ n decl s -> FundTm Γ decl (tRel n).
+    in_ctx Γ n decl s -> FundTm Γ s decl (tRel n).
   Proof.
     intros Γ n d s FΓ hin.
     destruct (in_ctx_valid hin FΓ) as (?&?&VA).
-    unshelve eapply mkFundTm; tea.
+    unshelve econstructor; tea.
     + now eapply lrefl, embValidTyOne.
     + now eapply varnValid.
   Qed.
 
   Lemma FundTmProd : forall (Γ : context) (A B : term),
-    FundTm Γ U A ->
-    FundTm (Γ,, A @ set) U B -> FundTm Γ U (tProd A B).
+    FundTm Γ set U A ->
+    FundTm (Γ,, A @ set) set U B -> FundTm Γ set U (tProd A B).
   Proof.
-    funds; eapply mkFundTm.
+    intros * [] []; econstructor.
     unshelve eapply PiValidU;
     first [now eapply UValid| now eapply univValid| irrValid | tea].
   Qed.
 
   Lemma FundTmLambda : forall (Γ : context) (A B t : term),
     FundTy Γ A set ->
-    FundTy (Γ,, A @ set) B set ->
-    FundTm (Γ,, A @ set) B t -> FundTm Γ (tProd A B) (tLambda A t).
+    FundTm (Γ,, A @ set) set B t -> FundTm Γ set (tProd A B) (tLambda A t).
   Proof.
-    funds; eapply mkFundTm.
+    intros * [] []; econstructor.
     unshelve (eapply lamValid; irrValid); irrValid.
-    Unshelve. all: irrValid.
+    Unshelve. tea.
   Qed.
 
   Lemma FundTmApp : forall (Γ : context) (f a A B : term),
-    FundTm Γ (tProd A B) f ->
-    FundTm Γ A a -> FundTm Γ B[a..] (tApp f a).
+    FundTm Γ set (tProd A B) f ->
+    FundTm Γ set A a -> FundTm Γ set B[a..] (tApp f a).
   Proof.
-    intros; destruct_funds.
-    pose proof (validΠdom VA); align_funds.
-    eapply mkFundTm.
+    intros * [] []; econstructor.
     now eapply appValid.
     Unshelve. all: irrValid.
   Qed.
 
   Lemma FundTmQuote : forall (Γ : context) (A t : term),
     FundTy Γ A set ->
-    FundTmEq Γ A t t -> FundTm Γ tNat (tQuote A t).
+    FundTmEq Γ set A t t -> FundTm Γ set tNat (tQuote A t).
   Proof.
-    funds; unshelve eapply (mkFundTm (s := set)).
+    intros * [] []; unshelve econstructor.
     + assumption.
     + apply natValid.
     + unshelve eapply QuoteCongValid; irrValid.
@@ -279,10 +197,10 @@ Section Fundamental.
 
   Lemma FundTmInject : forall (Γ : context) (A t u e : term),
     FundTy Γ A set ->
-    FundTm Γ A t -> FundTm Γ A u -> FundTm Γ (tId tNat (tQuote A t) (tQuote A u)) e -> FundTm Γ (tId A t u) (tInject A t u e).
+    FundTm Γ set A t -> FundTm Γ set A u -> FundTm Γ set (tId tNat (tQuote A t) (tQuote A u)) e -> FundTm Γ set (tId A t u) (tInject A t u e).
   Proof.
-  funds.
-  unshelve eapply (mkFundTm (s := set)).
+  intros * [] [] [] [].
+  unshelve econstructor.
   - assumption.
   - unshelve eapply IdValid; irrValid.
   - unshelve eapply InjectValid.
@@ -296,22 +214,22 @@ Section Fundamental.
 
 (*
   Lemma FundTmStep : forall (Γ : context) (t u : term),
-    FundTmEq Γ (arr tNat tNat) t t -> FundTmEq Γ tNat u u ->
-    FundTm Γ (arr tNat (arr tNat tPNat)) run ->
-    FundTm Γ tNat (tStep t u).
+    FundTmEq Γ set (arr tNat tNat) t t -> FundTmEq Γ set tNat u u ->
+    FundTm Γ set (arr tNat (arr tNat tPNat)) run ->
+    FundTm Γ set tNat (tStep t u).
   Proof.
-    funds; unshelve eapply (mkFundTm (s := set)).
+    intros * [] [] []; unshelve econstructor.
     + assumption.
     + apply natValid.
     + apply StepValid; irrValid.
   Qed.
 
   Lemma FundTmReflect : forall (Γ : context) (t u : term),
-    FundTmEq Γ (arr tNat tNat) t t -> FundTmEq Γ tNat u u ->
-    FundTm Γ (arr tNat (arr tNat tPNat)) run ->
-    FundTm Γ (tTotal t u) (tReflect t u).
+    FundTmEq Γ set (arr tNat tNat) t t -> FundTmEq Γ set tNat u u ->
+    FundTm Γ set (arr tNat (arr tNat tPNat)) run ->
+    FundTm Γ set (tTotal t u) (tReflect t u).
   Proof.
-    funds; unshelve eapply (mkFundTm (s := set)).
+    intros * [] [] []; unshelve econstructor.
     + assumption.
     + eapply totalValid; irrValid; exact one.
     + eapply ReflectValid; irrValid.
@@ -319,10 +237,10 @@ Section Fundamental.
 *)
 
   Lemma FundTmConv : forall (Γ : context) (t A B : term) (s : sort),
-    FundTm Γ A t ->
-    FundTyEq Γ s A B -> FundTm Γ B t.
+    FundTm Γ s A t ->
+    FundTyEq Γ s A B -> FundTm Γ s B t.
   Proof.
-    intros * ? []; align_funds; eapply mkFundTm.
+    intros * [] []; econstructor.
     irrValid.
     Unshelve. tea. irrValid.
   Qed.
@@ -359,29 +277,28 @@ Section Fundamental.
   Qed.
 
   Lemma FundTyEqUniv : forall (Γ : context) (A B : term) (s : sort),
-    FundTmEq Γ (tSort s) A B -> FundTyEq Γ s A B.
+    FundTmEq Γ set (tSort s) A B -> FundTyEq Γ s A B.
   Proof.
-    funds.
+    intros * [?? VAB].
     unshelve econstructor; tea; now eapply univValid.
   Qed.
 
   Lemma FundTmEqBRed : forall (Γ : context) (a t A B : term),
     FundTy Γ A set ->
-    FundTy (Γ,, A @ set) B set ->
-    FundTm (Γ,, A @ set) B t ->
-    FundTm Γ A a -> FundTmEq Γ B[a..] (tApp (tLambda A t) a) t[a..].
+    FundTm (Γ,, A @ set) set B t ->
+    FundTm Γ set A a -> FundTmEq Γ set B[a..] (tApp (tLambda A t) a) t[a..].
   Proof.
-    funds; eapply mkFundTmEq.
+    intros * [] [] []; econstructor.
     eapply betaValid; irrValid.
     Unshelve. all: cycle 2; irrValid.
   Qed.
 
   Lemma FundTmEqQuoteEval : forall (Γ : context) (A t : term),
     FundTy Γ A set ->
-    FundTmEq Γ A t t -> dnf t -> Closed.closed0 t ->
-    FundTmEq Γ tNat (tQuote A t) (qNat (quote (erase t))).
+    FundTmEq Γ set A t t -> dnf t -> Closed.closed0 t ->
+    FundTmEq Γ set tNat (tQuote A t) (qNat (quote (erase t))).
   Proof.
-  funds; unshelve eapply (mkFundTmEq (s := set)).
+  intros * [] [] ? ?; unshelve econstructor.
   - assumption.
   - apply natValid.
   - unshelve eapply QuoteEvalValid; tea; irrValid.
@@ -389,9 +306,9 @@ Section Fundamental.
 
   Lemma FundTmEqQuoteCong : forall (Γ : context) (A A' t t' : term),
     FundTyEq Γ set A A' ->
-    FundTmEq Γ A t t' -> FundTmEq Γ tNat (tQuote A t) (tQuote A' t').
+    FundTmEq Γ set A t t' -> FundTmEq Γ set tNat (tQuote A t) (tQuote A' t').
   Proof.
-  funds; unshelve eapply (mkFundTmEq (s := set)).
+  intros * [] []; unshelve econstructor.
   - assumption.
   - apply natValid.
   - unshelve eapply QuoteCongValid; irrValid.
@@ -400,10 +317,10 @@ Section Fundamental.
   Lemma FundTmEqInjectEval : forall (Γ : context) (A X t u x : term),
     FundTy Γ A set ->
     FundTyEq Γ set X tNat ->
-    FundTm Γ A t -> FundTm Γ A u -> FundTmEq Γ tNat x (tQuote A t) -> FundTmEq Γ tNat x (tQuote A u) ->
-    FundTmEq Γ (tId A t u) (tInject A t u (tRefl X x)) (tRefl A t).
+    FundTm Γ set A t -> FundTm Γ set A u -> FundTmEq Γ set tNat x (tQuote A t) -> FundTmEq Γ set tNat x (tQuote A u) ->
+    FundTmEq Γ set (tId A t u) (tInject A t u (tRefl X x)) (tRefl A t).
   Proof.
-  funds; unshelve eapply (mkFundTmEq (s := set)).
+  intros * [] [] [] [] [] []; unshelve econstructor.
   - assumption.
   - unshelve eapply IdValid; irrValid.
   - unshelve eapply InjectEvalValid.
@@ -418,11 +335,11 @@ Section Fundamental.
 
   Lemma FundTmEqInjectCong : forall (Γ : context) (A A' t t' u u' e e' : term),
     FundTyEq Γ set A A' ->
-    FundTmEq Γ A t t' -> FundTmEq Γ A u u' -> FundTmEq Γ (tId tNat (tQuote A t) (tQuote A u)) e e' ->
-    FundTmEq Γ (tId A t u) (tInject A t u e) (tInject A' t' u' e').
+    FundTmEq Γ set A t t' -> FundTmEq Γ set A u u' -> FundTmEq Γ set (tId tNat (tQuote A t) (tQuote A u)) e e' ->
+    FundTmEq Γ set (tId A t u) (tInject A t u e) (tInject A' t' u' e').
   Proof.
-  funds.
-  unshelve eapply (mkFundTmEq (s := set)).
+  intros * [] [] [] [].
+  unshelve econstructor.
   - assumption.
   - unshelve eapply IdValid; irrValid.
   - unshelve eapply InjectValid.
@@ -437,14 +354,14 @@ Section Fundamental.
 (*
 
   Lemma FundTmEqStepEval : forall Γ t u k v,
-    FundTmEq Γ (arr tNat tNat) t t ->
-    FundTm Γ (arr tNat (arr tNat tPNat)) run ->
+    FundTmEq Γ set (arr tNat tNat) t t ->
+    FundTm Γ set (arr tNat (arr tNat tPNat)) run ->
     dnf t -> Closed.closed0 t ->
-    (forall k' : nat, k' < k -> FundTmEq Γ tNat (qRun t u k') tZero) ->
-    FundTmEq Γ tNat (qRun t u k) (tSucc (qNat v)) ->
-    FundTmEq Γ tNat (tStep t (qNat u)) (qNat k).
+    (forall k' : nat, k' < k -> FundTmEq Γ set tNat (qRun t u k') tZero) ->
+    FundTmEq Γ set tNat (qRun t u k) (tSucc (qNat v)) ->
+    FundTmEq Γ set tNat (tStep t (qNat u)) (qNat k).
   Proof.
-  intros * [] [] ?? Hnil []; unshelve eapply (mkFundTmEq (s := set)).
+  intros * [] [] ?? Hnil []; unshelve econstructor.
   - assumption.
   - apply natValid.
   - eapply StepEvalValid; tea.
@@ -455,25 +372,25 @@ Section Fundamental.
   Qed.
 
   Lemma FundTmEqStepCong : forall Γ t t' u u',
-    FundTmEq Γ (arr tNat tNat) t t' -> FundTmEq Γ tNat u u' ->
-    FundTm Γ (arr tNat (arr tNat tPNat)) run ->
-    FundTmEq Γ tNat (tStep t u) (tStep t' u').
+    FundTmEq Γ set (arr tNat tNat) t t' -> FundTmEq Γ set tNat u u' ->
+    FundTm Γ set (arr tNat (arr tNat tPNat)) run ->
+    FundTmEq Γ set tNat (tStep t u) (tStep t' u').
   Proof.
-  intros * [] [] [] **; unshelve eapply (mkFundTmEq (s := set)).
+  intros * [] [] [] **; unshelve econstructor.
   - assumption.
   - apply natValid.
   - apply StepCongValid; try irrValid.
   Qed.
 
   Lemma FundTmEqReflectEval : forall Γ t u k v,
-    FundTmEq Γ (arr tNat tNat) t t ->
-    FundTm Γ (arr tNat (arr tNat tPNat)) run ->
+    FundTmEq Γ set (arr tNat tNat) t t ->
+    FundTm Γ set (arr tNat (arr tNat tPNat)) run ->
     dnf t -> Closed.closed0 t ->
-    (forall k' : nat, k' < k -> FundTmEq Γ tNat (qRun t u k') tZero) ->
-    FundTmEq Γ tNat (qRun t u k) (tSucc (qNat v)) ->
-    FundTmEq Γ (tTotal t (qNat u)) (tReflect t (qNat u)) (qEvalTm k v).
+    (forall k' : nat, k' < k -> FundTmEq Γ set tNat (qRun t u k') tZero) ->
+    FundTmEq Γ set tNat (qRun t u k) (tSucc (qNat v)) ->
+    FundTmEq Γ set (tTotal t (qNat u)) (tReflect t (qNat u)) (qEvalTm k v).
   Proof.
-  intros * [] [] ?? Hnil []; unshelve eapply (mkFundTmEq (s := set)).
+  intros * [] [] ?? Hnil []; unshelve econstructor.
   - assumption.
   - eapply (totalValid (l := one)).
     + irrValid.
@@ -487,11 +404,11 @@ Section Fundamental.
   Qed.
 
   Lemma FundTmEqReflectCong : forall Γ t t' u u',
-    FundTmEq Γ (arr tNat tNat) t t' -> FundTmEq Γ tNat u u' ->
-    FundTm Γ (arr tNat (arr tNat tPNat)) run ->
-    FundTmEq Γ (tTotal t u) (tReflect t u) (tReflect t' u').
+    FundTmEq Γ set (arr tNat tNat) t t' -> FundTmEq Γ set tNat u u' ->
+    FundTm Γ set (arr tNat (arr tNat tPNat)) run ->
+    FundTmEq Γ set (tTotal t u) (tReflect t u) (tReflect t' u').
   Proof.
-  intros * [] [] [] **; unshelve eapply (mkFundTmEq (s := set)).
+  intros * [] [] [] **; unshelve econstructor.
   - assumption.
   - eapply (totalValid (l := one)); try irrValid.
   - apply ReflectCongValid; irrValid.
@@ -499,52 +416,53 @@ Section Fundamental.
 *)
 
   Lemma FundTmEqPiCong : forall (Γ : context) (A B C D : term),
-    FundTm Γ U A ->
-    FundTmEq Γ U A B ->
-    FundTmEq (Γ,, A @ set) U C D ->
-    FundTmEq Γ U (tProd A C) (tProd B D).
+    FundTm Γ set U A ->
+    FundTmEq Γ set U A B ->
+    FundTmEq (Γ,, A @ set) set U C D ->
+    FundTmEq Γ set U (tProd A C) (tProd B D).
   Proof.
-    funds.
+    intros * [] [] [].
     (* assert (VA' : [Γ ||-v<one> A | VΓ]) by now eapply univValid. *)
     assert (VAB : [Γ ||-v<one> A ≅ B @ set | VΓ ]) by now unshelve (eapply univValid; irrValid).
-    eapply mkFundTmEq. eapply PiValidU; tea; irrValid.
+    econstructor. eapply PiValidU; tea; irrValid.
     Unshelve. all: irrValid.
   Qed.
 
   Lemma FundTmEqAppCong : forall (Γ : context) (a b f g A B : term),
-    FundTmEq Γ (tProd A B) f g ->
-    FundTmEq Γ A a b ->
-    FundTmEq Γ B[a..] (tApp f a) (tApp g b).
+    FundTmEq Γ set (tProd A B) f g ->
+    FundTmEq Γ set A a b ->
+    FundTmEq Γ set B[a..] (tApp f a) (tApp g b).
   Proof.
-    intros * [s VΓ VΠ Vfg] fab; sort_to_set VΠ s.
-    pose (VB := validΠcod VΠ).
-    pose proof (Vab := FundTmEq_at (validΠdom VΠ) fab).
-    unshelve epose proof (appcongValid (a:=a) (b:=b) Vfg _); [irrValid|].
-    now eapply mkFundTmEq'.
+    intros * [? VΠ] [?? Vab]; pose (VB := validΠcod VΠ).
+    opector; tea.
+    1: unshelve (eapply lrefl, substS; tea; irrValid); irrValid.
+    unshelve epose proof (appcongValid (a:=a) (b:=b) Vtu _); [irrValid|].
+    (* Completeness issue with irrValid... *)
+    (* irrValid. *)
+    eapply irrValidTm; tea.
   Qed.
 
   Lemma FundTmEqLambdaCong : forall (Γ : context) (t u A A' A'' B : term),
     FundTy Γ A set ->
     FundTyEq Γ set A A' ->
     FundTyEq Γ set A A'' ->
-    FundTy (Γ,, A @ set) B set ->
-    FundTmEq (Γ,, A @ set) B t u -> FundTmEq Γ (tProd A B) (tLambda A' t) (tLambda A'' u).
+    FundTmEq (Γ,, A @ set) set B t u -> FundTmEq Γ set (tProd A B) (tLambda A' t) (tLambda A'' u).
   Proof.
-    intros * [VΓ] [? VA'] [? VA''] [] ?; align_funds.
+    intros * [VΓ] [? VA'] [? VA''] [].
     assert (VAeq : [_ ||-v<one> A' ≅ A'' @ set | VΓ]) by irrValid.
     pose proof (validSnoc _ VA'); pose proof (validSnoc _ VA'').
     assert (VB : [_ ||-v<one> B @ set | validSnoc VΓ VAeq]) by irrValid.
     assert (Vteq : [_ ||-v<one> t ≅ u : _ | _ | VB]) by irrValid.
     pose proof (lamCongValid VAeq  VB Vteq).
-    eapply mkFundTmEq.
+    econstructor.
     eapply irrValidTm; tea; eapply PiValid; irrValid.
     Unshelve.  all: first [assumption|unshelve eapply PiValid; irrValid| irrValid].
   Qed.
 
   Lemma FundTmEqFunEta : forall (Γ : context) (f A B : term),
-    FundTm Γ (tProd A B) f -> FundTmEq Γ (tProd A B) (tLambda A (tApp f⟨↑⟩ (tRel 0))) f.
+    FundTm Γ set (tProd A B) f -> FundTmEq Γ set (tProd A B) (tLambda A (tApp f⟨↑⟩ (tRel 0))) f.
   Proof.
-  intros * [s VΓ VΠ Vf]; sort_to_set VΠ s; eapply mkFundTmEq.
+  intros * [VΓ VΠ Vf]; econstructor.
   eapply etaValid; irrValid.
   Unshelve.
   + tea.
@@ -552,34 +470,34 @@ Section Fundamental.
   + now eapply validΠcod.
   Qed.
 
-  Lemma FundTmEqRefl : forall (Γ : context) (t A : term),
-    FundTm Γ A t ->
-    FundTmEq Γ A t t.
+  Lemma FundTmEqRefl : forall (Γ : context) (t A : term) (s : sort),
+    FundTm Γ s A t ->
+    FundTmEq Γ s A t t.
   Proof.
-    intros * []; eapply mkFundTmEq; tea; now eapply reflValidTm.
+    intros * []; econstructor; tea; now eapply reflValidTm.
   Qed.
 
-  Lemma FundTmEqSym : forall (Γ : context) (t t' A : term),
-    FundTmEq Γ A t t' ->
-    FundTmEq Γ A t' t.
+  Lemma FundTmEqSym : forall (Γ : context) (t t' A : term) (s : sort),
+    FundTmEq Γ s A t t' ->
+    FundTmEq Γ s A t' t.
   Proof.
-    intros * []; unshelve eapply mkFundTmEq; tea; irrValid.
+    intros * []; unshelve econstructor; tea; irrValid.
   Qed.
 
-  Lemma FundTmEqTrans : forall (Γ : context) (t t' t'' A : term),
-    FundTmEq Γ A t t' ->
-    FundTmEq Γ A t' t'' ->
-    FundTmEq Γ A t t''.
+  Lemma FundTmEqTrans : forall (Γ : context) (t t' t'' A : term) (s : sort),
+    FundTmEq Γ s A t t' ->
+    FundTmEq Γ s A t' t'' ->
+    FundTmEq Γ s A t t''.
   Proof.
-    intros * [] ?; align_funds; unshelve eapply mkFundTmEq; tea; irrValid.
+    intros * [] []; unshelve econstructor; irrValid.
   Qed.
 
   Lemma FundTmEqConv : forall (Γ : context) (t t' A B : term) (s : sort),
-    FundTmEq Γ A t t' ->
+    FundTmEq Γ s A t t' ->
     FundTyEq Γ s A B ->
-    FundTmEq Γ B t t'.
+    FundTmEq Γ s B t t'.
   Proof.
-    intros * ? []; align_funds; unshelve eapply mkFundTmEq; tea; irrValid.
+    intros * [] []; unshelve econstructor; irrValid.
   Qed.
 
   Lemma FundTyNat : forall Γ : context, FundCon Γ -> FundTy Γ tNat set.
@@ -587,33 +505,31 @@ Section Fundamental.
     intros ??; unshelve econstructor; tea;  eapply natValid.
   Qed.
 
-  Lemma FundTmNat : forall Γ : context, FundCon Γ -> FundTm Γ U tNat.
+  Lemma FundTmNat : forall Γ : context, FundCon Γ -> FundTm Γ set U tNat.
   Proof.
-    intros ??; unshelve eapply (mkFundTm (s := set)); tea.
+    intros ??; unshelve econstructor; tea.
     2: eapply natValidU.
   Qed.
 
-  Lemma FundTmZero : forall Γ : context, FundCon Γ -> FundTm Γ tNat tZero.
+  Lemma FundTmZero : forall Γ : context, FundCon Γ -> FundTm Γ set tNat tZero.
   Proof.
-    intros; unshelve eapply (mkFundTm (s := set)); tea.
+    intros; unshelve econstructor; tea.
     2:eapply zeroValid.
   Qed.
 
   Lemma FundTmSucc : forall (Γ : context) (n : term),
-    FundTm Γ tNat n -> FundTm Γ tNat (tSucc n).
+    FundTm Γ set tNat n -> FundTm Γ set tNat (tSucc n).
   Proof.
-    funds; unshelve eapply (mkFundTm (s := set)); tea; now eapply succValid'.
+    intros * []; unshelve econstructor; tea; now eapply succValid'.
   Qed.
 
   Lemma FundTmNatElim : forall (Γ : context) (P hz hs n : term),
     FundTy (Γ,, tNat @ set) P set ->
-    FundTm Γ P[tZero..] hz ->
-    FundTm Γ (elimSuccHypTy P) hs ->
-    FundTm Γ tNat n -> FundTm Γ P[n..] (tNatElim P hz hs n).
+    FundTm Γ set P[tZero..] hz ->
+    FundTm Γ set (elimSuccHypTy P) hs ->
+    FundTm Γ set tNat n -> FundTm Γ set P[n..] (tNatElim P hz hs n).
   Proof.
-    intros * [? VP] fz; intros; destruct_funds.
-    pose proof (substTy_at (natValid VΓ0) VP (zeroValid VΓ0)); align_funds.
-    unshelve eapply (mkFundTm (s := set)); tea.
+    intros * [] [] [] []; unshelve econstructor; tea.
     2: eapply natElimValid; irrValid.
     Unshelve. all: irrValid.
   Qed.
@@ -623,65 +539,60 @@ Section Fundamental.
     intros ??; unshelve econstructor; tea;  eapply emptyValid.
   Qed.
 
-  Lemma FundTmEmpty : forall Γ : context, FundCon Γ -> FundTm Γ U (tEmpty set).
+  Lemma FundTmEmpty : forall Γ : context, FundCon Γ -> FundTm Γ set U (tEmpty set).
   Proof.
-    intros ??; unshelve eapply (mkFundTm (s := set)); tea.
+    intros ??; unshelve econstructor; tea.
     2: eapply emptyValidU.
   Qed.
 
   Lemma FundTmEmptyElim : forall (Γ : context) (P n : term) (s : sort),
     FundTy (Γ,, tEmpty set @ set) P s ->
-    FundTm Γ (tEmpty set) n -> FundTm Γ P[n..] (tEmptyElim set P n).
+    FundTm Γ set (tEmpty set) n -> FundTm Γ s P[n..] (tEmptyElim set P n).
   Proof.
-    funds; unshelve eapply (mkFundTm (s := s)); tea.
+    intros * [] []; unshelve econstructor; tea.
     2: eapply emptyElimValid; irrValid.
     Unshelve. all: irrValid.
   Qed.
 
   Lemma FundTmEqSuccCong : forall (Γ : context) (n n' : term),
-    FundTmEq Γ tNat n n' -> FundTmEq Γ tNat (tSucc n) (tSucc n').
+    FundTmEq Γ set tNat n n' -> FundTmEq Γ set tNat (tSucc n) (tSucc n').
   Proof.
-    funds; unshelve eapply (mkFundTmEq (s := set)); tea; now eapply succValid'.
+    intros * []; unshelve econstructor; tea; now eapply succValid'.
   Qed.
 
   Lemma FundTmEqNatElimCong : forall (Γ : context)
       (P P' hz hz' hs hs' n n' : term),
     FundTyEq (Γ,, tNat @ set) set P P' ->
-    FundTmEq Γ P[tZero..] hz hz' ->
-    FundTmEq Γ (elimSuccHypTy P) hs hs' ->
-    FundTmEq Γ tNat n n' ->
-    FundTmEq Γ P[n..] (tNatElim P hz hs n) (tNatElim P' hz' hs' n').
+    FundTmEq Γ set P[tZero..] hz hz' ->
+    FundTmEq Γ set (elimSuccHypTy P) hs hs' ->
+    FundTmEq Γ set tNat n n' ->
+    FundTmEq Γ set P[n..] (tNatElim P hz hs n) (tNatElim P' hz' hs' n').
   Proof.
-    intros * [? VP0] fz; intros; destruct_funds.
-    pose proof (substTy_at (natValid VΓ0) VP0 (zeroValid VΓ0)); align_funds.
-    pose proof (VP := irrValidTy (VΓ1 := validSnoc VΓ0 (natValid (l := one) VΓ0)) (lrefl VΓ) VP0).
-    eapply mkFundTmEq', natElimCongValid; irrValid.
-    Unshelve. all: irrValid.
+    intros * [? VP0] [VΓ0] [] []; opector; tea.
+    1: unshelve (eapply lrefl, substS; irrValid); eapply natValid.
+    unshelve (eapply irrValidTm; [|eapply natElimCongValid]; irrValid); irrValid.
   Qed.
 
   Lemma FundTmEqNatElimZero : forall (Γ : context) (P hz hs : term),
     FundTy (Γ,, tNat @ set) P set ->
-    FundTm Γ P[tZero..] hz ->
-    FundTm Γ (elimSuccHypTy P) hs ->
-    FundTmEq Γ P[tZero..] (tNatElim P hz hs tZero) hz.
+    FundTm Γ set P[tZero..] hz ->
+    FundTm Γ set (elimSuccHypTy P) hs ->
+    FundTmEq Γ set P[tZero..] (tNatElim P hz hs tZero) hz.
   Proof.
-    intros * [? VP] fz; intros; destruct_funds.
-    pose proof (substTy_at (natValid VΓ0) VP (zeroValid VΓ0)); align_funds.
-    pose proof (VP' := irrValidTy (VΓ1 := validSnoc VΓ0 (natValid (l := one) VΓ0)) (lrefl VΓ) VP).
-    eapply mkFundTmEq', (natElimZeroValid VΓ0 VP'); irrValid.
+    intros * [] [] []; unshelve econstructor; tea.
+    2: eapply natElimZeroValid; try irrValid.
+    Unshelve. irrValid.
   Qed.
 
   Lemma FundTmEqNatElimSucc : forall (Γ : context) (P hz hs n : term),
     FundTy (Γ,, tNat @ set) P set ->
-    FundTm Γ P[tZero..] hz ->
-    FundTm Γ (elimSuccHypTy P) hs ->
-    FundTm Γ tNat n ->
-    FundTmEq Γ P[(tSucc n)..] (tNatElim P hz hs (tSucc n))
+    FundTm Γ set P[tZero..] hz ->
+    FundTm Γ set (elimSuccHypTy P) hs ->
+    FundTm Γ set tNat n ->
+    FundTmEq Γ set P[(tSucc n)..] (tNatElim P hz hs (tSucc n))
       (tApp (tApp hs n) (tNatElim P hz hs n)).
   Proof.
-    intros * [? VP] fz; intros; destruct_funds.
-    pose proof (substTy_at (natValid VΓ0) VP (zeroValid VΓ0)); align_funds.
-    unshelve eapply (mkFundTmEq (s := set)); tea.
+    intros * [] [] [] []; unshelve econstructor; tea.
     2: eapply natElimSuccValid; try irrValid.
     Unshelve. all: irrValid.
   Qed.
@@ -689,13 +600,15 @@ Section Fundamental.
   Lemma FundTmEqEmptyElimCong : forall (Γ : context)
       (P P' n n' : term) (s : sort),
     FundTyEq (Γ,, tEmpty set @ set) s P P' ->
-    FundTmEq Γ (tEmpty set) n n' ->
-    FundTmEq Γ P[n..] (tEmptyElim set P n) (tEmptyElim set P' n').
+    FundTmEq Γ set (tEmpty set) n n' ->
+    FundTmEq Γ s P[n..] (tEmptyElim set P n) (tEmptyElim set P' n').
   Proof.
-    intros * [? VP0] fn; destruct_funds.
-    pose proof (VP := irrValidTy (VΓ1 := validSnoc VΓ0 (emptyValid (l := one) VΓ0)) (lrefl VΓ) VP0).
-    eapply mkFundTmEq', (emptyElimCongValid VΓ0 VP); irrValid.
-    Unshelve. all: irrValid.
+    intros * [? VP0 ] [VΓ0]; opector; tea.
+    1: unshelve (eapply lrefl, substS; irrValid); eapply emptyValid.
+    eapply irrValidTm.
+    2: eapply emptyElimCongValid; irrValid.
+    tea.
+    Unshelve.  all: first [exact Γ| exact one| eassumption| irrValid].
   Qed.
 
   Lemma FundTySig : forall (Γ : context) (A B : term),
@@ -706,10 +619,10 @@ Section Fundamental.
   Qed.
 
   Lemma FundTmSig : forall (Γ : context) (A B : term),
-    FundTm Γ U A ->
-    FundTm (Γ,, A @ set) U B -> FundTm Γ U (tSig A B).
+    FundTm Γ set U A ->
+    FundTm (Γ,, A @ set) set U B -> FundTm Γ set U (tSig A B).
   Proof.
-    funds; unshelve eapply (mkFundTm (s := set)).
+    intros * [] []; unshelve econstructor.
     3:eapply SigValidU; irrValid.
     tea.
     Unshelve. 1: now eapply univValid. irrValid.
@@ -718,30 +631,28 @@ Section Fundamental.
   Lemma FundTmPair : forall (Γ : context) (A B a b : term),
     FundTy Γ A set ->
     FundTy (Γ,, A @ set) B set ->
-    FundTm Γ A a ->
-    FundTm Γ B[a..] b -> FundTm Γ (tSig A B) (tPair A B a b).
+    FundTm Γ set A a ->
+    FundTm Γ set B[a..] b -> FundTm Γ set (tSig A B) (tPair A B a b).
   Proof.
-    intros * [] [] fa fb; align_funds.
-    pose proof (substTy_at VA VA0 Vt); align_funds.
-    unshelve eapply (mkFundTm (s := set)).
+    intros * [] [] [] []; unshelve econstructor.
     3: eapply pairValid; irrValid.
     tea.
     Unshelve. 2-4: irrValid.
   Qed.
 
   Lemma FundTmFst : forall (Γ : context) (A B p : term),
-    FundTm Γ (tSig A B) p -> FundTm Γ A (tFst p).
+    FundTm Γ set (tSig A B) p -> FundTm Γ set A (tFst p).
   Proof.
-    funds; unshelve eapply (mkFundTm (s := set)).
+    intros * []; unshelve econstructor.
     3: eapply fstValid; try irrValid.
     2: now eapply validΣdom.
     Unshelve. 2: eapply validΣcod.
   Qed.
 
   Lemma FundTmSnd : forall (Γ : context) (A B p : term),
-    FundTm Γ (tSig A B) p -> FundTm Γ B[(tFst p)..] (tSnd p).
+    FundTm Γ set (tSig A B) p -> FundTm Γ set B[(tFst p)..] (tSnd p).
   Proof.
-    funds; eapply mkFundTm.
+    intros * []; econstructor.
     unshelve eapply sndValid; cycle 2;
     try first [now eapply validΣdom | now eapply validΣcod| irrValid].
   Qed.
@@ -758,11 +669,11 @@ Section Fundamental.
   Qed.
 
   Lemma FundTmEqSigCong :forall (Γ : context) (A A' B B' : term),
-    FundTm Γ U A ->
-    FundTmEq Γ U A A' ->
-    FundTmEq (Γ,, A @ set) U B B' -> FundTmEq Γ U (tSig A B) (tSig A' B').
+    FundTm Γ set U A ->
+    FundTmEq Γ set U A A' ->
+    FundTmEq (Γ,, A @ set) set U B B' -> FundTmEq Γ set U (tSig A B) (tSig A' B').
   Proof.
-    funds; unshelve eapply (mkFundTmEq (s := set)).
+    intros * [] [] []; unshelve econstructor.
     3: eapply SigValidU ; tea; try irrValid.
     tea.
     Unshelve.
@@ -776,12 +687,10 @@ Section Fundamental.
     FundTyEq Γ set A A'' ->
     FundTyEq (Γ,, A @ set) set B B' ->
     FundTyEq (Γ,, A @ set) set B B'' ->
-    FundTmEq Γ A a a' ->
-    FundTmEq Γ B[a..] b b' -> FundTmEq Γ (tSig A B) (tPair A' B' a b) (tPair A'' B'' a' b').
+    FundTmEq Γ set A a a' ->
+    FundTmEq Γ set B[a..] b b' -> FundTmEq Γ set (tSig A B) (tPair A' B' a b) (tPair A'' B'' a' b').
   Proof.
-    intros * [VΓ VA] [? VA'] [? VA''] [? VB] [? VB''] fa fb.
-    pose proof (Va := FundTmEq_at VA fa).
-    pose proof (Vb := FundTmEq_at (substTy_at VA (lrefl VB) Va) fb).
+    intros * [VΓ VA] [? VA'] [? VA''] [? VB] [? VB''] [?? Va] [?? Vb].
     assert (VAeq : [_ ||-v<one> A' ≅ A'' @ set | VΓ]) by irrValid.
     pose proof (validSnoc _ VA'); pose proof (validSnoc _ VA'').
     assert (VBeq0 : [_ ||-v<one> B ≅ B' @ set | validSnoc VΓ VAeq]) by irrValid.
@@ -793,15 +702,15 @@ Section Fundamental.
     pose (VBaeq := substS VBeq2 Vaeq).
     assert (Vbeq : [_ ||-v<one> b ≅ b' : _ | _ | VBaeq]) by irrValid.
     epose (pairCongValid _ _ _ Vaeq Vbeq).
-    eapply mkFundTmEq.
+    econstructor.
     eapply irrValidTm; tea; unshelve eapply SigValid; irrValid.
     Unshelve. 1,3: tea. unshelve eapply SigValid; irrValid.
   Qed.
 
   Lemma FundTmEqSigEta : forall (Γ : context) (A B p : term),
-    FundTm Γ (tSig A B) p -> FundTmEq Γ (tSig A B) (tPair A B (tFst p) (tSnd p)) p.
+    FundTm Γ set (tSig A B) p -> FundTmEq Γ set (tSig A B) (tPair A B (tFst p) (tSnd p)) p.
   Proof.
-  intros * [s VΓ VΣ Vp]; sort_to_set VΣ s; eapply mkFundTmEq.
+  intros * [VΓ VΣ Vp]; econstructor.
   eapply sigEtaValid; irrValid.
   Unshelve.
   + tea.
@@ -810,9 +719,9 @@ Section Fundamental.
   Qed.
 
   Lemma FundTmEqFstCong : forall (Γ : context) (A B p p' : term),
-    FundTmEq Γ (tSig A B) p p' -> FundTmEq Γ A (tFst p) (tFst p').
+    FundTmEq Γ set (tSig A B) p p' -> FundTmEq Γ set A (tFst p) (tFst p').
   Proof.
-    funds; unshelve eapply (mkFundTmEq (s := set)).
+    intros * []; unshelve econstructor.
     3: eapply fstValid; irrValid.
     2: now eapply validΣdom.
     Unshelve. 2: eapply validΣcod.
@@ -821,12 +730,11 @@ Section Fundamental.
   Lemma FundTmEqFstBeta : forall (Γ : context) (A B a b : term),
     FundTy Γ A set ->
     FundTy (Γ,, A @ set) B set ->
-    FundTm Γ A a ->
-    FundTm Γ B[a..] b -> FundTmEq Γ A (tFst (tPair A B a b)) a.
+    FundTm Γ set A a ->
+    FundTm Γ set B[a..] b -> FundTmEq Γ set A (tFst (tPair A B a b)) a.
   Proof.
-    intros * [] [] fa fb; align_funds.
-    pose proof (substTy_at VA VA0 Vt); align_funds.
-    unshelve eapply (mkFundTmEq (s := set)).
+    intros * [] [] [] [].
+    unshelve econstructor.
     3: eapply pairFstValid; irrValid.
     2: irrValid.
     tea.
@@ -834,12 +742,12 @@ Section Fundamental.
   Qed.
 
   Lemma FundTmEqSndCong : forall (Γ : context) (A B p p' : term),
-    FundTmEq Γ (tSig A B) p p' -> FundTmEq Γ B[(tFst p)..] (tSnd p) (tSnd p').
+    FundTmEq Γ set (tSig A B) p p' -> FundTmEq Γ set B[(tFst p)..] (tSnd p) (tSnd p').
   Proof.
-    intros * [s ? VΣ]; sort_to_set VΣ s.
+    intros * [? VΣ].
     assert (Vp : [_ ||-v<one> p ≅ p' : _ | _ | SigValid _ (validΣdom VΣ) (validΣcod VΣ)]) by irrValid.
     pose (t := sndValid _ _ _ Vp); set (VBfst := substS _ _) in t.
-    eapply mkFundTmEq. eapply irrValidTm; tea; irrValid.
+    econstructor. eapply irrValidTm; tea; irrValid.
     Unshelve. all: first [eassumption| irrValid].
   Qed.
 
@@ -847,91 +755,82 @@ Section Fundamental.
   Lemma FundTmEqSndBeta : forall (Γ : context) (A B a b : term),
     FundTy Γ A set ->
     FundTy (Γ,, A @ set) B set ->
-    FundTm Γ A a ->
-    FundTm Γ B[a..] b ->
-    FundTmEq Γ B[(tFst (tPair A B a b))..] (tSnd (tPair A B a b)) b.
+    FundTm Γ set A a ->
+    FundTm Γ set B[a..] b ->
+    FundTmEq Γ set B[(tFst (tPair A B a b))..] (tSnd (tPair A B a b)) b.
   Proof.
-    intros * [] [] fa fb; align_funds.
-    pose proof (substTy_at VA VA0 Vt); align_funds.
+    intros * [] [] [] [].
     unshelve epose (Vsnd := pairSndValid (B:=B) (a:=a) (b:=b) _ VA _ _ _).
     1-3: irrValid.
     ltac2:(HoistLetIn.hoist_let_in @Vsnd).
-    unshelve eapply (mkFundTmEq (s := set)); [tea| irrValid|].
+    unshelve econstructor; [tea| irrValid|].
     unshelve eapply irrValidTm, pairSndValid.
     9: tea. 2: tea. 2-4: irrValid.
   Qed.
 
   Lemma FundTyId : forall (Γ : context) (A x y : term),
-    FundTy Γ A set -> FundTm Γ A x -> FundTm Γ A y -> FundTy Γ (tId A x y) set.
+    FundTy Γ A set -> FundTm Γ set A x -> FundTm Γ set A y -> FundTy Γ (tId A x y) set.
   Proof.
-    funds.
+    intros * [] [] [].
     unshelve econstructor; tea.
     unshelve eapply IdValid; try irrValid.
   Qed.
 
 
   Lemma FundTmId : forall (Γ : context) (A x y : term),
-    FundTm Γ U A -> FundTm Γ A x -> FundTm Γ A y -> FundTm Γ U (tId A x y).
+    FundTm Γ set U A -> FundTm Γ set A x -> FundTm Γ set A y -> FundTm Γ set U (tId A x y).
   Proof.
-    intros * fA fx fy; destruct_funds.
-    assert [_ ||-v<one> A @ set | VΓ] by now eapply univValid.
-    align_funds; unshelve eapply (mkFundTm (s := set)).
-    2: eapply UValid.
-    1: exact VΓ.
-    unshelve eapply IdValidU ; cycle 1; first [exact one| irrValid].
+      intros * [] [] [].
+      unshelve econstructor; tea.
+      1: eapply UValid.
+      unshelve eapply IdValidU ; cycle 1; first [exact one| irrValid].
   Qed.
 
   Lemma FundTmRefl : forall (Γ : context) (A x : term),
-    FundTy Γ A set -> FundTm Γ A x -> FundTm Γ (tId A x x) (tRefl A x).
+    FundTy Γ A set -> FundTm Γ set A x -> FundTm Γ set (tId A x x) (tRefl A x).
   Proof.
-    funds; unshelve eapply (mkFundTm (s := set)).
+    intros * [] []; unshelve econstructor.
     3: now eapply reflValid.
     now eapply IdValid.
   Qed.
 
   Lemma FundTmIdElim : forall (Γ : context) (A x P hr y e : term) (s : sort),
     FundTy Γ A set ->
-    FundTm Γ A x ->
+    FundTm Γ set A x ->
     FundTy ((Γ,, A @ set),, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set) P s ->
-    FundTm Γ P[tRefl A x .: x..] hr ->
-    FundTm Γ A y -> FundTm Γ (tId A x y) e -> FundTm Γ P[e .: y..] (tIdElim A x P hr y e).
+    FundTm Γ s P[tRefl A x .: x..] hr ->
+    FundTm Γ set A y -> FundTm Γ set (tId A x y) e -> FundTm Γ s P[e .: y..] (tIdElim A x P hr y e).
   Proof.
-    intros * [VΓ VA] fx [? VP] fhr fy fe; destruct_funds.
-    pose proof (Vx := FundTm_at VA fx); pose proof (Vy := FundTm_at VA fy).
-    pose proof (VΓext := idElimMotiveCtxEq VΓ VA Vx).
-    assert (VP' : [_ ||-v<one> P @ s | VΓext]) by (eapply irrValidTy; [|exact VP]; now eapply lrefl).
-    pose proof (Vhr := FundTm_at (substIdElimMotive VΓ VA Vx VΓext VP' Vx (IdValid VΓ VA Vx Vx) (reflValid VΓ VA Vx _)) fhr).
-    assert (VId : [_ ||-v<one> tId A x y @ set | VΓ]) by now eapply IdValid.
-    assert (Ve : [_ ||-v<one> e : _ | _ | VId]) by irrValid.
-    eapply mkFundTm.
-    now eapply (IdElimValid VΓ VA Vx VΓext VP' Vhr Vy VId Ve).
+    intros * [] [?? Vx] [? VP] [?? Vhr] [?? Vy] [?? Ve].
+    unshelve epose proof (Velim := IdElimValid (hr:=hr) (hr':=hr) _ _ _ _ VP _ _ _ Ve).
+    1-4: irrValid.
+    ltac2:(HoistLetIn.hoist_let_in @Velim).
+    now unshelve econstructor.
   Qed.
 
   Lemma FundTyEqId : forall (Γ : context) (A A' x x' y y' : term),
     FundTyEq Γ set A A' ->
-    FundTmEq Γ A x x' -> FundTmEq Γ A y y' -> FundTyEq Γ set (tId A x y) (tId A' x' y').
+    FundTmEq Γ set A x x' -> FundTmEq Γ set A y y' -> FundTyEq Γ set (tId A x y) (tId A' x' y').
   Proof.
-    funds.
+    intros * [] [] [].
     unshelve econstructor; tea.
     eapply IdValid; irrValid.
     Unshelve. all: irrValid.
   Qed.
 
   Lemma FundTmEqIdCong : forall (Γ : context) (A A' x x' y y' : term),
-    FundTmEq Γ U A A' ->
-    FundTmEq Γ A x x' -> FundTmEq Γ A y y' -> FundTmEq Γ U (tId A x y) (tId A' x' y').
+    FundTmEq Γ set U A A' ->
+    FundTmEq Γ set A x x' -> FundTmEq Γ set A y y' -> FundTmEq Γ set U (tId A x y) (tId A' x' y').
   Proof.
-    intros * fA fx fy; destruct_funds.
-    assert [_ ||-v<one> A ≅ A' @ set | VΓ] by now eapply univValid.
-    align_funds; unshelve eapply (mkFundTmEq (s := set)).
+    intros * [] [] []; unshelve econstructor.
     3: unshelve (eapply IdValidU; first [irrValid | tea]).
     all: first [exact one | eassumption | irrValid].
   Qed.
 
   Lemma FundTmEqReflCong : forall (Γ : context) (A A' x x' : term),
-    FundTyEq Γ set A A' -> FundTmEq Γ A x x' -> FundTmEq Γ (tId A x x) (tRefl A x) (tRefl A' x').
+    FundTyEq Γ set A A' -> FundTmEq Γ set A x x' -> FundTmEq Γ set (tId A x x) (tRefl A x) (tRefl A' x').
   Proof.
-    funds; unshelve eapply (mkFundTmEq (s := set)); tea.
+    intros * [] []; unshelve econstructor; tea.
     2: eapply reflValid; try irrValid.
     eapply IdValid; irrValid.
     Unshelve. all: irrValid.
@@ -939,49 +838,49 @@ Section Fundamental.
 
   Lemma FundTmEqIdElimCong : forall (Γ : context) (A A' x x' P P' hr hr' y y' e e' : term) (s : sort),
     FundTy Γ A set ->
-    FundTm Γ A x ->
+    FundTm Γ set A x ->
     FundTyEq Γ set A A' ->
-    FundTmEq Γ A x x' ->
+    FundTmEq Γ set A x x' ->
     FundTyEq ((Γ,, A @ set),, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set) s P P' ->
-    FundTmEq Γ P[tRefl A x .: x..] hr hr' ->
-    FundTmEq Γ A y y' ->
-    FundTmEq Γ (tId A x y) e e' -> FundTmEq Γ P[e .: y..] (tIdElim A x P hr y e) (tIdElim A' x' P' hr' y' e').
+    FundTmEq Γ s P[tRefl A x .: x..] hr hr' ->
+    FundTmEq Γ set A y y' ->
+    FundTmEq Γ set (tId A x y) e e' -> FundTmEq Γ s P[e .: y..] (tIdElim A x P hr y e) (tIdElim A' x' P' hr' y' e').
   Proof.
-    intros * [VΓ VA] _ [? VA0] fx [? VP] fhr fy fe; destruct_funds.
-    assert (VA' : [_ ||-v<one> A ≅ A' @ set | VΓ]) by irrValid.
-    pose proof (Vx := FundTmEq_at VA' fx); pose proof (Vy := FundTmEq_at VA' fy).
-    pose proof (VΓext := idElimMotiveCtxEq VΓ VA' Vx).
-    assert (VP' : [_ ||-v<one> P ≅ P' @ s | VΓext]) by (eapply irrValidTy; [|exact VP]; now eapply lrefl).
-    pose proof (Vhr := FundTmEq_at (substIdElimMotive VΓ VA' Vx VΓext VP' Vx (IdValid VΓ VA' Vx Vx) (reflValid VΓ VA' Vx _)) fhr).
-    assert (VId : [_ ||-v<one> tId A x y ≅ tId A' x' y' @ set | VΓ]) by now eapply IdValid.
-    assert (Ve : [_ ||-v<one> e ≅ e' : _ | _ | VId]) by irrValid.
-    eapply mkFundTmEq'.
-    now eapply (IdElimValid VΓ VA' Vx VΓext VP' Vhr Vy VId Ve).
+    intros * [] [?? Vx] [? VA'] [?? Vx'] [? VP] [?? Vhr] [?? Vy] [?? Ve].
+    unshelve epose proof (VΓext :=idElimMotiveCtxEq (x:=x) (x':=x') _ VA' _); [irrValid|].
+    unfold idElimMotiveCtxEqStmt in *.
+    assert (VPext : [ _ ||-v<one> P ≅ P' @ s | VΓext]) by irrValid.
+    unshelve epose proof (VId := IdValid (x:=x) (x':=x') (y:=y) (y':=y') _ VA' _ _).
+    1-2: irrValid.
+    assert (Ve' : [_ ||-v<one> e ≅ e' : _ | _ | VId]) by irrValid.
+    unshelve epose proof (Velim := IdElimValid (hr:=hr) (hr':=hr') _ _ _ _ VPext _ _ VId Ve').
+    1-4: irrValid.
+    ltac2:(HoistLetIn.hoist_let_in @Velim).
+    unshelve econstructor; tea.
+    1: irrValid.
+    eapply irrValidTm; tea.
+    irrValid.
+    Unshelve. tea.
   Qed.
 
 
   Lemma FundTmEqIdElimRefl : forall (Γ : context) (A x P hr y A' z : term) (s : sort),
     FundTy Γ A set ->
-    FundTm Γ A x ->
+    FundTm Γ set A x ->
     FundTy ((Γ,, A @ set),, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A ⟩ (tRel 0) @ set) P s ->
-    FundTm Γ P[tRefl A x .: x..] hr ->
-    FundTm Γ A y ->
+    FundTm Γ s P[tRefl A x .: x..] hr ->
+    FundTm Γ set A y ->
     FundTy Γ A' set ->
-    FundTm Γ A z ->
+    FundTm Γ set A z ->
     FundTyEq Γ set A A' ->
-    FundTmEq Γ A x y ->
-    FundTmEq Γ A x z -> FundTmEq Γ P[tRefl A' z .: y..] (tIdElim A x P hr y (tRefl A' z)) hr.
+    FundTmEq Γ set A x y ->
+    FundTmEq Γ set A x z -> FundTmEq Γ s P[tRefl A' z .: y..] (tIdElim A x P hr y (tRefl A' z)) hr.
   Proof.
-    intros * [VΓ VA] fx [? VP] fhr fy [] fz [? VAA'] fxy fxz.
-    pose proof (Vx := FundTm_at VA fx).
-    pose proof (VΓext := idElimMotiveCtxEq VΓ VA Vx).
-    assert (VP' : [_ ||-v<one> P @ s | VΓext]) by (eapply irrValidTy; [|exact VP]; now eapply lrefl).
-    pose proof (Vhr := FundTm_at (substIdElimMotive VΓ VA Vx VΓext VP' Vx (IdValid VΓ VA Vx Vx) (reflValid VΓ VA Vx _)) fhr).
-    align_funds.
+    intros * [] [] [] [] [] [] [] [? VAA'] [] [].
     pose (VA' := urefl VAA').
     assert [_ ||-v<one> x ≅ z : _ | _ | VA'] by irrValid.
     assert [_ ||-v<one> y ≅ z : _ | _ | VA'] by irrValid.
-    eapply mkFundTmEq.
+    econstructor.
     eapply IdElimReflValid; irrValid.
     Unshelve.
       1: tea. 1,2: irrValid.
@@ -1000,9 +899,9 @@ Section Fundamental.
 
 Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) Γ)
     × (forall (Γ : context) (A : term) (s : sort), [Γ |-[ de ] A @ s] -> FundTy (ta := ta) Γ A s)
-    × (forall (Γ : context) (A t : term), [Γ |-[ de ] t : A] -> FundTm (ta := ta) Γ A t)
+    × (forall (Γ : context) (s : sort) (A t : term), [Γ |-[ de ] t : A @ s] -> FundTm (ta := ta) Γ s A t)
     × (forall (Γ : context) (s : sort) (A B : term), [Γ |-[ de ] A ≅ B @ s] -> FundTyEq (ta := ta) Γ s A B)
-    × (forall (Γ : context) (A t u : term), [Γ |-[ de ] t ≅ u : A] -> FundTmEq (ta := ta) Γ A t u).
+    × (forall (Γ : context) (s : sort) (A t u : term), [Γ |-[ de ] t ≅ u : A @ s] -> FundTmEq (ta := ta) Γ s A t u).
   Proof.
   apply WfDeclInduction.
   + intros; now apply FundConNil.
@@ -1092,7 +991,7 @@ Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) 
       now constructor.
     - inversion HΔ as [|??? HΔ' HA] ; subst ; clear HΔ ; refold.
       destruct IH ; tea.
-      apply Fundamental in Hσ0 as [??? Hσ0].
+      apply Fundamental in Hσ0 as [?? Hσ0].
       eapply Fundamental in HA; destruct HA.
       unshelve econstructor.
       1: now eapply validSnoc.
@@ -1113,13 +1012,13 @@ Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) 
       all: now econstructor.
     - inversion HΔ as [|??? HΔ' HA] ; subst ; clear HΔ ; refold.
       destruct IH ; tea.
-      apply Fundamental in Hσ0 as [??? Hστ] ; cbn in *.
+      apply Fundamental in Hσ0 as [?? Hστ] ; cbn in *.
       eapply Fundamental in HA; destruct HA as [? HA].
       unshelve econstructor.
       + now eapply validSnoc.
       + unshelve econstructor.
         1: now eapply irrelevanceSubst.
-        now eapply irrLRSort, redValidTm.
+        eapply irrLREq; [reflexivity| now eapply redValidTm].
   Qed.
 
 End Fundamental.

@@ -255,7 +255,7 @@ Proof.
 Defined.
 
 Instance whredTmLR `{GenericTypingProperties} {Γ A B l s} (RAB : [Γ ||-<l> A ≅ B @ s]) :
-  WhRedTmRel Γ (whredtyL RAB).(tyred_whnf) (RAB.(LRPack.eqTm)).
+  WhRedTmRel Γ s (whredtyL RAB).(tyred_whnf) (RAB.(LRPack.eqTm)).
 Proof.
   caseLR RAB; intros; try typeclasses eauto.
   - apply URedTmEqWhRedRel.

@@ -37,7 +37,7 @@ Section Escapes.
 
   Lemma escapeTm {l s Γ A B t u} (lr : [Γ ||-< l > A ≅ B @ s]) :
     [Γ ||-< l > t ≅ u : A | lr ] ->
-    [Γ |- t : A] × [Γ |- u : A] × [Γ |- t ≅ u : A].
+    [Γ |- t : A @ s] × [Γ |- u : A @ s] × [Γ |- t ≅ u : A @ s].
   Proof.
     generalize (whredL_conv lr); caseLR lr.
     - intros RU ? [[] []]; prod_splitter.
@@ -89,12 +89,12 @@ Section Escapes.
 
   Definition escapeTerm {l s Γ t u A} (lr : [Γ ||-< l > A @ s ]) :
     [Γ ||-< l > t ≅ u : A | lr ] ->
-    [Γ |- t : A].
+    [Γ |- t : A @ s].
   Proof. apply escapeTm. Qed.
 
   Definition escapeEqTerm {l s Γ t u A} (lr : [Γ ||-< l > A @ s ]) :
     [Γ ||-< l > t ≅ u : A | lr ] ->
-    [Γ |- t ≅ u : A].
+    [Γ |- t ≅ u : A @ s].
   Proof. apply escapeTm. Qed.
 
   Lemma escapeConv {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) :

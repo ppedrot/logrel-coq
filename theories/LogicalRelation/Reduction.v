@@ -13,7 +13,7 @@ Proof.
   intros ? []; constructor; tea; now etransitivity.
 Qed.
 
-Lemma red_redtmwf_trans {Γ t u v A B s} : [Γ |- A ≅ B @ s] -> [Γ |- t ⤳* u : A] -> [Γ |- u :⤳*: v : B] -> [Γ |- t :⤳*: v : B].
+Lemma red_redtmwf_trans {Γ t u v A B s} : [Γ |- A ≅ B @ s] -> [Γ |- t ⤳* u : A @ s] -> [Γ |- u :⤳*: v : B @ s] -> [Γ |- t :⤳*: v : B @ s].
 Proof.
   intros ?? []; constructor; tea; etransitivity; tea; now eapply redtm_conv.
 Qed.
@@ -52,29 +52,29 @@ Qed.
 
 
 Lemma redURedTm {Γ l l' A B t u} {h : [Γ ||-U<l> A ≅ B]} :
-  [Γ |- t ⤳* u : A] ->
+  [Γ |- t ⤳* u : A @ set] ->
   URedTm l' Γ u ->
   URedTm l' Γ t.
 Proof.
   intros redtu ru; pose proof (whredL_conv (LRU_ h)).
-  assert [Γ |- t : U] by (eapply ty_conv; [gen_typing| now escape]).
+  assert [Γ |- t : U @ set] by (eapply ty_conv; [gen_typing| now escape]).
   destruct ru as [nf]; exists nf; tea.
   now eapply red_redtmwf_trans.
 Defined.
 
 Lemma redPROPRedTm {Γ l l' A B t u} {h : [Γ ||-PROP<l> A ≅ B]} :
-  [Γ |- t ⤳* u : A] ->
+  [Γ |- t ⤳* u : A @ set] ->
   PROPRedTm l' Γ u ->
   PROPRedTm l' Γ t.
 Proof.
   intros redtu ru; pose proof (whredL_conv (LRPROP_ h)).
-  assert [Γ |- t : PROP] by (eapply ty_conv; [gen_typing| now escape]).
+  assert [Γ |- t : PROP @ set] by (eapply ty_conv; [gen_typing| now escape]).
   destruct ru as [nf]; exists nf; tea.
   now eapply red_redtmwf_trans.
 Defined.
 
 Lemma redPiRedTm {Γ l A B t u} {h : [Γ ||-Π<l> A ≅ B]} :
-  [Γ |- t ⤳* u : A] ->
+  [Γ |- t ⤳* u : A @ set] ->
   PiRedTm h u ->
   PiRedTm h t.
 Proof.
@@ -84,7 +84,7 @@ Proof.
 Defined.
 
 Lemma redSigRedTm {Γ l A B t u} {h : [Γ ||-Σ<l> A ≅ B]} :
-  [Γ |- t ⤳* u : A] ->
+  [Γ |- t ⤳* u : A @ set] ->
   SigRedTm h u ->
   SigRedTm h t.
 Proof.
@@ -95,7 +95,7 @@ Defined.
 
 Lemma redSubstLeftTmEq {Γ A B t u v l s} (RA : [Γ ||-<l> A ≅ B @ s]) :
   [Γ ||-<l> u ≅ v : A | RA] ->
-  [Γ |- t ⤳* u : A ] ->
+  [Γ |- t ⤳* u : A @ s ] ->
   [Γ ||-<l> t ≅ v : A | RA].
 Proof.
   intros Ruv redtu.
@@ -133,12 +133,12 @@ Qed.
 
 Lemma redSubstTmEq {Γ A A' tl tr ul ur l s} (RA : [Γ ||-<l> A ≅ A' @ s]) :
   [Γ ||-<l> ul ≅ ur : A | RA] ->
-  [Γ |- tl ⤳* ul : A ] ->
-  [Γ |- tr ⤳* ur : A' ] ->
+  [Γ |- tl ⤳* ul : A @ s ] ->
+  [Γ |- tr ⤳* ur : A' @ s ] ->
   [Γ ||-<l> tl ≅ tr : A | RA].
 Proof.
   intros.
-  assert [Γ |- tr ⤳* ur : A ].
+  assert [Γ |- tr ⤳* ur : A @ s ].
   1: eapply redtm_conv; tea; escape; now symmetry.
   eapply redSubstLeftTmEq; tea; symmetry.
   eapply redSubstLeftTmEq; tea; now symmetry.
@@ -146,8 +146,8 @@ Qed.
 
 Lemma redSubstTmEq' {Γ A A' tl tr ul ur l s} (RA : [Γ ||-<l> A ≅ A' @ s]) :
   [Γ ||-<l> ul ≅ ur : A | RA] ->
-  [Γ |- tl ⤳* ul : A ] ->
-  [Γ |- tr ⤳* ur : A' ] ->
+  [Γ |- tl ⤳* ul : A @ s ] ->
+  [Γ |- tr ⤳* ur : A' @ s ] ->
   [Γ ||-<l> tl ≅ tr : A | RA] × [Γ ||-<l> tl ≅ ul : _ | lrefl RA] × [Γ ||-<l> tr ≅ ur : _ | urefl RA].
 Proof.
   intros; split; [|split].
@@ -158,7 +158,7 @@ Qed.
 
 Lemma redwfSubstTmEq {Γ A t u v l s} (RA : [Γ ||-<l> A @ s]) :
   [Γ ||-<l> u ≅ v : A | RA] ->
-  [Γ |- t :⤳*: u : A ] ->
+  [Γ |- t :⤳*: u : A @ s ] ->
   [Γ ||-<l> t ≅ v : A | RA].
 Proof.
   intros ? []; now eapply redSubstLeftTmEq.
@@ -234,7 +234,7 @@ Proof.
     | [|- PROPRedTm _ _ _] => tea ; (unshelve now eapply redFwdPROPRedTm) ; [| | | tea]
     | [|- PiRedTm _ _] => tea ; now eapply redFwdPiRedTm
     | [|- SigRedTm _ _] => tea; now eapply redFwdSigRedTm
-    | [|- [_ |-[ _ ] _ :⤳*: _ : _]] => apply redtmwf_refl ; cbn; gtyping end.
+    | [|- [_ |-[ _ ] _ :⤳*: _ : _ @ _]] => apply redtmwf_refl ; cbn; gtyping end.
   all: tea.
   all: pose proof (Rtu := redTyRecFwd _ relEq).
   all: pose proof (eql := whredtm_ty_det (whredtyL Rtu) (whredtm redL)).

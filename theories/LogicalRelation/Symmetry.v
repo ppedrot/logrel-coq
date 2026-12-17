@@ -99,7 +99,7 @@ Section Symmetry.
     now symmetry.
   Defined.
 
-  Lemma symNeNf {Γ t u A} : [Γ ||-NeNf t ≅ u : A] -> [Γ ||-NeNf u ≅ t : A].
+  Lemma symNeNf {Γ t u A s} : [Γ ||-NeNf t ≅ u : A @ s] -> [Γ ||-NeNf u ≅ t : A @ s].
   Proof.
     intros []; econstructor; tea; now symmetry.
   Qed.

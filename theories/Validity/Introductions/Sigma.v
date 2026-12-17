@@ -71,7 +71,7 @@ Section SigTmValidity.
 
   Lemma sigTmEq {Δ σ σ'} (tΔ : [ |-[ ta ] Δ])
     (Vσσ' : [VΓ | Δ ||-v σ ≅ σ' : _ | tΔ ])
-    : [Δ |-[ ta ] tSig F[σ] G[up_term_term σ] ≅ tSig F'[σ'] G'[up_term_term σ'] : U].
+    : [Δ |-[ ta ] tSig F[σ] G[up_term_term σ] ≅ tSig F'[σ'] G'[up_term_term σ'] : U @ set].
   Proof.
     pose proof (Vuσ := liftSubst' VF Vσσ').
     instValid Vσσ'; instValid Vuσ; escape.

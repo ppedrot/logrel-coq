@@ -150,7 +150,7 @@ Proof.
     * eapply redtm_beta; tea.
       all: now rewrite ?eq_upren, eq_substren.
     * eapply (redtm_beta (B := G'[up_term_term σ'⟨ρ⟩])).
-      1,2: now rewrite eq_substren.
+      1: now rewrite eq_substren.
       2: eapply ty_conv; tea; cbn; now rewrite eq_substren.
       now rewrite eq_upren, eq_substren.
       Unshelve. now rewrite 2!eq_subst_4.
@@ -187,9 +187,9 @@ Qed.
 
 Lemma redtm_app_helper {Δ Δ' f nf a σ} (ρ : Δ' ≤ Δ) :
   [|- Δ'] ->
-  [Δ |- f[σ] ⤳* nf : (tProd F G)[σ]] ->
-  [Δ' |- a : F[σ]⟨ρ⟩] ->
-  [Δ' |- tApp f[σ]⟨ρ⟩ a ⤳* tApp nf⟨ρ⟩ a : G[up_term_term σ][a .: ρ >> tRel]].
+  [Δ |- f[σ] ⤳* nf : (tProd F G)[σ] @ set] ->
+  [Δ' |- a : F[σ]⟨ρ⟩ @ set] ->
+  [Δ' |- tApp f[σ]⟨ρ⟩ a ⤳* tApp nf⟨ρ⟩ a : G[up_term_term σ][a .: ρ >> tRel] @ set].
 Proof.
   intros red tya.
   rewrite eq_subst_3; eapply redtm_app; tea.
@@ -227,7 +227,7 @@ Lemma ηeqEqTermConvNf {σ Δ f} (ρ := @wk1 Γ set F)
   (wfΔ : [|- Δ]) (Vσ : [Δ ||-v σ : Γ | VΓ| wfΔ])
   (RΠFG := normRedΠ (validTyExt VΠFG wfΔ Vσ))
   (Rf : [Δ ||-<l> f[σ] : (tProd F G)[σ] | LRPi' RΠFG ]) :
-  [Δ ,, F[σ] @ set |- tApp f⟨ρ⟩[up_term_term σ] (tRel 0) ≅ tApp Rf.(PiRedTmEq.redR).(PiRedTmEq.nf)⟨↑⟩ (tRel 0) : G[up_term_term σ]].
+  [Δ ,, F[σ] @ set |- tApp f⟨ρ⟩[up_term_term σ] (tRel 0) ≅ tApp Rf.(PiRedTmEq.redR).(PiRedTmEq.nf)⟨↑⟩ (tRel 0) : G[up_term_term σ] @ set].
 Proof.
   refold.
   pose (VσUp :=  liftSubst' VF Vσ); instValid VσUp.

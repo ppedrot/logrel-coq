@@ -177,7 +177,7 @@ Proof.
 intros * [] H; eauto using redalg_well_scoped.
 Qed.
 
-Record TypingRzbl (Γ : context) (A t : term) := {
+Record TypingRzbl (Γ : context) (s : sort) (A t : term) := {
   typ_ctx_scoped : WfContextRzbl Γ;
   typ_ty_scoped : well_scoped Γ A;
   typ_tm_scoped : well_scoped Γ t;
@@ -194,7 +194,7 @@ Record ConvTypeRzbl (Γ : context) (s : sort) (A B : term) := {
 
 Hint Resolve cvty_ctx_scoped cvty_lhs_scoped cvty_rhs_scoped : rzbltyping.
 
-Record ConvTermRzbl (Γ : context) (A t u : term) := {
+Record ConvTermRzbl (Γ : context) (s : sort) (A t u : term) := {
   cvtm_ctx_scoped : WfContextRzbl Γ;
   cvtm_typ_scoped : well_scoped Γ A;
   cvtm_lhs_scoped : well_scoped Γ t;
@@ -211,7 +211,7 @@ Record TypeRedClosure (Γ : context) (s : sort) (A B : term) := {
   tyred_red : [A ⤳* B];
 }.
 
-Record TermRedClosure (Γ : context) (A t u : term) := {
+Record TermRedClosure (Γ : context) (s : sort) (A t u : term) := {
   tmred_ctx_scoped : WfContextRzbl Γ;
   tmred_typ_scoped : well_scoped Γ A;
   tmred_lhs_scoped : well_scoped Γ t;
@@ -219,7 +219,7 @@ Record TermRedClosure (Γ : context) (A t u : term) := {
   tmred_red : [t ⤳* u];
 }.
 
-Record RzblNeutralConversion (Γ : context) (A : term) (m n : term) := {
+Record RzblNeutralConversion (Γ : context) (s : sort) (A : term) (m n : term) := {
   cvne_ctx_scoped : WfContextRzbl Γ;
   cvne_typ_scoped : well_scoped Γ A;
   cvne_lhs_whne   : whne m;
@@ -275,12 +275,12 @@ Import RealizabilityTypingData.
 
 Local Ltac case_rzbl := repeat match goal with
 | [ H : wf_type (ta := rz) _ _ _ |- _ ] => destruct H
-| [ H : typing (ta := rz) _ _ _ |- _ ] => destruct H
+| [ H : typing (ta := rz) _ _ _ _ |- _ ] => destruct H
 | [ H : conv_type (ta := rz) _ _ _ _ |- _ ] => destruct H
-| [ H : conv_term (ta := rz) _ _ _ _ |- _ ] => destruct H
+| [ H : conv_term (ta := rz) _ _ _ _ _ |- _ ] => destruct H
 | [ H : red_ty (ta := rz) _ _ _ _ |- _ ] => destruct H
-| [ H : red_tm (ta := rz) _ _ _ _ |- _ ] => destruct H
-| [ H : conv_neu_ty (ta := rz) _ _ _ _ |- _ ] => destruct H
+| [ H : red_tm (ta := rz) _ _ _ _ _ |- _ ] => destruct H
+| [ H : conv_neu_ty (ta := rz) _ _ _ _ _ |- _ ] => destruct H
 end.
 
 #[export, refine] Instance WfContextRzblProperties : WfContextProperties (ta := rz) := {}.

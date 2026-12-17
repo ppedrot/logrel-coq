@@ -40,8 +40,8 @@ eapply (snd (NatPropEq_qNat_inj_aux Γ)); tea; reflexivity.
 Qed.
 
 #[local] Lemma NatPropEq_quote_inv : forall Γ A t v v',
-  [Γ |- tQuote A t :⤳*: v : tNat] -> NatPropEq Γ v v' ->
-  ∑ t₀, isNf t t₀ × ((v = qNat (quote (erase t₀))) + (v = tQuote A t₀ × ~ closed0 t₀ × [Γ ||-NeNf v ≅ v' : tNat])).
+  [Γ |- tQuote A t :⤳*: v : tNat @ set] -> NatPropEq Γ v v' ->
+  ∑ t₀, isNf t t₀ × ((v = qNat (quote (erase t₀))) + (v = tQuote A t₀ × ~ closed0 t₀ × [Γ ||-NeNf v ≅ v' : tNat @ set])).
 Proof.
 intros * Hr Heq.
 assert (whnf v) by eauto using NatPropEq_whnf.
@@ -79,7 +79,7 @@ destruct Hrt as (t₀&?&[|(?&?&?)]); destruct Hrt' as (t'₀&?&[|(?&?&?)]); subs
 + destruct (hasNf_redty rA) as [A₀].
   assert (rA' : [Γ ||-<l> A' ≅ A @ set]) by now symmetry.
   destruct (hasNf_redty rA') as [A'₀]; clear rA'.
-  destruct (snty_nf _ _ _ _ eq) as (v₀&w₀&?&?&?&?&Heq).
+  destruct (snty_nf _ _ _ _ _ eq) as (v₀&w₀&?&?&?&?&Heq).
   assert (isNf (tQuote A t₀) (tQuote A₀ t₀)).
   { apply isNf_tQuote; eauto using isnf_dnf, dnf_isNf. }
   assert (isNf (tQuote A' t'₀) (tQuote A'₀ t'₀)).
@@ -107,17 +107,17 @@ assert (re' : [LRId' rIdN' | Γ ||- e ≅ e' : tId tNat (tQuote A t) (tQuote A u
 { unshelve eapply irrLREq, re; trivial. }
 clear re; rename re' into re; cbn in *.
 destruct re as [nfe nfe' ??? rnf]; cbn in *.
-assert [Γ |- t' : A'] by (escape; gtyping).
-assert [Γ |- u' : A'] by (escape; gtyping).
-assert [Γ |- t ≅ t' : A] by now escape.
-assert [Γ |- u ≅ u' : A] by now escape.
+assert [Γ |- t' : A' @ set] by (escape; gtyping).
+assert [Γ |- u' : A' @ set] by (escape; gtyping).
+assert [Γ |- t ≅ t' : A @ set] by now escape.
+assert [Γ |- u ≅ u' : A @ set] by now escape.
 assert (rqt : [rNat | Γ ||- tQuote A t ≅ tQuote A' t' : tNat @ _]).
 { unshelve eapply QuoteRed, rt. }
 assert (rqu : [rNat | Γ ||- tQuote A u ≅ tQuote A' u' : tNat @ _]).
 { unshelve eapply QuoteRed, ru. }
-assert [Γ |- tInject A t u e ⤳* tInject A t u nfe : tId A t u].
+assert [Γ |- tInject A t u e ⤳* tInject A t u nfe : tId A t u @ set].
 { eapply redtm_inject; escape; eauto using tmr_wf_red. }
-assert [Γ |- tInject A' t' u' e' ⤳* tInject A' t' u' nfe' : tId A' t' u'].
+assert [Γ |- tInject A' t' u' e' ⤳* tInject A' t' u' nfe' : tId A' t' u' @ set].
 { eapply redtm_inject; escape; eauto using tmr_wf_red. gtyping. }
 eapply redSubstTmEq; tea.
 induction rnf as [X X' x x'|n n' []]; cbn in *.
@@ -130,9 +130,9 @@ induction rnf as [X X' x x'|n n' []]; cbn in *.
     - eapply lrefl, irrLREq; [reflexivity|tea]. }
   assert [rNat | Γ ||- tQuote A t ≅ tQuote A u : tNat @ _].
   { transitivity x; [|symmetry]; eapply irrLREq; tea; reflexivity. }
-  assert [Γ |- tInject A t u (tRefl X x) ⤳* tRefl A t : tId A t u].
+  assert [Γ |- tInject A t u (tRefl X x) ⤳* tRefl A t : tId A t u @ set].
   { apply redtm_inject_eval; escape; cbn in *; eauto; now symmetry. }
-  assert [Γ |- tInject A' t' u' (tRefl X' x') ⤳* tRefl A' t' : tId A' t' u'].
+  assert [Γ |- tInject A' t' u' (tRefl X' x') ⤳* tRefl A' t' : tId A' t' u' @ set].
   { apply redtm_inject_eval; escape; cbn in *; eauto; [now symmetry|..].
     - transitivity (tQuote A t); [now symmetry|tea].
     - transitivity (tQuote A u); [now symmetry|tea]. }

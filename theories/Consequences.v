@@ -97,9 +97,9 @@ Section TypingFv.
 
   Let PCon (Γ : context) := (forall n decl s, in_ctx Γ n decl s -> allfv_term (mem_ctx Γ) decl).
   Let PTy (Γ : context) (A : term) (s : sort) := allfv_term (mem_ctx Γ) A.
-  Let PTm (Γ : context) (A t : term) := allfv_term (mem_ctx Γ) A × allfv_term (mem_ctx Γ) t.
+  Let PTm (Γ : context) (s : sort) (A t : term) := allfv_term (mem_ctx Γ) A × allfv_term (mem_ctx Γ) t.
   Let PTyEq (Γ : context) (s : sort) (A B : term) :=  allfv_term (mem_ctx Γ) A × allfv_term (mem_ctx Γ) B.
-  Let PTmEq (Γ : context) (A t u : term) :=  allfv_term (mem_ctx Γ) A × allfv_term (mem_ctx Γ) t × allfv_term (mem_ctx Γ) u.
+  Let PTmEq (Γ : context) (s : sort) (A t u : term) :=  allfv_term (mem_ctx Γ) A × allfv_term (mem_ctx Γ) t × allfv_term (mem_ctx Γ) u.
 
   Theorem typing_fv : WfDeclInductionConcl PCon PTy PTm PTyEq PTmEq.
   Proof.
@@ -163,7 +163,7 @@ Qed.
 
 (* Being a closed weak-head neutral is not contradictory by itself, since [tEmptyElim prop P t]
   is always neutral. We need the fact that it is convertible to itself, hence normalizing. *)
-Lemma no_neutral_empty_ctx {A t u} : [ε |-[rz] t ~ u : A] -> False.
+Lemma no_neutral_empty_ctx {A t u s} : [ε |-[rz] t ~ u : A @ s] -> False.
 Proof.
   intros [? ? Hne Ht ? ? [t₀ ? [Hr Hnf]]].
   eapply (closed0_dne t₀).
@@ -182,12 +182,12 @@ Qed.
 
 (* Import DeclarativeProperties.WeakDeclarativeTypingProperties. *)
 
-Lemma consistency {t} : [ε |-[de] t : tEmpty set] -> False.
+Lemma consistency {t} : [ε |-[de] t : tEmpty set @ set] -> False.
 Proof.
   intros H.
   assert (Ht : [LREmpty_ one red_empty_empty | ε ||- t : tEmpty set @ _]).
   {
-    eapply Fundamental in H as [??? Vt].
+    eapply Fundamental in H as [?? Vt].
     eapply Properties.redValidTm', Vt.
   }
   destruct Ht, eq.
@@ -198,7 +198,7 @@ Qed.
 
 Section SN.
 
-Lemma strong_normalization : forall Γ A t, [Γ |-[de] t : A] -> ∑ v, [t ⇊ v].
+Lemma strong_normalization : forall Γ A t s, [Γ |-[de] t : A @ s] -> ∑ v, [t ⇊ v].
 Proof.
 intros * H.
 apply TermRefl in H.
@@ -217,8 +217,8 @@ Section NatCanonicityInduction.
 
   Lemma nat_red_empty_ind :
     (forall t u, [ε ||-Nat t ≅ u:Nat] ->
-    ∑ n : nat, [ε |- t ≅ qNat n : tNat]) ×
-    (forall t u, NatPropEq ε t u -> ∑ n : nat, [ε |- t ≅ qNat n : tNat]).
+    ∑ n : nat, [ε |- t ≅ qNat n : tNat @ set]) ×
+    (forall t u, NatPropEq ε t u -> ∑ n : nat, [ε |- t ≅ qNat n : tNat @ set]).
   Proof.
     apply NatRedEqInduction.
     - intros *  ? ? ? ? [n].
@@ -240,14 +240,14 @@ Section NatCanonicityInduction.
       now eapply no_neutral_empty_ctx.
   Qed.
 
-  Lemma _nat_canonicity {t} : [ε |-[de] t : tNat] ->
-  ∑ n : nat, [ε |- t ≅ qNat n : tNat].
+  Lemma _nat_canonicity {t} : [ε |-[de] t : tNat @ set] ->
+  ∑ n : nat, [ε |- t ≅ qNat n : tNat @ set].
   Proof.
     intros Ht.
     assert (rε : [ |- ε]) by gen_typing.
     assert [ Nat.natRed (l := one) rε | ε ||- t : tNat @ _] as ?%nat_red_empty_ind.
     {
-      apply Fundamental in Ht as [??? Vt].
+      apply Fundamental in Ht as [?? Vt].
       eapply Properties.redValidTm', Vt.
     }
     now assumption.
@@ -261,17 +261,17 @@ Section NatCanonicityDeepRed.
 (* Import DeepTyping.DeepTypingProperties. *)
 
 (*
-Lemma _nat_canonicity_dred {t} : [ε |-[de] t : tNat] -> ∑ n : nat, [t ⇊ qNat n].
+Lemma _nat_canonicity_dred {t} : [ε |-[de] t : tNat @ set] -> ∑ n : nat, [t ⇊ qNat n].
 Proof.
   intros Ht.
   assert (rε : [ |- ε]) by gen_typing.
 
   assert (rt : [Nat.natRed (l := one) rε  | ε ||- t : tNat]).
   {
-    apply Fundamental in Ht as [??? Vt].
+    apply Fundamental in Ht as [?? Vt].
     eapply Properties.redValidTm', Vt.
   }
-  assert (Htt : [ε |-[nf] t ≅ t : tNat]).
+  assert (Htt : [ε |-[nf] t ≅ t : tNat @ set]).
   { now eapply LogicalRelation.Escape.escapeEqTerm. }
   destruct Htt as [t₀ ?? [Hr Hnf Ht₀]].
   assert (Hn : ∑ n, t₀ = qNat n).
@@ -284,14 +284,14 @@ Qed.*)
 
 End NatCanonicityDeepRed.
 
-Lemma nat_canonicity {t} : [ε |-[de] t : tNat] ->
-  ∑ n : nat, [ε |- t ≅ qNat n : tNat].
+Lemma nat_canonicity {t} : [ε |-[de] t : tNat @ set] ->
+  ∑ n : nat, [ε |- t ≅ qNat n : tNat @ set].
 Proof.
   now apply _nat_canonicity.
 Qed.
 
 (*
-Lemma nat_canonicity_dred {t} : [ε |-[de] t : tNat] -> ∑ n : nat, [t ⇊ qNat n].
+Lemma nat_canonicity_dred {t} : [ε |-[de] t : tNat @ set] -> ∑ n : nat, [t ⇊ qNat n].
 Proof.
   now apply _nat_canonicity_dred.
 Qed.

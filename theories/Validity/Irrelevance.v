@@ -255,26 +255,6 @@ Proof.
   intros; eapply irrValidTy; tea; now eapply validSnoc.
 Qed.
 
-(** Validity of terms does not depend on the sort at which their type is valid. *)
-Lemma irrValidTmSort {Γ0 Γ0' Γ1 Γ1' l l0 l1 s s0 s1 A0 A0' A1 A1' t u}
-  {VΓ0 : [||-v Γ0 ≅ Γ0']}
-  {VΓ1 : [||-v Γ1 ≅ Γ1']}
-  (VΓ01 : [||-v Γ0 ≅ Γ1])
-  (VA0 : [_ ||-v<l0> A0 ≅ A0' @ s0 | VΓ0])
-  (VA1 : [_ ||-v<l1> A1 ≅ A1' @ s1 | VΓ1]) :
-  [_ ||-v<l> A0 ≅ A1 @ s | VΓ01] ->
-  [_ ||-v<l0> t ≅ u : _ | _ | VA0] ->
-  [_ ||-v<l1> t ≅ u :  _ | _ | VA1].
-Proof.
-  intros VA Vt; constructor; intros.
-  assert [VΓ0 | _ ||-v σ ≅ σ' : _ | wfΔ]
-  by (eapply irrSubst; tea; now symmetry).
-  eapply irrLRSortConv.
-  2: now unshelve now eapply validTmExt.
-  eapply validTyExt; tea.
-  now eapply lrefl, convSubst.
-Qed.
-
 Lemma irrValidTm {Γ0 Γ0' Γ1 Γ1' l l0 l1 s A0 A0' A1 A1' t u}
   {VΓ0 : [||-v Γ0 ≅ Γ0']}
   {VΓ1 : [||-v Γ1 ≅ Γ1']}
@@ -284,7 +264,15 @@ Lemma irrValidTm {Γ0 Γ0' Γ1 Γ1' l l0 l1 s A0 A0' A1 A1' t u}
   [_ ||-v<l> A0 ≅ A1 @ s | VΓ01] ->
   [_ ||-v<l0> t ≅ u : _ | _ | VA0] ->
   [_ ||-v<l1> t ≅ u :  _ | _ | VA1].
-Proof. apply irrValidTmSort. Qed.
+Proof.
+  intros VA Vt; constructor; intros.
+  assert [VΓ0 | _ ||-v σ ≅ σ' : _ | wfΔ]
+  by (eapply irrSubst; tea; now symmetry).
+  eapply irrLRCum.
+  2: now unshelve now eapply validTmExt.
+  eapply validTyExt; tea.
+  now eapply lrefl, convSubst.
+Qed.
 
 Lemma irrValidTmRfl {Γ Γ' l s A A' B B' t u}
   {VΓ VΓ' : [||-v Γ ≅ Γ']}

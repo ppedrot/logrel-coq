@@ -224,8 +224,8 @@ Section Weakenings.
     - apply perLRTm.
   Defined.
 
-  Lemma wkNeNfEq {Γ Δ k k' A} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]) :
-    [Γ ||-NeNf k ≅ k' : A] -> [Δ ||-NeNf k⟨ρ⟩ ≅ k'⟨ρ⟩ : A⟨ρ⟩].
+  Lemma wkNeNfEq {Γ Δ k k' A s} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]) :
+    [Γ ||-NeNf k ≅ k' : A @ s] -> [Δ ||-NeNf k⟨ρ⟩ ≅ k'⟨ρ⟩ : A⟨ρ⟩ @ s].
   Proof.
     intros []; constructor; gen_typing.
   Qed.

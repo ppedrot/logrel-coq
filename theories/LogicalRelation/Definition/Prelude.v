@@ -92,9 +92,9 @@ Class WhRedTyRel `{ta : tag} `{WfType ta} `{RedType ta} `{ConvType ta} Γ s (P :
   whredty_conv : forall {A B} (h : P A B), [Γ |-[ta] (whredtyL h).(tyred_whnf) ≅ (whredtyR h).(tyred_whnf) @ s] ;
 }.
 
-Class WhRedTm `{ta : tag} `{Typing ta} `{RedTerm ta} Γ A (P : term -> Type) := whredtm : forall {t}, P t -> [Γ |- t ↘ A ].
-Class WhRedTmRel `{ta : tag} `{Typing ta} `{RedTerm ta} `{ConvTerm ta} Γ A (P : term -> term -> Type) := {
-  whredtmL : forall {t u}, P t u -> [Γ |- t ↘ A ] ;
-  whredtmR : forall {t u}, P t u -> [Γ |- u ↘ A ] ;
-  whredtm_conv : forall {t u} (h : P t u), [Γ |- (whredtmL h).(tmred_whnf) ≅ (whredtmR h).(tmred_whnf) : A] ;
+Class WhRedTm `{ta : tag} `{Typing ta} `{RedTerm ta} Γ s A (P : term -> Type) := whredtm : forall {t}, P t -> [Γ |- t ↘ A @ s ].
+Class WhRedTmRel `{ta : tag} `{Typing ta} `{RedTerm ta} `{ConvTerm ta} Γ s A (P : term -> term -> Type) := {
+  whredtmL : forall {t u}, P t u -> [Γ |- t ↘ A @ s ] ;
+  whredtmR : forall {t u}, P t u -> [Γ |- u ↘ A @ s ] ;
+  whredtm_conv : forall {t u} (h : P t u), [Γ |- (whredtmL h).(tmred_whnf) ≅ (whredtmR h).(tmred_whnf) : A @ s] ;
 }.

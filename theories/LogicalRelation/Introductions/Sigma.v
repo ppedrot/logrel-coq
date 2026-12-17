@@ -126,7 +126,7 @@ Context {Γ l A A'} (RA : [Γ ||-Σ<l> A ≅ A'])
   {t u} (Rt : SigRedTm RA t) (Ru : SigRedTm RA u).
 
 Lemma build_sigRedTmEq
-  (eqnf : [Γ |- nf Rt ≅ nf Ru : ParamRedTy.outTyL RA])
+  (eqnf : [Γ |- nf Rt ≅ nf Ru : ParamRedTy.outTyL RA @ set])
   (wfΓ : [|- Γ])
   (Rfst : [ instKripke wfΓ RA.(PolyRed.shpRed) | _ ||- tFst (nf Rt) ≅ tFst (nf Ru) : _ @ _ ])
   (Rsnd : [ instKripkeSubst RA.(PolyRed.posRed) _ Rfst | _ ||- tSnd (nf Rt) ≅ tSnd (nf Ru) : _ @ _ ]) :
@@ -140,17 +140,17 @@ Proof.
 Qed.
 
 Lemma redtmwf_fst {F G f f'} :
-  [ Γ |- f :⤳*: f' : tSig F G ] ->
-  [ Γ |- tFst f :⤳*: tFst f' : F ].
+  [ Γ |- f :⤳*: f' : tSig F G @ set ] ->
+  [ Γ |- tFst f :⤳*: tFst f' : F @ set ].
 Proof.
   intros [] ; constructor; [| now eapply redtm_fst].
   timeout 1 gen_typing.
 Qed.
 
-Lemma redtmwf_snd {F G f f' s} :
-  [ Γ |- f :⤳*: f' : tSig F G ] ->
-  [ Γ |- G[(tFst f)..] ≅ G[(tFst f')..] @ s] ->
-  [ Γ |- tSnd f :⤳*: tSnd f' : G[(tFst f)..] ].
+Lemma redtmwf_snd {F G f f'} :
+  [ Γ |- f :⤳*: f' : tSig F G @ set ] ->
+  [ Γ |- G[(tFst f)..] ≅ G[(tFst f')..] @ set] ->
+  [ Γ |- tSnd f :⤳*: tSnd f' : G[(tFst f)..] @ set ].
 Proof.
   intros [] ? ; constructor; [| now eapply redtm_snd].
   eapply ty_conv; [| now symmetry]; timeout 1 gen_typing.

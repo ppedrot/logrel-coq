@@ -53,8 +53,8 @@ Context `{GenericTypingProperties}.
 Context {SN : SNTypingProperties ta _ _ _ _ _}.
 Context {SNC : SNCompleteTypingProperties ta _ _ _ _ _ _}.
 
-Lemma TermRedWf_dnf_det : forall Γ A t u,
-  [Γ |- t :⤳*: u : A] -> dnf t -> t = u.
+Lemma TermRedWf_dnf_det : forall Γ A t u s,
+  [Γ |- t :⤳*: u : A @ s] -> dnf t -> t = u.
 Proof.
 intros.
 eapply dred_dnf; tea.
@@ -79,8 +79,8 @@ eapply isNf_red; [|tea].
 eapply redty_sound, tyr_wf_red; tea.
 Qed.
 
-Lemma isNf_TermRedWf_red : forall Γ A t u u₀,
-  [Γ |- u :⤳*: t : A] -> isNf u u₀ -> isNf t u₀.
+Lemma isNf_TermRedWf_red : forall Γ A t u u₀ s,
+  [Γ |- u :⤳*: t : A @ s] -> isNf u u₀ -> isNf t u₀.
 Proof.
 intros.
 eapply isNf_red; [|tea].
@@ -95,8 +95,8 @@ eapply isNf_exp; [|tea].
 eapply redty_sound, tyr_wf_red; tea.
 Qed.
 
-Lemma isNf_TermRedWf_exp : forall Γ A t u u₀,
-  [Γ |- u :⤳*: t : A] -> isNf t u₀ -> isNf u u₀.
+Lemma isNf_TermRedWf_exp : forall Γ A t u u₀ s,
+  [Γ |- u :⤳*: t : A @ s] -> isNf t u₀ -> isNf u u₀.
 Proof.
 intros.
 eapply isNf_exp; [|tea].
@@ -241,16 +241,14 @@ Qed.
 Lemma redtm_beta_ren : forall Γ Δ A B t a (ρ : Δ ≤ Γ),
   [|- Δ] ->
   [Γ |- A @ set] ->
-  [Δ |- a : A⟨ρ⟩] ->
-  [Γ,, A @ set |- B @ set] ->
-  [Γ,, A @ set |- t : B] ->
-  [Δ |- tApp (tLambda A⟨ρ⟩ t⟨upRen_term_term ρ⟩) a ⤳* t[a .: ρ >> tRel] : B[a .: ρ >> tRel]].
+  [Δ |- a : A⟨ρ⟩ @ set] ->
+  [Γ,, A @ set |- t : B @ set] ->
+  [Δ |- tApp (tLambda A⟨ρ⟩ t⟨upRen_term_term ρ⟩) a ⤳* t[a .: ρ >> tRel] : B[a .: ρ >> tRel] @ set].
 Proof.
 intros.
 rewrite !(subst1_ren_wk_up (s := set) (A := A)).
 assert [Δ |- A⟨ρ⟩ @ set] by now eapply wft_wk.
 eapply redtm_beta; tea.
-+ apply wft_wk; [gen_typing|tea].
 + rewrite <- wk_up_ren_on with (s := set) (F := A).
   apply ty_wk; [gen_typing|tea].
 Qed.
@@ -502,7 +500,7 @@ destruct Hrp as [(A&B&a&b&?&?)|], Hrq as [(A'&B'&a'&b'&?&?)|]; subst.
   now eapply eqnf_tSnd.
 Qed.
 
-Lemma NeNf_whne : forall Γ A t u, [Γ ||-NeNf t ≅ u : A] -> whne t.
+Lemma NeNf_whne : forall Γ A t u s, [Γ ||-NeNf t ≅ u : A @ s] -> whne t.
 Proof.
 intros * []; now eapply convneu_whne.
 Qed.
@@ -581,8 +579,8 @@ eapply sncmp_convneu; eauto using tmr_wf_r; try now eapply convneu_whne.
 Qed.
 
 Lemma redtmwf_convtm_exp : forall Γ A t u s,
-  [Γ |- A @ s] -> [Γ |- A ≅ A @ s] -> [Γ |- u : A] -> [Γ |- u ≅ u : A] ->
-  [Γ |- t :⤳*: u : A] -> [Γ |- t ≅ u : A].
+  [Γ |- A @ s] -> [Γ |- A ≅ A @ s] -> [Γ |- u : A @ s] -> [Γ |- u ≅ u : A @ s] ->
+  [Γ |- t :⤳*: u : A @ s] -> [Γ |- t ≅ u : A @ s].
 Proof.
 intros.
 eapply convtm_wfexp; tea.
@@ -623,10 +621,10 @@ intros; apply NatRedEqInduction.
   inversion Hu; subst.
   assert (rΓ : [ |- Γ ]) by gtyping.
   assert (Hru : [natRed (l := zero) rΓ | Γ ||- u ≅ u : tNat @ _]) by apply Hu.
-  assert [Γ |- u ≅ u : tNat] by now eapply escapeEqTerm.
-  assert [Γ |- tZero : tNat] by gtyping.
-  assert [Γ |- tZero ≅ tZero : tNat] by gtyping.
-  assert [Γ |- tZero ≅ u : tNat] by now eapply sncmp_convtm.
+  assert [Γ |- u ≅ u : tNat @ set] by now eapply escapeEqTerm.
+  assert [Γ |- tZero : tNat @ set] by gtyping.
+  assert [Γ |- tZero ≅ tZero : tNat @ set] by gtyping.
+  assert [Γ |- tZero ≅ u : tNat @ set] by now eapply sncmp_convtm.
   assert (isNf nfL u₀) by eauto using isNf_TermRedWf_red.
   assert (whnf nfL) by now eapply NatPropEq_whnf.
   assert (without_eta tZero) by constructor.
@@ -645,8 +643,8 @@ intros; apply NatRedEqInduction.
   assert (rΓ : [ |- Γ ]) by gtyping.
   assert (Hrn : [natRed (l := zero) rΓ | Γ ||- n ≅ n' : tNat @ _]) by apply Hn.
   assert (Hru : [natRed (l := zero) rΓ | Γ ||- u ≅ u : tNat @ _]) by apply Hu.
-  assert [Γ |- n : tNat] by now eapply escapeTerm.
-  assert [Γ |- tSucc n : tNat] by gtyping.
+  assert [Γ |- n : tNat @ set] by now eapply escapeTerm.
+  assert [Γ |- tSucc n : tNat @ set] by gtyping.
   assert (whnf nfL) by now eapply NatPropEq_whnf.
   assert (∑ n₀, t₀ = tSucc n₀) as [n₀ ?]; subst.
   { now eapply redalg_succ_adj, isnf_red. }
@@ -680,21 +678,21 @@ intros; apply NatRedEqInduction.
   inversion Hu; subst.
   assert (rΓ : [ |- Γ ]) by gtyping.
   assert (Hru : [natRed (l := zero) rΓ | Γ ||- u ≅ u : tNat @ _]) by apply Hu.
-  assert [Γ |- u ≅ u : tNat] by now eapply escapeEqTerm.
+  assert [Γ |- u ≅ u : tNat @ set] by now eapply escapeEqTerm.
   assert (whne ne) by now eapply NeNf_whne.
   destruct r.
   assert (isNf nfL u₀) by eauto using isNf_TermRedWf_red.
   assert (whnf nfL) by now eapply NatPropEq_whnf.
   assert (Hht : same_head ne t₀) by eauto using isNf_whnf_same_head, whnf.
   assert (Hhu : same_head nfL u₀) by eauto using isNf_whnf_same_head, whnf.
-  assert (Hnf : [Γ ||-NeNf nfL ≅ nfR : tNat]).
+  assert (Hnf : [Γ ||-NeNf nfL ≅ nfR : tNat @ set]).
   { assert (Hne : whne t₀) by now eapply whne_same_head_whne.
     inversion prop; subst; tea; exfalso.
     - inversion Hhu; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end].
       inversion Hne; subst; discriminate Heq.
     - inversion Hhu; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end].
       inversion Hne; subst; discriminate Heq. }
-  assert (Hne : [Γ ||-NeNf ne ≅ nfL : tNat]).
+  assert (Hne : [Γ ||-NeNf ne ≅ nfL : tNat @ set]).
   { constructor; tea; [apply redL|].
     eapply sncmp_convneu; tea; apply Hnf. }
   exists ne nfL.
@@ -715,7 +713,7 @@ Lemma eqnf_complete_Empty : forall Γ l A A' (NA : [Γ ||-Empty A ≅ A']), eqnf
 Proof.
 intros * t t₀ u u₀ rt ru ?? Heq.
 destruct rt as [lhs ? [] [] []], ru as [rhs ? [] [] []].
-enough [Γ ||-NeNf lhs ≅ rhs : tEmpty set].
+enough [Γ ||-NeNf lhs ≅ rhs : tEmpty set @ set].
 { econstructor; [..|tea]; constructor; tea. }
 constructor; tea.
 eapply sncmp_convneu; eauto; try now eapply convneu_whne.
@@ -760,7 +758,7 @@ unshelve econstructor.
   - now eapply isNf_wk, isNf_TermRedWf_red.
   - now eapply isNf_wk, isNf_TermRedWf_red.
   - apply eqnf_ren; [apply wk_inj|tea].
-  - assert (Htab : [Δ |- a ≅ b : (ParamRedTy.domL ΠA)⟨ρ⟩]) by now escape.
+  - assert (Htab : [Δ |- a ≅ b : (ParamRedTy.domL ΠA)⟨ρ⟩ @ set]) by now escape.
     apply snty_nf in Htab as (r₀&s₀&?&?&?&?&?).
     replace a₀ with r₀ by now eapply isNf_irr.
     replace b₀ with s₀ by now eapply isNf_irr.
@@ -836,7 +834,7 @@ assert (whnf nfu) by eauto using IdPropEq_whnf.
 assert (without_eta nft) by now eapply IdPropEq_without_eta.
 assert (without_eta nfu) by now eapply IdPropEq_without_eta.
 assert (Hh : same_head nft nfu) by now eapply isNf_eqnf_same_head.
-assert [Γ |- nft ≅ nfu : tId (IdRedTy.tyL IA) (IdRedTy.lhsL IA) (IdRedTy.rhsL IA)].
+assert [Γ |- nft ≅ nfu : tId (IdRedTy.tyL IA) (IdRedTy.lhsL IA) (IdRedTy.rhsL IA) @ set].
 { now eapply sncmp_convtm. }
 exists nft nfu; tea; cbn in *.
 induction Hrt as [A_ ? t_ ?|ne]; cbn in *.
@@ -850,7 +848,7 @@ induction Hrt as [A_ ? t_ ?|ne]; cbn in *.
     inversion Hne.
 + assert (whne ne) by now eapply NeNf_whne.
   assert (Hne : whne nfu) by now eapply whne_same_head_whne.
-  assert [Γ ||-NeNf nfu ≅ nfu' : IdRedTyPack.outTy (IdRedTy.toPack IA)].
+  assert [Γ ||-NeNf nfu ≅ nfu' : IdRedTyPack.outTy (IdRedTy.toPack IA) @ set].
   { inversion Hru; subst; [inversion Hne|tea]. }
   do 2 constructor; cbn in *.
   - eauto using NeNf.tyL.
@@ -975,7 +973,7 @@ unshelve econstructor.
   { unfold eqnf in Heq; cbn in Heq; destruct HT; subst; now injection Heq. }
 
   assert (Heqarg : eqnf a₀ b₀).
-  { assert (Htab : [Δ |- a ≅ b : domL⟨ρ⟩]) by now escape.
+  { assert (Htab : [Δ |- a ≅ b : domL⟨ρ⟩ @ set]) by now escape.
     apply snty_nf in Htab as (r₀&s₀&?&?&?&?&?).
     replace a₀ with r₀ by now eapply isNf_irr.
     replace b₀ with s₀ by now eapply isNf_irr.
