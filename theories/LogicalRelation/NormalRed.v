@@ -75,25 +75,25 @@ Definition normRedΣ {Γ F F' G G' l} (h : [Γ ||-<l> tSig F G ≅ tSig F' G' @ 
 
 
 #[program]
-Definition normRedIdl {Γ A x y B l} (h : [Γ ||-Id<l> tId A x y ≅ B])
-  : [Γ ||-Id<l> tId A x y ≅ B] :=
+Definition normRedIdl {Γ s A x y B l} (h : [Γ ||-Id<l> tId s A x y ≅ B @ s])
+  : [Γ ||-Id<l> tId s A x y ≅ B @ s] :=
   {| IdRedTy.tyL := A ; IdRedTy.lhsL := x ; IdRedTy.rhsL := y ;
      IdRedTy.tyR := h.(IdRedTy.tyR) ; IdRedTy.lhsR := h.(IdRedTy.lhsR) ; IdRedTy.rhsR := h.(IdRedTy.rhsR) ; |}.
 Solve All Obligations with
-  intros ; destruct h ; tea; cbn; redSubst (tId A x y);
+  intros ; destruct h ; tea; cbn; redSubst (tId s A x y);
   tea; first [now eapply irrLR | eapply redtywf_refl; gtyping].
 
 #[program]
-Definition normRedIdr {Γ A x y B l} (h : [Γ ||-Id<l> B ≅ tId A x y])
-  : [Γ ||-Id<l> B ≅ tId A x y] :=
+Definition normRedIdr {Γ s A x y B l} (h : [Γ ||-Id<l> B ≅ tId s A x y @ s])
+  : [Γ ||-Id<l> B ≅ tId s A x y @ s] :=
   {| IdRedTy.tyR := A ; IdRedTy.lhsR := x ; IdRedTy.rhsR := y ;
      IdRedTy.tyL := h.(IdRedTy.tyL) ; IdRedTy.lhsL := h.(IdRedTy.lhsL) ; IdRedTy.rhsL := h.(IdRedTy.rhsL) ; |}.
 Solve All Obligations with
-  intros ; destruct h ; tea; cbn; redSubst (tId A x y);
+  intros ; destruct h ; tea; cbn; redSubst (tId s A x y);
   tea; first [now eapply irrLR | eapply redtywf_refl; gtyping].
 
 
-Definition normRedId {Γ A A' x x' y y' l} (h : [Γ ||-<l> tId A x y ≅ tId A' x' y' @ set]) : [Γ ||-Id<l> tId A x y ≅ tId A' x' y'] :=
+Definition normRedId {Γ s A A' x x' y y' l} (h : [Γ ||-<l> tId s A x y ≅ tId s A' x' y' @ s]) : [Γ ||-Id<l> tId s A x y ≅ tId s A' x' y' @ s] :=
   normRedIdr (normRedIdl (invLRId h)).
 
 End Normalization.

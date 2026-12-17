@@ -159,7 +159,7 @@ Section Irrelevance.
   End IrrΣ.
 
   Section IrrId.
-  Context {l1 l2 Γ A B1 B2} (IA: [Γ ||-Id< l1 > A ≅ B1]) (IA': [Γ ||-Id< l2 > A ≅ B2])
+  Context {l1 l2 s Γ A B1 B2} (IA: [Γ ||-Id< l1 > A ≅ B1 @ s]) (IA': [Γ ||-Id< l2 > A ≅ B2 @ s])
     (ih: forall B2 (R2 : [Γ ||-< l2 > IdRedTy.tyL IA ≅ B2 @ set]), irr (IdRedTy.tyRed IA) R2)
     (eqty: IdRedTy.tyL IA' = IdRedTy.tyL IA)
     (eqlhs: IdRedTy.lhsL IA' = IdRedTy.lhsL IA)
@@ -206,7 +206,9 @@ Section Irrelevance.
       intros ??; split; now cbn.
     - intros ΣA ihdom ihcod ?? [ΣA' [? eqdom eqcod]] ?; subst; cbn in *.
       now eapply irrΣ.
-    - intros IA ih ?? [IA' [? eqty eqlhs eqrhs]] ?; subst.
+    - intros s IA ih ?? i ?.
+      assert (∑ IA', [× R2 = LRId' IA', IA'.(IdRedTy.tyL) = IA.(IdRedTy.tyL), IA'.(IdRedTy.lhsL) = IA.(IdRedTy.lhsL) & IA'.(IdRedTy.rhsL) = IA.(IdRedTy.rhsL)])
+        as [IA' [-> ???]] by (destruct s, i as [? []]; eexists; split; eassumption).
       now eapply irrId.
   Qed.
 
@@ -248,7 +250,7 @@ Proof.
     eapply LRSig'; econstructor.
     5: now eapply cumPolyRed.
     all: tea.
-  - intros [] IHPar ?; cbn in *.
+  - intros s [] IHPar ?; cbn in *.
     eapply LRId'; unshelve econstructor.
     8-10: tea.
     1: now eapply IHPar.

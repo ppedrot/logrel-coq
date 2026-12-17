@@ -8,10 +8,10 @@ Set Printing Primitive Projection Parameters.
 Section IdRed.
   Context `{GenericTypingProperties}.
 
-  Lemma IdRed0 {Γ l A A' t t' u u'} (RA : [Γ ||-<l> A ≅ A' @ set]) :
+  Lemma IdRed0 {Γ l s A A' t t' u u'} (RA : [Γ ||-<l> A ≅ A' @ set]) :
       [RA | Γ ||- t ≅ t' : _ @ _] ->
       [RA | Γ ||- u ≅ u' : _ @ _] ->
-      [Γ ||-Id<l> tId A t u ≅ tId A' t' u'].
+      [Γ ||-Id<l> tId s A t u ≅ tId s A' t' u' @ s].
   Proof.
     intros; exists A A' t t' u u' RA; tea.
     1,2: eapply redtywf_refl; escape; gtyping.
@@ -19,10 +19,10 @@ Section IdRed.
     typeclasses eauto.
   Defined.
 
-  Lemma IdRed {Γ l A A' t t' u u'} (RA : [Γ ||-<l> A ≅ A' @ set]) :
+  Lemma IdRed {Γ l s A A' t t' u u'} (RA : [Γ ||-<l> A ≅ A' @ set]) :
       [RA | Γ ||- t ≅ t' : _ @ _] ->
       [RA | Γ ||- u ≅ u' : _ @ _] ->
-      [Γ ||-<l> tId A t u ≅ tId A' t' u' @ set].
+      [Γ ||-<l> tId s A t u ≅ tId s A' t' u' @ s].
   Proof. intros; apply LRId'; now eapply IdRed0. Defined.
 
 
@@ -33,12 +33,12 @@ Section IdRed.
     [RU | _ ||- A ≅ A' : U @ _] ->
     [RA | _ ||- t ≅ t' : _ @ _] ->
     [RA | _ ||- u ≅ u' : _ @ _] ->
-    [RU | _ ||- tId A t u ≅ tId A' t' u' : U @ _].
+    [RU | _ ||- tId set A t u ≅ tId set A' t' u' : U @ _].
   Proof.
     intros RAU Rtt' Ruu'.
-    enough [LRU_ RU' | _ ||- tId A t u ≅ tId A' t' u': U @ set] by now eapply irrLREq.
+    enough [LRU_ RU' | _ ||- tId set A t u ≅ tId set A' t' u': U @ set] by now eapply irrLREq.
     escape.
-    unshelve eexists {| URedTm.te := tId A t u |} {| URedTm.te := tId A' t' u' |}; cbn.
+    unshelve eexists {| URedTm.te := tId set A t u |} {| URedTm.te := tId set A' t' u' |}; cbn.
     2,4: constructor.
     1,2: eapply redtmwf_refl.
     1,2: eapply ty_Id; tea; now eapply ty_conv.
@@ -49,40 +49,71 @@ Section IdRed.
   Qed.
 
 
-Lemma reflCongRed0 {Γ l A A0 A' B x x'}
+  Lemma IdCongRedPROP@{i j k l} {Γ l A A' t t' u u'}
+      (RU0 : [LogRel@{i j k l} l | Γ ||- U ≅ U @ set])
+      (RU : [LogRel@{i j k l} l | Γ ||- PROP ≅ PROP @ set])
+      (RU' := invLRPROP RU)
+      (RA : [LogRel@{i j k l} (URedTy.level RU') | Γ ||- A ≅ A' @ set]) :
+    [RU0 | _ ||- A ≅ A' : U @ _] ->
+    [RA | _ ||- t ≅ t' : _ @ _] ->
+    [RA | _ ||- u ≅ u' : _ @ _] ->
+    [RU | _ ||- tId prop A t u ≅ tId prop A' t' u' : PROP @ _].
+  Proof.
+    intros RAU Rtt' Ruu'.
+    enough [LRPROP_ RU' | _ ||- tId prop A t u ≅ tId prop A' t' u': PROP @ set] by now eapply irrLREq.
+    escape.
+    unshelve eexists {| PROPRedTm.te := tId prop A t u |} {| PROPRedTm.te := tId prop A' t' u' |}; cbn.
+    2,4: constructor.
+    1,2: eapply redtmwf_refl.
+    1,2: eapply ty_Id; tea; now eapply ty_conv.
+    1: now eapply convtm_Id.
+    unshelve eapply redTyRecBwd, IdRed.
+    1: now eapply cumLR.
+    all: now eapply irrLR.
+  Qed.
+
+
+Lemma reflCongRed0 {Γ l s A A0 A' B x x'}
   (RA : [Γ ||-<l> A ≅ A0 @ set])
   (wfA' : [Γ |- A' @ set])
   (eqA : [Γ |- A ≅ A' @ set])
   (Rxx : [RA | _ ||- x ≅ x' : _ @ _])
-  (RIA : [Γ ||-<l> tId A x x ≅ B @ set]) :
-  [RIA | _ ||- tRefl A x ≅ tRefl A' x' : _ @ _].
+  (RIA : [Γ ||-<l> tId s A x x ≅ B @ s]) :
+  [RIA | _ ||- tRefl s A x ≅ tRefl s A' x' : _ @ _].
 Proof.
   set (RIA' := normRedIdl (invLRId RIA)).
-  enough [LRId' RIA' | _ ||- tRefl A x ≅ tRefl A' x' : _ @ _] by now eapply irrLREq.
+  enough [LRId' RIA' | _ ||- tRefl s A x ≅ tRefl s A' x' : _ @ _] by now eapply irrLREq.
   escape.
-  assert [Γ |- tId A' x' x' ≅ tId A x x @ set] by (symmetry; gtyping).
-  exists (tRefl A x) (tRefl A' x').
+  assert [Γ |- tId s A' x' x' ≅ tId s A x x @ s] by (symmetry; gtyping).
+  exists (tRefl s A x) (tRefl s A' x').
   1,2: eapply redtmwf_refl; cbn.
   1: gtyping.
   1: eapply ty_conv; [|tea]; gtyping.
   1: cbn; gtyping.
-  constructor; tea.
-  1: eapply ty_conv; tea.
-  1: cbn; now eapply lrefl.
-  all: first [now eapply irrLREq| now eapply lrefl, irrLREq].
+  assert (Hs : (s = set) + (s = prop)) by (destruct s; auto); destruct Hs as [|Hs].
+  - constructor; tea.
+    1: eapply ty_conv; tea.
+    1: cbn; now eapply lrefl.
+    all: first [now eapply irrLREq| now eapply lrefl, irrLREq].
+  - assert [Γ |- tId s A x x @ s] by gtyping.
+    assert [Γ |- tRefl s A x : tId s A x x @ s] by gtyping.
+    assert [Γ |- tRefl s A' x' : tId s A x x @ s] by (eapply ty_conv; [|tea]; gtyping).
+    assert [Γ |- tRefl s A x ≅ tRefl s A' x' : tId s A x x @ s] by gtyping.
+    constructor; constructor; tea; cbn.
+    subst s; eapply convneu_irrel; tea; [now eapply lrefl|now eapply urefl].
 Qed.
 
-Lemma reflCongRed {Γ l A A' x x'}
+Lemma reflCongRed {Γ l s A A' x x'}
   (RA : [Γ ||-<l> A ≅ A' @ set])
   (Rxx : [RA | _ ||- x ≅ x' : _ @ _])
-  (RIA : [Γ ||-<l> tId A x x ≅ tId A' x' x' @ set]) :
-  [RIA | _ ||- tRefl A x ≅ tRefl A' x' : _ @ _].
+  (RIA : [Γ ||-<l> tId s A x x ≅ tId s A' x' x' @ s]) :
+  [RIA | _ ||- tRefl s A x ≅ tRefl s A' x' : _ @ _].
 Proof.
   escape; now eapply reflCongRed0.
 Qed.
 
 (* Unused ? *)
-Lemma reflCongRed' {Γ l A Al Ar x xl xr}
+Lemma reflCongRed' {Γ l s A Al Ar x xl xr}
   (RA : [Γ ||-<l> A @ set])
   (wtyAl : [Γ |- Al @ set])
   (wtyAr : [Γ |- Ar @ set])
@@ -90,33 +121,33 @@ Lemma reflCongRed' {Γ l A Al Ar x xl xr}
   (convtyAAr : [Γ |- A ≅ Ar @ set])
   (Rxxl : [RA | _ ||- x ≅ xl : _ @ _])
   (Rxxr : [RA | _ ||- x ≅ xr : _ @ _])
-  (RIA : [Γ ||-<l> tId A x x @ set]) :
-  [RIA | _ ||- tRefl Al xl ≅ tRefl Ar xr : _ @ _].
+  (RIA : [Γ ||-<l> tId s A x x @ s]) :
+  [RIA | _ ||- tRefl s Al xl ≅ tRefl s Ar xr : _ @ _].
 Proof. etransitivity; [symmetry|]; now eapply (reflCongRed0 RA), irrLR. Qed.
 
 Lemma idElimPropCongRed {Γ l s A A' x x' P P' hr hr' y y' e e'}
   (RA : [Γ ||-<l> A ≅ A' @ set])
   (Rxx' : [RA | _ ||- x ≅ x' : _ @ _])
-  (RIAxx : [Γ ||-<l> tId A x x ≅ tId A' x' x' @ set])
-  (RP0 : [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s])
-  (RP0' : [Γ ,, A' @ set ,, tId A'⟨@wk1 Γ set A'⟩ x'⟨@wk1 Γ set A'⟩ (tRel 0) @ set |- P' @ s])
-  (RPP0 : [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P ≅ P' @ s])
+  (RIAxx : [Γ ||-<l> tId set A x x ≅ tId set A' x' x' @ set])
+  (RP0 : [Γ ,, A @ set ,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s])
+  (RP0' : [Γ ,, A' @ set ,, tId set A'⟨@wk1 Γ set A'⟩ x'⟨@wk1 Γ set A'⟩ (tRel 0) @ set |- P' @ s])
+  (RPP0 : [Γ ,, A @ set ,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P ≅ P' @ s])
   (RP : forall {y y' e e'}
     (Ryy' : [RA | _ ||- y ≅ y' : _ @ _])
-    {RIAxy : [Γ ||-<l> tId A x y ≅ tId A' x' y' @ set]}
+    {RIAxy : [Γ ||-<l> tId set A x y ≅ tId set A' x' y' @ set]}
     (Ree' : [ RIAxy | _ ||- e ≅ e' : _ @ _]),
     [Γ ||-<l> P[e .: y..] ≅ P'[e' .: y'..] @ s])
   (Rrfl := (reflCongRed RA Rxx' RIAxx))
   (Rhrhr' : [RP Rxx' Rrfl | _ ||- hr ≅ hr' : _ @ _])
   (Ryy' : [RA | _ ||- y ≅ y' : _ @ _])
-  (RIAxy : [Γ ||-<l> tId A x y ≅ tId A' x' y' @ set])
+  (RIAxy : [Γ ||-<l> tId set A x y ≅ tId set A' x' y' @ set])
   (Ree' : [RIAxy | _ ||- e ≅ e' : _ @ _])
   (Pee' : IdPropEq (normRedId RIAxy) e e') :
   [RP Ryy' Ree' | _ ||- tIdElim A x P hr y e ≅ tIdElim A' x' P' hr' y' e' : _ @ _].
 Proof.
   pose proof (RP _ _ _ _ Rxx' _ Rrfl).
   pose proof (RP _ _ _ _ Ryy' _ Ree').
-  destruct Pee' as [B B' z z' ?????? xz xz' yz yz'|]; cbn in *; escape.
+  destruct Pee' as [B B' z z' ??????? xz xz' yz yz'|]; cbn in *; escape.
   - eapply redSubstTmEq; cycle 1.
     + eapply redtm_idElimRefl; tea.
       transitivity z; [|symmetry]; tea.
@@ -146,19 +177,19 @@ Qed.
 Lemma idElimCongRed {Γ l s A A' x x' P P' hr hr' y y' e e'}
   (RA : [Γ ||-<l> A ≅ A' @ set])
   (Rxx' : [RA | _ ||- x ≅ x' : _ @ _])
-  (RIAxx : [Γ ||-<l> tId A x x ≅ tId A' x' x' @ set])
-  (RP0 : [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s])
-  (RP0' : [Γ ,, A' @ set ,, tId A'⟨@wk1 Γ set A'⟩ x'⟨@wk1 Γ set A'⟩ (tRel 0) @ set |- P' @ s])
-  (RPP0 : [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P ≅ P' @ s])
+  (RIAxx : [Γ ||-<l> tId set A x x ≅ tId set A' x' x' @ set])
+  (RP0 : [Γ ,, A @ set ,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s])
+  (RP0' : [Γ ,, A' @ set ,, tId set A'⟨@wk1 Γ set A'⟩ x'⟨@wk1 Γ set A'⟩ (tRel 0) @ set |- P' @ s])
+  (RPP0 : [Γ ,, A @ set ,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P ≅ P' @ s])
   (RP : forall {y y' e e'}
     (Ryy' : [RA | _ ||- y ≅ y' : _ @ _])
-    {RIAxy : [Γ ||-<l> tId A x y ≅ tId A' x' y' @ set]}
+    {RIAxy : [Γ ||-<l> tId set A x y ≅ tId set A' x' y' @ set]}
     (Ree' : [ RIAxy | _ ||- e ≅ e' : _ @ _]),
     [Γ ||-<l> P[e .: y..] ≅ P'[e' .: y'..] @ s])
   (Rrfl := (reflCongRed RA Rxx' RIAxx))
   (Rhrhr' : [RP Rxx' Rrfl | _ ||- hr ≅ hr' : _ @ _])
   (Ryy' : [RA | _ ||- y ≅ y' : _ @ _])
-  (RIAxy : [Γ ||-<l> tId A x y ≅ tId A' x' y' @ set])
+  (RIAxy : [Γ ||-<l> tId set A x y ≅ tId set A' x' y' @ set])
   (Ree' : [RIAxy | _ ||- e ≅ e' : _ @ _]) :
   [RP Ryy' Ree' | _ ||- tIdElim A x P hr y e ≅ tIdElim A' x' P' hr' y' e' : _ @ _].
 Proof.
@@ -176,7 +207,6 @@ Proof.
     2: unfold IdRedTy.outTy; cbn; gtyping.
     eapply ty_conv; tea; eapply escapeEq, RP; tea.
 Qed.
-
 
 
 End IdRed.

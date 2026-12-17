@@ -69,7 +69,7 @@ Definition eval_body (eval : bool -> term -> option term) (murec : term -> optio
   | tIdElim A x P hr y t =>
     let* t := eval false t in
     if isIdConstructor t then match t with
-    | tRefl _ t => eval deep hr
+    | tRefl _ _ t => eval deep hr
     | _ => None
     end else if is_whne t then
       if deep then
@@ -132,19 +132,29 @@ Definition eval_body (eval : bool -> term -> option term) (murec : term -> optio
       let* b := eval true b in
       Some (tPair A B a b)
     else Some (tPair A B a b)
-  | tId A t u =>
+  | tId s A t u =>
     if deep then
       let* A := eval true A in
       let* t := eval true t in
       let* u := eval true u in
-      Some (tId A t u)
-    else Some (tId A t u)
-  | tRefl A t =>
+      Some (tId s A t u)
+    else Some (tId s A t u)
+  | tRefl s A t =>
     if deep then
       let* A := eval true A in
       let* t := eval true t in
-      Some (tRefl A t)
-    else Some (tRefl A t)
+      Some (tRefl s A t)
+    else Some (tRefl s A t)
+  | tTransport A x P hr y e =>
+    let* x := eval true x in
+    let* y := eval true y in
+    if is_eqnf x y then eval deep hr
+    else if deep then
+      let* A := eval true A in
+      let* P := eval true P in
+      let* hr := eval true hr in
+      Some (tTransport A x P hr y e)
+    else Some (tTransport A x P hr y e)
   | tQuote A t =>
     let* t := eval true t in
     if is_closedn 0 t then
@@ -156,7 +166,7 @@ Definition eval_body (eval : bool -> term -> option term) (murec : term -> optio
   | tInject A t u e =>
     let* e := eval false e in
     if isIdConstructor e then match e with
-    | tRefl _ _ => eval deep (tRefl A t)
+    | tRefl _ _ _ => eval deep (tRefl set A t)
     | _ => None
     end else if is_whne e then
       if deep then
@@ -224,15 +234,17 @@ Inductive bigstep : bool -> term -> term -> Set :=
 | bs_fst_ne : forall t t₀, [t ↓ t₀] -> whne t₀ -> [tFst t ↓ tFst t₀]
 | bs_snd_pair : forall t A B a b r, [t ↓ tPair A B a b] -> [b ↓ r] -> [tSnd t ↓ r]
 | bs_snd_ne : forall t t₀, [t ↓ t₀] -> whne t₀ -> [tSnd t ↓ tSnd t₀]
-| bs_id : forall A t u, [tId A t u ↓ tId A t u]
-| bs_refl : forall A t, [tRefl A t ↓ tRefl A t]
-| bs_idElim_refl : forall A A₀ x x₀ P hr y e r, [e ↓ tRefl A₀ x₀] -> [hr ↓ r] -> [tIdElim A x P hr y e ↓ r]
+| bs_id : forall s A t u, [tId s A t u ↓ tId s A t u]
+| bs_refl : forall s A t, [tRefl s A t ↓ tRefl s A t]
+| bs_idElim_refl : forall s A A₀ x x₀ P hr y e r, [e ↓ tRefl s A₀ x₀] -> [hr ↓ r] -> [tIdElim A x P hr y e ↓ r]
 | bs_idElim_ne : forall A x P hr y e e₀, [e ↓ e₀] -> whne e₀ -> [tIdElim A x P hr y e ↓ tIdElim A x P hr y e₀]
-
-
+| bs_transport_eval : forall A x x₀ P hr y y₀ e r,
+  [x ⇊ x₀] -> [y ⇊ y₀] -> eqnf x₀ y₀ -> [hr ↓ r] -> [tTransport A x P hr y e ↓ r]
+| bs_transport_ne : forall A x x₀ P hr y y₀ e,
+  [x ⇊ x₀] -> [y ⇊ y₀] -> ~ eqnf x₀ y₀ -> [tTransport A x P hr y e ↓ tTransport A x₀ P hr y₀ e]
 | bs_quote_eval : forall A t t₀, [t ⇊ t₀] -> closed0 t₀ -> [tQuote A t ↓ qNat (quote (erase t₀))]
 | bs_quote_ne : forall A t t₀, [t ⇊ t₀] -> ~ closed0 t₀ -> [tQuote A t ↓ tQuote A t₀]
-| bs_inject_refl : forall A X t u e x, [e ↓ tRefl X x] -> [tInject A t u e ↓ tRefl A t]
+| bs_inject_refl : forall s A X t u e x, [e ↓ tRefl s X x] -> [tInject A t u e ↓ tRefl set A t]
 | bs_inject_ne : forall A t u e e₀, [e ↓ e₀] -> whne e₀ -> [tInject A t u e ↓ tInject A t u e₀]
 
 (*
@@ -276,17 +288,20 @@ Inductive bigstep : bool -> term -> term -> Set :=
 | dbs_fst_ne : forall t n t₀, [t ↓ n] -> whne n -> [n ⇊ t₀] -> [tFst t ⇊ tFst t₀]
 | dbs_snd_pair : forall t A B a b r, [t ↓ tPair A B a b] -> [b ⇊ r] -> [tSnd t ⇊ r]
 | dbs_snd_ne : forall t n t₀, [t ↓ n] -> whne n -> [n ⇊ t₀] -> [tSnd t ⇊ tSnd t₀]
-| dbs_id : forall A A₀ t t₀ u u₀, [A ⇊ A₀] -> [t ⇊ t₀] -> [u ⇊ u₀] -> [tId A t u ⇊ tId A₀ t₀ u₀]
-| dbs_refl : forall A A₀ t t₀, [A ⇊ A₀] -> [t ⇊ t₀] -> [tRefl A t ⇊ tRefl A₀ t₀]
-| dbs_idElim_refl : forall A A₀ x x₀ P hr y e r, [e ↓ tRefl A₀ x₀] -> [hr ⇊ r] -> [tIdElim A x P hr y e ⇊ r]
+| dbs_id : forall s A A₀ t t₀ u u₀, [A ⇊ A₀] -> [t ⇊ t₀] -> [u ⇊ u₀] -> [tId s A t u ⇊ tId s A₀ t₀ u₀]
+| dbs_refl : forall s A A₀ t t₀, [A ⇊ A₀] -> [t ⇊ t₀] -> [tRefl s A t ⇊ tRefl s A₀ t₀]
+| dbs_idElim_refl : forall s A A₀ x x₀ P hr y e r, [e ↓ tRefl s A₀ x₀] -> [hr ⇊ r] -> [tIdElim A x P hr y e ⇊ r]
 | dbs_idElim_ne : forall A A₀ x x₀ P P₀ hr hr₀ y y₀ e n e₀, [e ↓ n] -> whne n ->
   [A ⇊ A₀] -> [x ⇊ x₀] -> [P ⇊ P₀] -> [hr ⇊ hr₀] -> [y ⇊ y₀] -> [n ⇊ e₀] -> [tIdElim A x P hr y e ⇊ tIdElim A₀ x₀ P₀ hr₀ y₀ e₀]
-
-
+| dbs_transport_eval : forall A x x₀ P hr y y₀ e r,
+  [x ⇊ x₀] -> [y ⇊ y₀] -> eqnf x₀ y₀ -> [hr ⇊ r] -> [tTransport A x P hr y e ⇊ r]
+| dbs_transport_ne : forall A A₀ x x₀ P P₀ hr hr₀ y y₀ e,
+  [x ⇊ x₀] -> [y ⇊ y₀] -> ~ eqnf x₀ y₀ -> [A ⇊ A₀] -> [P ⇊ P₀] -> [hr ⇊ hr₀] ->
+  [tTransport A x P hr y e ⇊ tTransport A₀ x₀ P₀ hr₀ y₀ e]
 
 | dbs_quote_eval : forall A t t₀, [t ⇊ t₀] -> closed0 t₀ -> [tQuote A t ⇊ qNat (quote (erase t₀))]
 | dbs_quote_ne : forall A A₀ t t₀, [t ⇊ t₀] -> ~ closed0 t₀ -> [A ⇊ A₀] -> [tQuote A t ⇊ tQuote A₀ t₀]
-| dbs_inject_refl : forall A X t u e x r, [e ↓ tRefl X x] -> [tRefl A t ⇊ r] -> [tInject A t u e ⇊ r]
+| dbs_inject_refl : forall s A X t u e x r, [e ↓ tRefl s X x] -> [tRefl set A t ⇊ r] -> [tInject A t u e ⇊ r]
 | dbs_inject_ne : forall A A₀ t t₀ u u₀ e n e₀, [e ↓ n] -> whne n ->
   [A ⇊ A₀] -> [t ⇊ t₀] -> [u ⇊ u₀] -> [n ⇊ e₀] -> [tInject A t u e ⇊ tInject A₀ t₀ u₀ e₀]
 
@@ -382,6 +397,11 @@ match goal with
   let b := fresh "b" in
   let Hb := fresh "Hb" in
   remember (is_dnf t) as b eqn:Hb; symmetry in Hb; destruct b; [apply is_dnf_dnf in Hb|]
+| H : (if is_eqnf ?t ?u then _ else _) = _ |- _ =>
+  let b := fresh "b" in
+  let Hb := fresh "Hb" in
+  remember (is_eqnf t u) as b eqn:Hb; symmetry in Hb; destruct b;
+  [destruct (is_eqnf_spec t u); [|discriminate Hb]|apply is_eqnf_false_rev in Hb]
 | H : (if is_closedn 0 ?t then _ else _) = _ |- _ =>
   let b := fresh "b" in
   let Hb := fresh "Hb" in
@@ -454,6 +474,14 @@ all: try now (
     repeat (erewrite IHk; [|Lia.lia|tea]); cbn; congruence.
 + repeat expandopt.
   erewrite IHk; [|Lia.lia|tea]; cbn [bindopt].
+  erewrite IHk; [|Lia.lia|tea]; cbn [bindopt].
+  destruct is_eqnf.
+  - now eauto.
+  - destruct deep; [|congruence].
+    repeat expandopt.
+    repeat (erewrite IHk; [|Lia.lia|tea]); cbn; congruence.
++ repeat expandopt.
+  erewrite IHk; [|Lia.lia|tea]; cbn [bindopt].
   destruct is_closedn; cbn in *; destruct is_closedn; cbn in *; try congruence.
   - destruct deep; [|congruence].
     repeat expandopt; cbn.
@@ -497,6 +525,8 @@ all: repeat (erewrite eval_mon; [..|tea]; [|Lia.lia]; cbn); try reflexivity.
 all: try (caseval; inv_whne).
 all: try (rewrite whne_is_whne; [|assumption]).
 all: try (rewrite dne_is_dne; [|assumption]; cbn).
+all: try (rewrite is_eqnf_true; [|assumption]; cbn).
+all: try (rewrite is_eqnf_false; [|assumption]; cbn).
 all: repeat (erewrite eval_mon; [..|tea]; [|Lia.lia]; cbn).
 all: repeat match goal with H : closed0 _ |- _ => rewrite H; cbn end.
 all: repeat (rewrite Hnc; [|assumption]).
@@ -535,7 +565,7 @@ Qed.
 
 Lemma dnf_qEvalTy : forall n v, dnf (qEvalTy n v).
 Proof.
-induction n; intros; cbn in *; unfold tAnd; eauto using dnf, dnf_qNat, dnf_ren.
+induction n; intros; cbn in *; unfold tAnd; eauto using dnf, dnf_qNat, dnf_ren, shift_inj.
 Qed.
 
 Lemma dnf_qEvalTm : forall n v, dnf (qEvalTm n v).
@@ -714,17 +744,27 @@ Inductive OneRedAlg {deep : bool} : term -> term -> Type :=
     [ tSnd p ⤳ tSnd p']
 | sndPair {A B a b} :
     [ tSnd (tPair A B a b) ⤳ b ]
-| idElimRefl {A x P hr y A' z} :
-  [ tIdElim A x P hr y (tRefl A' z) ⤳ hr ]
+| idElimRefl {s A x P hr y A' z} :
+  [ tIdElim A x P hr y (tRefl s A' z) ⤳ hr ]
 | idElimSubst {A x P hr y e e'} :
   OneRedAlg (deep := false) e e' ->
   [ tIdElim A x P hr y e ⤳ tIdElim A x P hr y e' ]
+(* Transport needs the normal forms of both endpoints, but never looks at the proof *)
+| transportLHS {A x x' P hr y e} :
+  @OneRedAlg true x x' ->
+  [ tTransport A x P hr y e ⤳ tTransport A x' P hr y e ]
+| transportRHS {A x P hr y y' e} :
+  dnf x -> @OneRedAlg true y y' ->
+  [ tTransport A x P hr y e ⤳ tTransport A x P hr y' e ]
+| transportEval {A x P hr y e} :
+  dnf x -> dnf y -> eqnf x y ->
+  [ tTransport A x P hr y e ⤳ hr ]
 | termEvalAlg {A t} :
   dnf t ->
   closed0 t ->
   [ tQuote A t ⤳ qNat (quote (erase t)) ]
-| injectEval {A X t u x} :
-  [ tInject A t u (tRefl X x) ⤳ tRefl A t]
+| injectEval {s A X t u x} :
+  [ tInject A t u (tRefl s X x) ⤳ tRefl set A t]
 | injectSubst {A t u e e'} :
   OneRedAlg (deep := false) e e' ->
   [ tInject A t u e ⤳ tInject A t u e']
@@ -783,16 +823,16 @@ Inductive OneRedAlg {deep : bool} : term -> term -> Type :=
   whne n -> [ n ⤳ n' ] -> [ tFst n ⤳ tFst n' ]
 | sndHead {n n'} : deep ->
   whne n -> [ n ⤳ n' ] -> [ tSnd n ⤳ tSnd n' ]
-| idDom {A A' t u} : deep ->
-  [ A ⤳ A' ] -> [ tId A t u ⤳ tId A' t u ]
-| idLHS {A t t' u} : deep ->
-  dnf A -> [ t ⤳ t' ] -> [ tId A t u ⤳ tId A t' u ]
-| idRHS {A t u u'} : deep ->
-  dnf A -> dnf t -> [ u ⤳ u' ] -> [ tId A t u ⤳ tId A t u' ]
-| reflDom {A A' t} : deep ->
-  [ A ⤳ A' ] -> [ tRefl A t ⤳ tRefl A' t ]
-| reflArg {A t t'} : deep ->
-  dnf A -> [ t ⤳ t' ] -> [ tRefl A t ⤳ tRefl A t' ]
+| idDom {s A A' t u} : deep ->
+  [ A ⤳ A' ] -> [ tId s A t u ⤳ tId s A' t u ]
+| idLHS {s A t t' u} : deep ->
+  dnf A -> [ t ⤳ t' ] -> [ tId s A t u ⤳ tId s A t' u ]
+| idRHS {s A t u u'} : deep ->
+  dnf A -> dnf t -> [ u ⤳ u' ] -> [ tId s A t u ⤳ tId s A t u' ]
+| reflDom {s A A' t} : deep ->
+  [ A ⤳ A' ] -> [ tRefl s A t ⤳ tRefl s A' t ]
+| reflArg {s A t t'} : deep ->
+  dnf A -> [ t ⤳ t' ] -> [ tRefl s A t ⤳ tRefl s A t' ]
 | idElimHead {A x P hr y e e'} : deep ->
   whne e -> [ e ⤳ e' ] ->
   [ tIdElim A x P hr y e ⤳ tIdElim A x P hr y e' ]
@@ -812,6 +852,15 @@ Inductive OneRedAlg {deep : bool} : term -> term -> Type :=
   dne e -> dnf A -> dnf x -> dnf P -> dnf hr ->
   [ y ⤳ y' ] -> [ tIdElim A x P hr y e ⤳ tIdElim A x P hr y' e ]
 
+| transportDom {A A' x P hr y e} : deep ->
+  dnf x -> dnf y -> ~ eqnf x y ->
+  [ A ⤳ A' ] -> [ tTransport A x P hr y e ⤳ tTransport A' x P hr y e ]
+| transportPred {A x P P' hr y e} : deep ->
+  dnf x -> dnf y -> ~ eqnf x y -> dnf A ->
+  [ P ⤳ P' ] -> [ tTransport A x P hr y e ⤳ tTransport A x P' hr y e ]
+| transportBranch {A x P hr hr' y e} : deep ->
+  dnf x -> dnf y -> ~ eqnf x y -> dnf A -> dnf P ->
+  [ hr ⤳ hr' ] -> [ tTransport A x P hr y e ⤳ tTransport A x P hr' y e ]
 | quoteSubst {A t t'} :
   @OneRedAlg true t t' ->
   [ tQuote A t ⤳ tQuote A t' ]
@@ -959,7 +1008,8 @@ Proof.
   revert Hd; induction red; intros Hd.
   all: inversion ne ; subst ; clear ne; auto.
   all: try inv_whne.
-  - eelim dnf_nored; [|tea]; tea.
+  all: try contradiction.
+  all: eelim dnf_nored; [|tea]; tea.
 Qed.
 
 Lemma whnf_nored n u :
@@ -998,6 +1048,9 @@ Proof.
   - inversion H; subst.
     eapply IHred; [|trivial].
     now constructor.
+  - inversion H; subst; inv_whne; eelim dnf_nored; [|tea]; tea.
+  - inversion H; subst; inv_whne; eelim dnf_nored; [|tea]; tea.
+  - inversion H; subst; inv_whne; contradiction.
   - inversion H ; subst.
     contradiction.
   - inversion H; subst; inv_whne.
@@ -1016,6 +1069,7 @@ Proof.
 intros Hu Hv; revert v Hv; induction Hu; intros v Hv; inversion Hv; subst; simpl in *.
 all: match goal with
 | _ => reflexivity
+| _ => contradiction
 | H : is_true false |- _ => elim notF; exact H
 | H : dne _ |- _ => now inversion H
 | H : whne _ |- _ => now inversion H
@@ -1055,8 +1109,8 @@ Lemma dred_whne : forall t u, [t ⇶ u] -> whne t -> whne u.
 Proof.
 intros t u Hr Ht; revert u Hr.
 induction Ht; intros ? Hr; inversion Hr; subst; first [constructor; now eauto using dred_ored|now inv_whne|idtac].
-+ contradiction.
-+ now eelim dnf_nored.
+all: try contradiction.
+all: match goal with H : dnf ?t, H' : [?t ⇶ _] |- _ => now elim (dnf_nored _ _ H H') end.
 Qed.
 
 Lemma dredalg_whne : forall t u, [t ⇶* u] -> whne t -> whne u.
@@ -1154,6 +1208,7 @@ Proof.
 intros Hρ Hred; induction Hred in ρ, Hρ |- *; cbn.
 all: try now (econstructor; intuition).
 all: try now (econstructor; try apply dnf_ren; try apply dne_ren; try apply whne_ren; intuition eauto using upRen_term_term_inj).
+all: try now (econstructor; eauto using dnf_ren, eqnf_ren, neqnf_ren, upRen_term_term_inj).
 + replace (t[a..]⟨ρ⟩) with (t⟨upRen_term_term ρ⟩)[a⟨ρ⟩..] by now bsimpl.
   now constructor.
 + rewrite quote_ren; tea.
@@ -1242,6 +1297,7 @@ all: repeat (match goal with H : ?t⟨?ρ⟩ = ?u⟨?ρ⟩ |- _ =>
   apply ren_inj_inv in H; [|eauto using upRen_term_term_inj]; []; subst; clear H
 end).
 all: try now (constructor; eauto using @OneRedAlg, whne_ren_rev, dne_ren_rev, dnf_ren_rev, upRen_term_term_inj).
+all: try now (constructor; eauto using dnf_ren_rev, eqnf_ren_rev, neqnf_ren_rev, upRen_term_term_inj).
 + assert (Hrw : forall t u, t⟨upRen_term_term ρ⟩[(u⟨ρ⟩)..] = (t[u..])⟨ρ⟩) by now asimpl.
   rewrite Hrw in Hu; apply ren_inj_inv in Hu; tea.
   subst; constructor.
@@ -1286,15 +1342,15 @@ Ltac unren t := lazymatch t with
   let hs := unren hs in
   let t := unren t in
   constr:(tNatElim P hz hs t)
-| tId ?A ?x ?y =>
+| tId ?s ?A ?x ?y =>
   let A := unren A in
   let x := unren x in
   let y := unren y in
-  constr:(tId A x y)
-| tRefl ?t ?u =>
+  constr:(tId s A x y)
+| tRefl ?s ?t ?u =>
   let t := unren t in
   let u := unren u in
-  constr:(tRefl t u)
+  constr:(tRefl s t u)
 | tIdElim ?A ?x ?P ?hr ?y ?t =>
   let A := unren A in
   let x := unren x in
@@ -1303,6 +1359,14 @@ Ltac unren t := lazymatch t with
   let y := unren y in
   let t := unren t in
   constr:(tIdElim A x P hr y t)
+| tTransport ?A ?x ?P ?hr ?y ?t =>
+  let A := unren A in
+  let x := unren x in
+  let P := unren P in
+  let hr := unren hr in
+  let y := unren y in
+  let t := unren t in
+  constr:(tTransport A x P hr y t)
 | tEmptyElim ?s ?P ?t =>
   let P := unren P in
   let t := unren t in
@@ -1415,6 +1479,23 @@ Lemma redalg_idElim {A x P hr y t t'} : [t ⤳* t'] -> [tIdElim A x P hr y t ⤳
 Proof.
   induction 1; [reflexivity|].
   econstructor; tea; now constructor.
+Qed.
+
+Lemma redalg_transport {A x x' P hr y y' e} :
+  [x ⇶* x'] -> dnf x' -> [y ⇶* y'] -> [tTransport A x P hr y e ⤳* tTransport A x' P hr y' e].
+Proof.
+intros Hx Hnf Hy; transitivity (tTransport A x' P hr y e).
+- clear - Hx; induction Hx; [reflexivity|].
+  econstructor; [|tea]; now constructor.
+- clear - Hnf Hy; induction Hy; [reflexivity|].
+  econstructor; [|tea]; now constructor.
+Qed.
+
+Lemma redalg_transport_eval {A x x' P hr y y' e} :
+  [x ⇶* x'] -> dnf x' -> [y ⇶* y'] -> dnf y' -> eqnf x' y' -> [tTransport A x P hr y e ⤳* hr].
+Proof.
+intros; etransitivity; [now eapply redalg_transport|].
+econstructor; [now constructor|reflexivity].
 Qed.
 
 Lemma redalg_quote {A t t'} : [t ⇶* t'] -> [tQuote A t ⤳* tQuote A t'].
@@ -1604,12 +1685,34 @@ intros * HRP; induction HRP.
   now constructor.
 Qed.
 
-Lemma dredalg_id : forall A A₀ t t₀ u u₀,
-  [A ⇶* A₀] -> dnf A₀ -> [t ⇶* t₀] -> dnf t₀ -> [u ⇶* u₀] -> dnf u₀ ->
-  [tId A t u ⇶* tId A₀ t₀ u₀].
+Lemma dredalg_transport : forall A A₀ x P P₀ hr hr₀ y e,
+  dnf x -> dnf y -> ~ eqnf x y ->
+  [A ⇶* A₀] -> dnf A₀ -> [P ⇶* P₀] -> dnf P₀ -> [hr ⇶* hr₀] ->
+  [tTransport A x P hr y e ⇶* tTransport A₀ x P₀ hr₀ y e].
 Proof.
-intros A A₀ t t₀ u u₀ HRA HAnf HRt Htnf HRu Hunf.
-transitivity (tId A₀ t u); [|transitivity (tId A₀ t₀ u)]; [| |].
+intros A A₀ x P P₀ hr hr₀ y e Hx Hy Hne HRA HA HRP HP HRhr.
+transitivity (tTransport A₀ x P hr y e);
+  [|transitivity (tTransport A₀ x P₀ hr y e)].
+- clear - HRA Hx Hy Hne; induction HRA.
+  + constructor.
+  + econstructor; [|now eauto].
+    constructor; eauto.
+- clear - HRP HA Hx Hy Hne; induction HRP.
+  + constructor.
+  + econstructor; [|now eauto].
+    constructor; eauto.
+- clear - HRhr HA HP Hx Hy Hne; induction HRhr.
+  + constructor.
+  + econstructor; [|now eauto].
+    constructor; eauto.
+Qed.
+
+Lemma dredalg_id : forall s A A₀ t t₀ u u₀,
+  [A ⇶* A₀] -> dnf A₀ -> [t ⇶* t₀] -> dnf t₀ -> [u ⇶* u₀] -> dnf u₀ ->
+  [tId s A t u ⇶* tId s A₀ t₀ u₀].
+Proof.
+intros s A A₀ t t₀ u u₀ HRA HAnf HRt Htnf HRu Hunf.
+transitivity (tId s A₀ t u); [|transitivity (tId s A₀ t₀ u)]; [| |].
 - clear - HRA HAnf; induction HRA.
   * constructor.
   * econstructor; [|now eauto].
@@ -1624,12 +1727,12 @@ transitivity (tId A₀ t u); [|transitivity (tId A₀ t₀ u)]; [| |].
     now constructor.
 Qed.
 
-Lemma dredalg_refl : forall A A₀ x x₀,
+Lemma dredalg_refl : forall s A A₀ x x₀,
   [A ⇶* A₀] -> dnf A₀ -> [x ⇶* x₀] ->
-  [tRefl A x ⇶* tRefl A₀ x₀].
+  [tRefl s A x ⇶* tRefl s A₀ x₀].
 Proof.
-intros A A₀ x x₀ HRA HAnf HRx.
-transitivity (tRefl A₀ x).
+intros s A A₀ x x₀ HRA HAnf HRx.
+transitivity (tRefl s A₀ x).
 - clear - HRA HAnf; induction HRA.
   * constructor.
   * econstructor; [|now eauto].
@@ -1750,6 +1853,7 @@ intros deep t u r Hr; revert r.
 induction Hr; try intros r Heval; cbn.
 all: try (destruct deep; [|discriminate]).
 all: try now (inversion Heval; subst; eauto using bigstep, whnf, whne).
++ destruct deep; eauto using bigstep, dnf_bigstep.
 + apply bigstep_dnf_det in Heval; [subst|apply dnf_qNat]; destruct deep; eauto using bigstep, dnf_bigstep.
 + assert (Ht' : whne t') by now eapply dred_whne.
   inversion Heval; subst.
@@ -1843,6 +1947,8 @@ induction 1; eauto using @RedClosureAlg, @OneRedAlg, gred_trans, gred_red,
   dredalg_prod, dredalg_lambda, dredalg_app, dredalg_succ,
   dredalg_sig, dredalg_pair, dredalg_fst, dredalg_snd, dredalg_id, dredalg_refl,
   bigstep_dnf, bigstep_whne_dne.
++ etransitivity; [eapply redalg_transport_eval|]; eauto using bigstep_dnf.
++ eauto using redalg_transport, bigstep_dnf.
 + eauto 7 using gred_trans, @OneRedAlg, redalg_quote, bigstep_dnf, redalg_one_step.
 + eauto 7 using gred_trans, @OneRedAlg, redalg_inject, bigstep_dnf, redalg_one_step.
 + eauto 7 using gred_trans, @OneRedAlg, redalg_inject, bigstep_dnf, redalg_one_step.
@@ -1855,6 +1961,8 @@ induction 1; eauto using @RedClosureAlg, @OneRedAlg, gred_trans, gred_red,
 + eauto using dredalg_emptyPropElim, bigstep_dnf.
 + etransitivity; [|apply dredalg_idElim; eauto using bigstep_dnf, bigstep_whne_dne].
   eauto using gred_red, bigstep_dnf, bigstep_whne_dne, redalg_idElim.
++ etransitivity; [eapply gred_red, redalg_transport_eval|]; eauto using bigstep_dnf.
++ etransitivity; [eapply gred_red, redalg_transport|apply dredalg_transport]; eauto using bigstep_dnf.
 + eauto 7 using gred_red, gred_trans, @OneRedAlg, redalg_quote, bigstep_dnf, redalg_one_step.
 + eauto 7 using gred_red, gred_trans, @OneRedAlg, redalg_quote, dredalg_quote, bigstep_dnf, redalg_one_step.
 + eauto 7 using gred_red, gred_trans, @OneRedAlg, redalg_inject, bigstep_dnf, redalg_one_step.
@@ -1865,29 +1973,6 @@ Qed.
 Lemma eval_dredalg : forall k deep t r, eval deep t k = Some r -> RedClosureAlg (deep := deep) t r.
 Proof.
 intros; now eapply bigstep_dredalg, eval_bigstep.
-Qed.
-
-(** Stability of erasure *)
-
-Lemma gred_unannot_dnf_id : forall deep t u,
-  dnf (unannot t) -> @OneRedAlg deep t u -> unannot t = unannot u.
-Proof.
-intros deep t u Ht Hr; induction Hr; cbn in *.
-all: try (inversion Ht; []; subst).
-all: try (inversion Ht; [|match goal with H : dne _ |- _ => now inversion H end]; subst).
-all: try match goal with H : dne _ |- _ => inversion H; subst end.
-all: try rewrite IHHr; eauto using dnf.
-all: try match goal with H : dne _ |- _ => now inversion H end.
-+ elim H3; unfold closed0; rewrite closedn_unannot; tea.
-Qed.
-
-Lemma gredalg_unannot_dnf_id : forall deep t u,
-  dnf (unannot t) -> @RedClosureAlg deep t u -> unannot t = unannot u.
-Proof.
-induction 2.
-+ reflexivity.
-+ apply gred_unannot_dnf_id in o; [|tea].
-  etransitivity; [tea|apply IHRedClosureAlg; congruence].
 Qed.
 
 Lemma eta_expand_beta {A t} : [(eta_expand (tLambda A t)) ⤳ t].

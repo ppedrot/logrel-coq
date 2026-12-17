@@ -250,12 +250,12 @@ Proof.
   constructor; tea; now eapply convneu_conv.
 Qed.
 
-Lemma reflect_Id {l Γ A B} (IA : [Γ ||-Id<l> A ≅ B]) :
+Lemma reflect_Id {l s Γ A B} (IA : [Γ ||-Id<l> A ≅ B @ s]) :
   reflect (LRId' IA).
 Proof.
   red; intros; pose proof (whredL_conv (LRId' IA)).
-  assert [Γ |- n : IdRedTy.outTy IA @ set] by now eapply ty_conv.
-  assert [Γ |- n' : IdRedTy.outTy IA @ set] by now eapply ty_conv.
+  assert [Γ |- n : IdRedTy.outTy IA @ s] by now eapply ty_conv.
+  assert [Γ |- n' : IdRedTy.outTy IA @ s] by now eapply ty_conv.
   econstructor.
   1,2: eapply redtmwf_refl; tea; now eapply ty_conv.
   2: do 2 constructor; tea.

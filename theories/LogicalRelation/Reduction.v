@@ -38,7 +38,7 @@ Proof.
     constructor; tea; now eapply red_redtywf_trans.
   - intros [???? []] **; cbn in *; apply LRSig'.
     econstructor; tea; constructor; tea; now eapply red_redtywf_trans.
-  - intros [] **; cbn in *; apply LRId'.
+  - intros s [] **; cbn in *; apply LRId'.
     econstructor; tea; now eapply red_redtywf_trans.
 Qed.
 
@@ -181,7 +181,7 @@ Proof.
   - intros [???? [] []] _ _; cbn in *; apply LRSig'; econstructor.
     1,2: econstructor; [eapply redtywf_refl|..]; tea; gtyping.
     all: tea.
-  - intros [] _; cbn in *; apply LRId'; econstructor.
+  - intros s [] _; cbn in *; apply LRId'; econstructor.
     1,2: eapply redtywf_refl; gtyping.
     all: tea.
 Qed.
@@ -194,7 +194,7 @@ Proof.
   - eapply redSubst; [eapply urefl, redFwd|]; gtyping.
 Qed.
 
-Arguments IdRedTy.outTy {_ _ _ _ _ _ _ _ _ _ _ _ _ _} _ /.
+Arguments IdRedTy.outTy {_ _ _ _ _ _ _ _ _ _ _ _ _ _ _} _ /.
 
 Lemma redFwdURedTm {Γ l l' A B t} {h : [Γ ||-U<l> A ≅ B]}
   (Rt : URedTm l' Γ t) : URedTm l' Γ (URedTm.te Rt).
@@ -228,7 +228,7 @@ Lemma redTmFwd {Γ l s A B t u} {RA : [Γ ||-<l> A ≅ B @ s]}
   (Rtu : [Γ ||-<l> t ≅ u : A | RA]) :
   [Γ ||-<l> (whredtmL Rtu).(tmred_whnf) ≅ (whredtmR Rtu).(tmred_whnf) : _  | RA].
 Proof.
-  revert Rtu; caseLR RA; [| |intros s| | |intros s|..]; intros h []; cbn in *; unshelve econstructor.
+  revert Rtu; caseLR RA; [| |intros s| | |intros s| |intros s]; intros h []; cbn in *; unshelve econstructor.
   all: try match goal with
     | [|- URedTm _ _ _] => tea ; (unshelve now eapply redFwdURedTm) ; [| | | tea]
     | [|- PROPRedTm _ _ _] => tea ; (unshelve now eapply redFwdPROPRedTm) ; [| | | tea]

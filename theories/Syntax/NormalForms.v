@@ -2,7 +2,7 @@
 From Stdlib Require Import ssrbool.
 From Equations Require Import Equations. (* for depelim *)
 From LogRel Require Import AutoSubst.Extra Utils.
-From LogRel.Syntax Require Import BasicAst Context Closed Computation.
+From LogRel.Syntax Require Import BasicAst Context Closed Computation Erasure.
 
 (** Deep normal forms *)
 
@@ -24,7 +24,7 @@ end.
 Definition isEmptyConstructor (t : term) := false.
 
 Definition isIdConstructor (t : term) := match t with
-| tRefl _ _ => true
+| tRefl _ _ _ => true
 | _ => false
 end.
 
@@ -40,8 +40,8 @@ Inductive dnf : term -> Set :=
   | dnf_tEmpty {s} : dnf (tEmpty s)
   | dnf_tSig {A B} : dnf A -> dnf B -> dnf (tSig A B)
   | dnf_tPair {A B a b} : dnf a -> dnf b -> dnf (tPair A B a b)
-  | dnf_tId {A x y} : dnf A -> dnf x -> dnf y -> dnf (tId A x y)
-  | dnf_tRefl {A x} : dnf A -> dnf x -> dnf (tRefl A x)
+  | dnf_tId {s A x y} : dnf A -> dnf x -> dnf y -> dnf (tId s A x y)
+  | dnf_tRefl {s A x} : dnf A -> dnf x -> dnf (tRefl s A x)
   | dnf_dne {n} : dne n -> dnf n
 with dne : term -> Set :=
   | dne_tRel {v} : dne (tRel v)
@@ -52,6 +52,9 @@ with dne : term -> Set :=
   | dne_tFst {n} : dne n -> dne (tFst n)
   | dne_tSnd {n} : dne n -> dne (tSnd n)
   | dne_tIdElim {A x P hr y e} : dnf A -> dnf x -> dnf P -> dnf hr -> dnf y -> dne e -> dne (tIdElim A x P hr y e)
+  | dne_tTransport {A x P hr y e} :
+    (* Blocked as long as the endpoints differ, whatever the proof [e] is. *)
+    dnf A -> dnf x -> dnf P -> dnf hr -> dnf y -> ~ eqnf x y -> dne (tTransport A x P hr y e)
   | dne_tQuote {A t} : dnf A -> ~ closed0 t -> dnf t -> dne (tQuote A t)
   | dne_tInject {A t u e} : dnf A -> dnf t -> dnf u -> dne e -> dne (tInject A t u e)
 .
@@ -62,10 +65,10 @@ Scheme
   Induction for dnf Sort Type with
   Induction for dne Sort Type.
 
-Definition dnf_dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 :=
+Definition dnf_dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 :=
   pair
-    (dnf_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22)
-    (dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22).
+    (dnf_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23)
+    (dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23).
 
 (** ** Weak-head normal forms and neutrals. *)
 
@@ -79,8 +82,8 @@ Inductive whnf : term -> Type :=
   | whnf_tEmpty {s} : whnf (tEmpty s)
   | whnf_tSig {A B} : whnf (tSig A B)
   | whnf_tPair {A B a b} : whnf (tPair A B a b)
-  | whnf_tId {A x y} : whnf (tId A x y)
-  | whnf_tRefl {A x} : whnf (tRefl A x)
+  | whnf_tId {s A x y} : whnf (tId s A x y)
+  | whnf_tRefl {s A x} : whnf (tRefl s A x)
   | whnf_whne {n} : whne n -> whnf n
 with whne : term -> Type :=
   | whne_tRel {v} : whne (tRel v)
@@ -91,6 +94,7 @@ with whne : term -> Type :=
   | whne_tFst {p} : whne p -> whne (tFst p)
   | whne_tSnd {p} : whne p -> whne (tSnd p)
   | whne_tIdElim {A x P hr y e} : whne e -> whne (tIdElim A x P hr y e)
+  | whne_tTransport {A x P hr y e} : dnf x -> dnf y -> ~ eqnf x y -> whne (tTransport A x P hr y e)
   | whne_tQuote {A t} : ~ closed0 t -> dnf t -> whne (tQuote A t)
   | whne_tInject {A t u e} : whne e -> whne (tInject A t u e)
 .
@@ -154,12 +158,13 @@ Fixpoint prop_head (t : term) : option term :=
 match t with
 | tApp t _ | tNatElim _ _ _ t | tEmptyElim set _ t | tFst t | tSnd t
 | tIdElim _ _ _ _ _ t | tInject _ _ _ t => prop_head t
-| tEmptyElim prop _ t => Some t
+| tEmptyElim prop _ t | tTransport _ _ _ _ _ t => Some t
 | _ => None
 end.
 
 (** The scrutinee of [tEmptyElim prop] is irrelevant, so that this term is neutral whatever it is
-  applied to, including when it is closed. This is the only way to build a closed neutral term. *)
+  applied to, including when it is closed. Similarly, [tTransport] between two distinct normal forms
+  is neutral whatever the proof. These are the only ways to build a closed neutral term. *)
 Lemma closed0_dne : forall t, prop_head t = None -> closed0 t -> dne t -> False.
 Proof.
 unfold closed0; induction t; intros Hp Hc Ht; inversion Ht; subst; cbn in *; eauto.
@@ -174,9 +179,11 @@ Qed.
 
 Section RenDnf.
 
-Lemma dnf_dne_ren : (forall t, dnf t -> forall ρ, dnf t⟨ρ⟩) × (forall t, dne t -> forall ρ, dne t⟨ρ⟩).
+Lemma dnf_dne_ren : (forall t, dnf t -> forall ρ, ren_inj ρ -> dnf t⟨ρ⟩) × (forall t, dne t -> forall ρ, ren_inj ρ -> dne t⟨ρ⟩).
 Proof.
-apply dnf_dne_rect; cbn; intros; try now econstructor.
+apply dnf_dne_rect; cbn; intros; try now (econstructor; eauto using upRen_term_term_inj).
++ constructor; eauto using upRen_term_term_inj.
+  now intros ?%eqnf_ren_rev.
 + constructor; try now eauto.
   intros Hc; now apply closed0_ren_rev in Hc.
 Qed.
@@ -199,7 +206,14 @@ all: try now (
   match goal with H : dne ?t |- _ => inversion H; subst; clear H end;
   do 2 constructor; eauto; apply dne_dnf_whne; eauto using dnf_dne, dne_whne).
 + inversion H; subst; constructor; eauto.
-+ inversion H; subst; inversion H4; subst.
++ inversion H; subst.
+  match goal with H : dne _ |- _ => inversion H; subst end.
+  do 2 constructor; eauto.
+  intros Heq; match goal with H : ~ eqnf _ _ |- _ => apply H end; now apply eqnf_ren_gen.
++ inversion H; subst; constructor; eauto.
+  intros Heq; match goal with H : ~ eqnf _ _ |- _ => apply H end; now apply eqnf_ren_gen.
++ inversion H; subst.
+  match goal with H : dne _ |- _ => inversion H; subst end.
   do 2 constructor; [eauto|now eintros ?%closed0_ren|eauto].
 + inversion H; subst.
   constructor; [now eintros ?%closed0_ren|eauto].
@@ -224,12 +238,12 @@ Proof.
 intros; now eapply dnf_dne_ren_rev.
 Qed.
 
-Lemma dne_ren ρ (t : term) : dne t -> dne t⟨ρ⟩.
+Lemma dne_ren ρ (t : term) : ren_inj ρ -> dne t -> dne t⟨ρ⟩.
 Proof.
 intros; now apply dnf_dne_ren.
 Qed.
 
-Lemma dnf_ren ρ (t : term) : dnf t -> dnf t⟨ρ⟩.
+Lemma dnf_ren ρ (t : term) : ren_inj ρ -> dnf t -> dnf t⟨ρ⟩.
 Proof.
 intros; now apply dnf_dne_ren.
 Qed.
@@ -248,7 +262,7 @@ Inductive isType : term -> Type :=
   | NatType : isType tNat
   | EmptyType {s} : isType (tEmpty s)
   | SigType {A B} : isType (tSig A B)
-  | IdType {A x y} : isType (tId A x y)
+  | IdType {s A x y} : isType (tId s A x y)
   | NeType {A}  : whne A -> isType A.
 
 Derive Signature for isType.
@@ -257,7 +271,7 @@ Inductive isPosType : term -> Type :=
   | UnivPos {s} : isPosType (tSort s)
   | NatPos : isPosType tNat
   | EmptyPos {s} : isPosType (tEmpty s)
-  | IdPos {A x y} : isPosType (tId A x y)
+  | IdPos {s A x y} : isPosType (tId s A x y)
   | NePos {A}  : whne A -> isPosType A.
 
 Inductive isFun : term -> Type :=
@@ -274,7 +288,7 @@ Inductive isPair : term -> Type :=
   | NePair {p} : whne p -> isPair p.
 
 Inductive isId : term -> Type :=
-  | ReflId {A a} : isId (tRefl A a)
+  | ReflId {s A a} : isId (tRefl s A a)
   | NeId {n} : whne n -> isId n.
 
 Definition isPosType_isType t (i : isPosType t) : isType t.
@@ -339,7 +353,7 @@ Qed.
 
 Derive Signature for isId.
 
-Lemma isId_refl A a (n : isId (tRefl A a)) : n = ReflId.
+Lemma isId_refl s A a (n : isId (tRefl s A a)) : n = ReflId.
 Proof.
   depelim n.
   1: reflexivity.
@@ -395,8 +409,8 @@ Inductive isCanonical : term -> Type :=
   | can_tEmpty {s} : isCanonical (tEmpty s)
   | can_tSig {A B} : isCanonical (tSig A B)
   | can_tPair {A B a b}: isCanonical (tPair A B a b)
-  | can_tId {A x y}: isCanonical (tId A x y)
-  | can_tRefl {A x}: isCanonical (tRefl A x).
+  | can_tId {s A x y}: isCanonical (tId s A x y)
+  | can_tRefl {s A x}: isCanonical (tRefl s A x).
 
 #[global] Hint Constructors isCanonical : gen_typing.
 
@@ -464,7 +478,7 @@ Variant ty_entry : term -> Type :=
 | eNat : ty_entry tNat
 | eEmpty s : ty_entry (tEmpty s)
 | eSig A B : ty_entry (tSig A B)
-| eId A x y : ty_entry (tId A x y).
+| eId s A x y : ty_entry (tId s A x y).
 
 Variant nat_entry : term -> Type :=
 | eZero : nat_entry tZero
@@ -481,13 +495,15 @@ Section RenWhnf.
       inversion eq ; subst ; clear eq
   end.
 
-  Variable (ρ : nat -> nat).
+  Variable (ρ : nat -> nat) (Hρ : ren_inj ρ).
 
   Lemma whne_ren t : whne (t⟨ρ⟩) <~> whne t.
   Proof.
     split.
     - apply whne_ren_rev.
     - induction 1 ; cbn; try now econstructor.
+      + econstructor; eauto using dnf_ren.
+        now intros ?%eqnf_ren_rev.
       + econstructor; [|now eapply dnf_ren].
         intros Hc; now apply closed0_ren_rev in Hc.
   Qed.
@@ -591,8 +607,8 @@ Fixpoint is_nf ne t {struct t} := match t with
 | tSucc t => negb ne && is_nf false t
 | tSig A B => negb ne && is_nf false A && is_nf false B
 | tPair A B a b => negb ne && is_nf false a && is_nf false b
-| tId A t u => negb ne && is_nf false A && is_nf false t && is_nf false u
-| tRefl A t => negb ne && is_nf false A && is_nf false t
+| tId _ A t u => negb ne && is_nf false A && is_nf false t && is_nf false u
+| tRefl _ A t => negb ne && is_nf false A && is_nf false t
 | tRel _ => true
 | tApp t u => is_nf true t && is_nf false u
 | tNatElim P hz hs n => is_nf false P && is_nf false hz && is_nf false hs && is_nf true n
@@ -602,6 +618,8 @@ Fixpoint is_nf ne t {struct t} := match t with
 | tSnd t => is_nf true t
 | tIdElim A x P hr y e =>
   is_nf false A && is_nf false x && is_nf false P && is_nf false hr && is_nf false y && is_nf true e
+| tTransport A x P hr y _ =>
+  is_nf false A && is_nf false x && is_nf false P && is_nf false hr && is_nf false y && negb (is_eqnf x y)
 | tQuote A t => is_nf false A && is_nf false t && negb (is_closedn 0 t)
 | tInject A t u e => is_nf false A && is_nf false t && is_nf false u && is_nf true e
 end.
@@ -616,8 +634,8 @@ Fixpoint is_wnf ne t {struct t} := match t with
 | tSucc t => negb ne
 | tSig A B => negb ne
 | tPair A B a b => negb ne
-| tId A t u => negb ne
-| tRefl A t => negb ne
+| tId _ A t u => negb ne
+| tRefl _ A t => negb ne
 | tRel _ => true
 | tApp t u => is_wnf true t
 | tNatElim P hz hs n => is_wnf true n
@@ -626,6 +644,7 @@ Fixpoint is_wnf ne t {struct t} := match t with
 | tFst t => is_wnf true t
 | tSnd t => is_wnf true t
 | tIdElim A x P hr y e => is_wnf true e
+| tTransport A x P hr y _ => is_dnf x && is_dnf y && negb (is_eqnf x y)
 | tQuote A t => is_dnf t && negb (is_closedn 0 t)
 | tInject A t u e => is_wnf true e
 end.
@@ -647,6 +666,7 @@ Proof.
 apply dnf_dne_rect; cbn; intros.
 all: repeat (apply andb_true_intro; split); eauto.
 + now apply is_nf_incl.
++ now rewrite is_eqnf_false.
 + now apply Bool.eq_true_not_negb.
 Qed.
 
@@ -660,7 +680,7 @@ all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: try discriminate.
 all: try match goal with |- dnf _ => constructor end.
 all: try match goal with |- dne _ => constructor end.
-all: eauto using dnf, dne.
+all: eauto using dnf, dne, is_eqnf_negb_rev.
 + now eapply contraNnot.
 + now eapply contraNnot.
 Qed.
@@ -690,6 +710,9 @@ Proof.
 induction 1; cbn.
 all: repeat (apply andb_true_intro; split); eauto using whne, whnf.
 + now eapply dnf_dne_is_nf.
++ now eapply dnf_dne_is_nf.
++ now rewrite is_eqnf_false.
++ now eapply dnf_dne_is_nf.
 + apply Bool.eq_true_not_negb; tea.
 Qed.
 
@@ -699,6 +722,7 @@ induction t; cbn; intros; try discriminate.
 all: repeat match goal with H : _ |- _ => apply andb_prop in H; destruct H end.
 all: eauto using whne, whnf.
 + destruct s; eauto using whne.
++ constructor; eauto using is_eqnf_negb_rev; now apply is_nf_dnf_dne.
 + constructor.
   - unfold closed0; destruct is_closedn; cbn in *; congruence.
   - now apply is_nf_dnf_dne.

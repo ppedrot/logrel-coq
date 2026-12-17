@@ -121,6 +121,11 @@ Section TypingWk.
         * rewrite <- 2!wk_up_wk1, 2!wk_step_wk1; eauto.
         * rewrite <- wk_up_wk1, wk1_ren_on; cbn; econstructor; tea; econstructor.
       + rewrite wk_refl, <- subst_ren_wk_up2; eauto.
+    - intros * _ IHA _ IHx _ IHP _ IHhr _ IHy _ IHe **.
+      rewrite <- wk_transport; erewrite (subst_ren_wk_up (s := set)).
+      assert [|- Δ ,, A⟨ρ⟩ @ set] by (econstructor; tea; eauto).
+      econstructor; eauto.
+      + rewrite <- subst_ren_wk_up; eauto.
     - intros; cbn; now econstructor.
     - intros; cbn; econstructor; eauto.
       now apply H6.
@@ -178,7 +183,7 @@ Section TypingWk.
       + now asimpl.
     - intros; cbn.
       unfold ren1, Ren1_well_wk; rewrite (quote_ren t ρ); [|tea].
-      econstructor; eauto using closed0_ren, dnf_ren.
+      econstructor; eauto using closed0_ren, dnf_ren, wk_inj.
     - intros; cbn; now econstructor.
     - intros; cbn; now econstructor.
     - intros; cbn; econstructor; eauto.
@@ -347,6 +352,16 @@ Section TypingWk.
         * rewrite <- 2!wk_up_wk1, 2!wk_step_wk1; eauto.
         * rewrite <- wk_up_wk1, wk1_ren_on; cbn; econstructor; tea; econstructor.
       + rewrite wk_refl, <- subst_ren_wk_up2; eauto.
+    - intros * _ IHA0 _ IHA _ IHx _ IHP _ IHhr _ IHy _ IHe **.
+      rewrite <- 2!wk_transport; erewrite (subst_ren_wk_up (s := set)).
+      assert [|- Δ ,, A⟨ρ⟩ @ set] by (econstructor; tea; eauto).
+      econstructor; eauto.
+      + rewrite <- subst_ren_wk_up; eauto.
+    - intros * _ IHA _ IHP _ IHhr _ IHxy _ IHe **.
+      rewrite <- wk_transport; erewrite (subst_ren_wk_up (s := set)).
+      assert [|- Δ ,, A⟨ρ⟩ @ set] by (econstructor; tea; eauto).
+      econstructor; eauto.
+      + rewrite <- subst_ren_wk_up; eauto.
     - intros * _ IHt ? ρ ?.
       now econstructor.
     - intros * _ IHt _ IHA ? ρ ?.
@@ -795,8 +810,8 @@ Module WeakDeclarativeTypingProperties.
     + intros ??? [] []; split; tea; now eapply TermTrans.
   - intros ?????? [] ?; split; tea; now eapply TermConv.
   - intros * ? []; split.
-    + intros; eapply whne_ren; eauto.
-    + intros; eapply whne_ren; eauto.
+    + intros; eapply whne_ren; eauto using wk_inj.
+    + intros; eapply whne_ren; eauto using wk_inj.
     + now eapply typing_wk.
   - intros * []; eauto.
   - intros *; split; now econstructor.
@@ -807,6 +822,15 @@ Module WeakDeclarativeTypingProperties.
   - intros ????? []; split; now econstructor.
   - intros ????? []; split; now econstructor.
   - intros * ??????? []; split; now econstructor.
+  - intros * ? HA Hx Hx' HP Hhr Hy Hy' He **; split; [now constructor|now constructor|].
+    assert (Hl : [Γ |- tTransport A x P hr y e ≅ tTransport A x₀ P hr y₀ e : P[y..] @ s]).
+    { eapply TermTransportCong; tea.
+      + now eapply TypeRefl.
+      + eapply TypeTrans; [tea|now eapply TypeSym].
+      + eapply TermTrans; [tea|now eapply TermSym].
+      + eapply TermTrans; [tea|now eapply TermSym]. }
+    eapply TermTrans; [eapply TermSym; exact Hl|].
+    now eapply TermTransportCong.
   - intros * ???????; econstructor; eauto using whne.
     econstructor; tea.
   - intros * ???? []; split; eauto using whne.
@@ -930,6 +954,18 @@ Module WeakDeclarativeTypingProperties.
     + apply redalg_reflect; tea.
     + constructor; tea.
 *)
+  - intros; split.
+    + eapply wfTermTransport; tea.
+      * eapply TermTrans; [tea|now eapply TermSym].
+      * eapply TermTrans; [tea|now eapply TermSym].
+    + now apply redalg_transport.
+    + econstructor; tea; now (eapply TypeRefl + eapply TermRefl).
+  - intros; split.
+    + eapply wfTermTransport; tea.
+      * eapply TermTrans; [tea|now eapply TermSym].
+      * eapply TermTrans; [now eapply TermSym|tea].
+    + now eapply redalg_transport_eval.
+    + now econstructor.
   - intros; split.
     + econstructor; tea; now eapply lrefl.
     + now apply redalg_quote.

@@ -1,0 +1,463 @@
+(** * LogRel.Syntax.Simulation: normalization is invariant under untyped parallel reduction. *)
+From Coq Require Import CRelationClasses ssrbool.
+From LogRel.AutoSubst Require Import core unscoped Ast.
+From LogRel Require Import Utils AutoSubst.Extra Notations.
+From LogRel.Syntax Require Import BasicAst Computation Context Closed NormalForms NormalEq Weakening UntypedReduction Nf.
+
+(** The reduction of [UntypedReduction] follows a deterministic strategy. Here we relate it to a
+  liberal parallel reduction, which furthermore performs η-contractions and ignores annotations and
+  irrelevant arguments. In particular, it contains erasure.
+
+  Transport fires when its endpoints have the same normal form, a property of open terms that is
+  not stable by substitution. In the parallel reduction we hence only ask that the endpoints have a
+  common reduct, which is stable. *)
+
+Reserved Notation "[ t ⇉ u ]" (at level 0, t, u at level 50).
+
+Inductive sim : term -> term -> Set :=
+| sim_rel {n} : [tRel n ⇉ tRel n]
+| sim_sort {s} : [tSort s ⇉ tSort s]
+| sim_prod {A A' B B'} : [A ⇉ A'] -> [B ⇉ B'] -> [tProd A B ⇉ tProd A' B']
+| sim_lambda {A A' t t'} : [t ⇉ t'] -> [tLambda A t ⇉ tLambda A' t']
+| sim_eta_fun {A t n} : [t ⇉ tApp n⟨↑⟩ (tRel 0)] -> [tLambda A t ⇉ n]
+| sim_app {t t' u u'} : [t ⇉ t'] -> [u ⇉ u'] -> [tApp t u ⇉ tApp t' u']
+| sim_beta {A t t' u u'} : [t ⇉ t'] -> [u ⇉ u'] -> [tApp (tLambda A t) u ⇉ t'[u'..]]
+| sim_nat : [tNat ⇉ tNat]
+| sim_zero : [tZero ⇉ tZero]
+| sim_succ {t t'} : [t ⇉ t'] -> [tSucc t ⇉ tSucc t']
+| sim_natelim {P P' hz hz' hs hs' t t'} :
+  [P ⇉ P'] -> [hz ⇉ hz'] -> [hs ⇉ hs'] -> [t ⇉ t'] -> [tNatElim P hz hs t ⇉ tNatElim P' hz' hs' t']
+| sim_natelimzero {P hz hz' hs} : [hz ⇉ hz'] -> [tNatElim P hz hs tZero ⇉ hz']
+| sim_natelimsucc {P P' hz hz' hs hs' t t'} : [P ⇉ P'] -> [hz ⇉ hz'] -> [hs ⇉ hs'] -> [t ⇉ t'] ->
+  [tNatElim P hz hs (tSucc t) ⇉ tApp (tApp hs' t') (tNatElim P' hz' hs' t')]
+| sim_empty {s} : [tEmpty s ⇉ tEmpty s]
+| sim_emptyelim {P P' t t'} : [P ⇉ P'] -> [t ⇉ t'] -> [tEmptyElim set P t ⇉ tEmptyElim set P' t']
+| sim_emptypropelim {P P' t t'} : [P ⇉ P'] -> [tEmptyElim prop P t ⇉ tEmptyElim prop P' t']
+| sim_sig {A A' B B'} : [A ⇉ A'] -> [B ⇉ B'] -> [tSig A B ⇉ tSig A' B']
+| sim_pair {A A' B B' a a' b b'} : [a ⇉ a'] -> [b ⇉ b'] -> [tPair A B a b ⇉ tPair A' B' a' b']
+| sim_eta_pair {A B a b n} : [a ⇉ tFst n] -> [b ⇉ tSnd n] -> [tPair A B a b ⇉ n]
+| sim_fst {t t'} : [t ⇉ t'] -> [tFst t ⇉ tFst t']
+| sim_fst_beta {A B a a' b} : [a ⇉ a'] -> [tFst (tPair A B a b) ⇉ a']
+| sim_snd {t t'} : [t ⇉ t'] -> [tSnd t ⇉ tSnd t']
+| sim_snd_beta {A B a b b'} : [b ⇉ b'] -> [tSnd (tPair A B a b) ⇉ b']
+| sim_id {s A A' t t' u u'} : [A ⇉ A'] -> [t ⇉ t'] -> [u ⇉ u'] -> [tId s A t u ⇉ tId s A' t' u']
+| sim_idrefl {s A A' t t'} : [A ⇉ A'] -> [t ⇉ t'] -> [tRefl s A t ⇉ tRefl s A' t']
+| sim_idelim {A A' x x' P P' hr hr' y y' e e'} :
+  [A ⇉ A'] -> [x ⇉ x'] -> [P ⇉ P'] -> [hr ⇉ hr'] -> [y ⇉ y'] -> [e ⇉ e'] ->
+  [tIdElim A x P hr y e ⇉ tIdElim A' x' P' hr' y' e']
+| sim_idelimrefl {s A x P hr hr' y B z} : [hr ⇉ hr'] -> [tIdElim A x P hr y (tRefl s B z) ⇉ hr']
+| sim_transport {A A' x x' P P' hr hr' y y' e e'} :
+  [A ⇉ A'] -> [x ⇉ x'] -> [P ⇉ P'] -> [hr ⇉ hr'] -> [y ⇉ y'] ->
+  [tTransport A x P hr y e ⇉ tTransport A' x' P' hr' y' e']
+| sim_transporteval {A x P hr hr' y e z} :
+  [x ⇉ z] -> [y ⇉ z] -> [hr ⇉ hr'] -> [tTransport A x P hr y e ⇉ hr']
+| sim_quote {A A' t t'} : [A ⇉ A'] -> [t ⇉ t'] -> [tQuote A t ⇉ tQuote A' t']
+| sim_quoteeval {A t} : dnf t -> closed0 t -> [tQuote A t ⇉ qNat (quote (erase t))]
+| sim_inject {A A' t t' u u' e e'} :
+  [A ⇉ A'] -> [t ⇉ t'] -> [u ⇉ u'] -> [e ⇉ e'] -> [tInject A t u e ⇉ tInject A' t' u' e']
+| sim_injecteval {s A A' X t t' u x} :
+  [A ⇉ A'] -> [t ⇉ t'] -> [tInject A t u (tRefl s X x) ⇉ tRefl set A' t']
+where "[ t ⇉ u ]" := (sim t u).
+
+Lemma sim_refl_term : forall t, [t ⇉ t].
+Proof.
+induction t; try eauto using sim.
+destruct s; eauto using sim.
+Qed.
+
+Lemma sim_erase : forall t, [t ⇉ erase t].
+Proof.
+induction t; cbn; try eauto using sim.
++ destruct (eta_fun_intro (erase t2)); eauto using sim.
++ destruct s; eauto using sim.
++ destruct (eta_pair_intro (erase t3) (erase t4)); eauto using sim.
+Qed.
+
+Lemma dred_sim : forall deep t u, @OneRedAlg deep t u -> [t ⇉ u].
+Proof.
+induction 1; try eauto 10 using sim, sim_refl_term.
+(* The common reduct of the endpoints is their erasure *)
+eapply sim_transporteval; [apply sim_erase| |apply sim_refl_term].
+match goal with H : eqnf _ _ |- _ => rewrite H end; apply sim_erase.
+Qed.
+
+Lemma sim_ren : forall t t' ρ, ren_inj ρ -> [t ⇉ t'] -> [t⟨ρ⟩ ⇉ t'⟨ρ⟩].
+Proof.
+intros t t' ρ Hρ Ht; revert ρ Hρ; induction Ht; cbn; eauto 10 using sim, upRen_term_term_inj; intros ρ Hρ.
++ constructor.
+  rewrite shift_upRen; eauto using upRen_term_term_inj.
++ replace t'[u'..]⟨ρ⟩ with t'⟨upRen_term_term ρ⟩[u'⟨ρ⟩..] by now bsimpl.
+  eauto using sim, upRen_term_term_inj.
++ rewrite quote_ren; tea.
+  constructor; [now apply dnf_ren|now apply closed0_ren].
+Qed.
+
+Lemma sim_subst : forall t t' σ σ', [t ⇉ t'] -> (forall n, [σ n ⇉ σ' n]) -> [t[σ] ⇉ t'[σ']].
+Proof.
+assert (Hup : forall σ σ', (forall n, [σ n ⇉ σ' n]) -> (forall n, [up_term_term σ n ⇉ up_term_term σ' n])).
+{ intros σ σ' Hσ []; cbn; [now constructor|].
+  apply sim_ren, Hσ. apply shift_inj. }
+intros t t' σ σ' Ht; revert σ σ'; induction Ht; intros σ σ' Hσ; cbn; eauto 10 using sim.
++ constructor.
+  replace (n[σ']⟨↑⟩) with (n⟨↑⟩[up_term_term σ']) by now asimpl.
+  now eapply (IHHt (up_term_term σ) (up_term_term σ')), Hup.
++ replace t'[u'..][σ'] with t'[up_term_term σ'][u'[σ']..] by now bsimpl.
+  eauto using sim.
++ rewrite qNat_subst, <- (qNat_subst _ σ).
+  rewrite quote_subst; tea; constructor.
+  - now apply dnf_closed0_subst.
+  - now apply closed0_subst.
+Qed.
+
+Lemma sim_subst1 : forall t t' u u', [t ⇉ t'] -> [u ⇉ u'] -> [t[u..] ⇉ t'[u'..]].
+Proof.
+intros; apply sim_subst; tea.
+intros []; cbn; [tea|constructor].
+Qed.
+
+(** ** The main result *)
+
+(** Evaluation is preserved by the parallel reduction. Weak-head normal forms are related by it,
+  with the proviso that a constructor can be η-contracted on the right. Deep normal forms are
+  moreover equal up to erasure. *)
+
+Definition simNf (deep : bool) (r t' : term) : Set :=
+  if deep then ∑ r', isNf t' r' × eqnf r r' × [r ⇉ r']
+  else ∑ r', [t' ⤳* r'] × (whne r -> whne r') × [r ⇉ r'].
+
+Lemma simNf_exp : forall deep r t u, [t ⤳* u] -> simNf deep r u -> simNf deep r t.
+Proof.
+intros [] r t u Hr; cbn; intros (r'&?&?&?); exists r'; prod_splitter; tea.
++ now eapply isNf_exp.
++ now etransitivity.
+Qed.
+
+Lemma isNf_whne_dne : forall t t₀, isNf t t₀ -> whne t -> dne t₀.
+Proof.
+intros t t₀ [] ?; eauto using dne_dnf_whne, dredalg_whne.
+Qed.
+
+(** Redexes: these lemmas are shared between weak-head and deep evaluation. *)
+
+Notation simAt deep t r := (forall t', [t ⇉ t'] -> simNf deep r t').
+
+#[local] Ltac simred IH H :=
+  apply IH in H; cbn in H;
+  let r := fresh "r" in
+  let Hr := fresh "Hr" in
+  let He := fresh "He" in
+  let Hs := fresh "Hs" in
+  destruct H as (r&Hr&He&Hs).
+
+Section Redexes.
+
+Context {deep : bool}.
+
+Lemma simNf_tApp_lambda : forall A t t₀ u r t',
+  [t ↓ tLambda A t₀] -> simAt false t (tLambda A t₀) -> simAt deep t₀[u..] r ->
+  [tApp t u ⇉ t'] -> simNf deep r t'.
+Proof.
+intros * Ht IHt IHr H; inversion H; subst.
++ match goal with Ht : [t ⇉ _] |- _ => simred IHt Ht end.
+  eapply simNf_exp; [eapply redalg_app; exact Hr|].
+  inversion Hs; subst.
+  - eapply simNf_exp; [apply redalg_one_step, BRed|].
+    now apply IHr, sim_subst1.
+  - apply IHr.
+    match goal with Hu : [u ⇉ ?u'] |- [_ ⇉ tApp ?n _] =>
+      replace (tApp n u') with ((tApp n⟨↑⟩ (tRel 0))[u'..]) by now bsimpl
+    end.
+    now apply sim_subst1.
++ inversion Ht; subst.
+  now apply IHr, sim_subst1.
+Qed.
+
+Lemma simNf_tNatElim_zero : forall P hz hs t r t',
+  [t ↓ tZero] -> simAt false t tZero -> simAt deep hz r ->
+  [tNatElim P hz hs t ⇉ t'] -> simNf deep r t'.
+Proof.
+intros * Ht IHt IHr H; inversion H; subst.
++ match goal with Ht : [t ⇉ _] |- _ => simred IHt Ht end.
+  eapply simNf_exp; [eapply redalg_natElim; exact Hr|].
+  inversion Hs; subst.
+  eapply simNf_exp; [apply redalg_one_step, natElimZero|]; eauto.
++ eauto.
++ inversion Ht.
+Qed.
+
+Lemma simNf_tNatElim_succ : forall P hz hs t t₀ r t',
+  [t ↓ tSucc t₀] -> simAt false t (tSucc t₀) -> simAt deep (tApp (tApp hs t₀) (tNatElim P hz hs t₀)) r ->
+  [tNatElim P hz hs t ⇉ t'] -> simNf deep r t'.
+Proof.
+intros * Ht IHt IHr H; inversion H; subst.
++ match goal with Ht : [t ⇉ _] |- _ => simred IHt Ht end.
+  eapply simNf_exp; [eapply redalg_natElim; exact Hr|].
+  inversion Hs; subst.
+  eapply simNf_exp; [apply redalg_one_step, natElimSucc|]; eauto using sim.
++ inversion Ht.
++ inversion Ht; subst; eauto using sim.
+Qed.
+
+Lemma simNf_tFst_pair : forall t A B a b r t',
+  [t ↓ tPair A B a b] -> simAt false t (tPair A B a b) -> simAt deep a r ->
+  [tFst t ⇉ t'] -> simNf deep r t'.
+Proof.
+intros * Ht IHt IHr H; inversion H; subst.
++ match goal with Ht : [t ⇉ _] |- _ => simred IHt Ht end.
+  eapply simNf_exp; [eapply redalg_fst; exact Hr|].
+  inversion Hs; subst; [|eauto].
+  eapply simNf_exp; [apply redalg_one_step, fstPair|]; eauto.
++ inversion Ht; subst; eauto.
+Qed.
+
+Lemma simNf_tSnd_pair : forall t A B a b r t',
+  [t ↓ tPair A B a b] -> simAt false t (tPair A B a b) -> simAt deep b r ->
+  [tSnd t ⇉ t'] -> simNf deep r t'.
+Proof.
+intros * Ht IHt IHr H; inversion H; subst.
++ match goal with Ht : [t ⇉ _] |- _ => simred IHt Ht end.
+  eapply simNf_exp; [eapply redalg_snd; exact Hr|].
+  inversion Hs; subst; [|eauto].
+  eapply simNf_exp; [apply redalg_one_step, sndPair|]; eauto.
++ inversion Ht; subst; eauto.
+Qed.
+
+Lemma simNf_tIdElim_refl : forall s A A₀ x x₀ P hr y e r t',
+  simAt false e (tRefl s A₀ x₀) -> simAt deep hr r ->
+  [tIdElim A x P hr y e ⇉ t'] -> simNf deep r t'.
+Proof.
+intros * IHe IHr H; inversion H; subst; [|eauto].
+match goal with He : [e ⇉ _] |- _ => simred IHe He end.
+eapply simNf_exp; [eapply redalg_idElim; exact Hr|].
+inversion Hs; subst.
+eapply simNf_exp; [apply redalg_one_step, idElimRefl|]; eauto.
+Qed.
+
+Lemma simNf_tTransport_eval : forall A x x₀ P hr y y₀ e r t',
+  simAt true x x₀ -> simAt true y y₀ -> eqnf x₀ y₀ -> simAt deep hr r ->
+  [tTransport A x P hr y e ⇉ t'] -> simNf deep r t'.
+Proof.
+intros * IHx IHy Heq IHr H; inversion H; subst; [|eauto].
+match goal with Hx : [x ⇉ _], Hy : [y ⇉ _] |- _ => simred IHx Hx; simred IHy Hy end.
+destruct Hr, Hr0.
+eapply simNf_exp; [eapply redalg_transport_eval; tea|eauto].
+unfold eqnf in *; congruence.
+Qed.
+
+Lemma simNf_qNat : forall n, simNf deep (qNat n) (qNat n).
+Proof.
+intros n; destruct deep; exists (qNat n); prod_splitter; try reflexivity; eauto using sim_refl_term.
+apply dnf_isNf, dnf_qNat.
+Qed.
+
+Lemma simNf_tQuote_eval : forall A t t₀ t',
+  [t ⇊ t₀] -> simAt true t t₀ -> closed0 t₀ ->
+  [tQuote A t ⇉ t'] -> simNf deep (qNat (quote (erase t₀))) t'.
+Proof.
+intros * Ht IHt Hc H; inversion H; subst.
++ match goal with Ht : [t ⇉ _] |- _ => simred IHt Ht end; destruct Hr.
+  eapply simNf_exp; [now eapply redalg_quote|].
+  rewrite He; eapply simNf_exp; [|apply simNf_qNat].
+  apply redalg_one_step, termEvalAlg; tea.
+  unfold closed0; now rewrite <- (eqnf_is_closedn _ _ 0 He).
++ assert (t = t₀) by (now eapply bigstep_dnf_det); subst.
+  apply simNf_qNat.
+Qed.
+
+Lemma simNf_tInject_refl : forall s A t u e X x r t',
+  simAt false e (tRefl s X x) -> simAt deep (tRefl set A t) r ->
+  [tInject A t u e ⇉ t'] -> simNf deep r t'.
+Proof.
+intros * IHe IHr H; inversion H; subst; [|eauto using sim].
+match goal with He : [e ⇉ _] |- _ => simred IHe He end.
+eapply simNf_exp; [eapply redalg_inject; exact Hr|].
+inversion Hs; subst.
+eapply simNf_exp; [apply redalg_one_step, injectEval|]; eauto using sim.
+Qed.
+
+End Redexes.
+
+Lemma simNf_tRefl : forall s A t, simAt false (tRefl s A t) (tRefl s A t).
+Proof.
+intros; exists t'; prod_splitter; tea; [reflexivity|]; intros; inv_whne.
+Qed.
+
+(** Two terms with a common reduct have the same normal forms *)
+
+Lemma simNf_common : forall x y z x₀ y₀, simAt true x x₀ -> simAt true y y₀ ->
+  [x ⇉ z] -> [y ⇉ z] -> eqnf x₀ y₀.
+Proof.
+intros * IHx IHy Hx Hy.
+simred IHx Hx; simred IHy Hy.
+assert (r = r0) by (now eapply isNf_irr); subst.
+etransitivity; [tea|now symmetry].
+Qed.
+
+#[local] Ltac simall := repeat match goal with
+| IH : forall t', [?t ⇉ t'] -> simNf _ _ t', H : [?t ⇉ ?u] |- _ =>
+  assert_fails (is_evar u); simred IH H
+end.
+
+Lemma bigstep_sim : forall deep t r, bigstep deep t r -> simAt deep t r.
+Proof.
+induction 1; intros t' Ht'.
+(* Weak-head normal forms *)
+all: try (
+  match goal with |- simNf false ?t _ =>
+    match type of Ht' with [t ⇉ _] => idtac end
+  end;
+  exists t'; prod_splitter; tea; [reflexivity|];
+  inversion 1; subst; inversion Ht'; subst; now constructor).
+(* Redexes *)
+all: try match type of Ht' with
+| [tApp _ _ ⇉ _] => solve [eapply simNf_tApp_lambda; [..|exact Ht']; tea]
+| [tNatElim _ _ _ _ ⇉ _] => solve [eapply simNf_tNatElim_zero; [..|exact Ht']; tea|eapply simNf_tNatElim_succ; [..|exact Ht']; tea]
+| [tFst _ ⇉ _] => solve [eapply simNf_tFst_pair; [..|exact Ht']; tea]
+| [tSnd _ ⇉ _] => solve [eapply simNf_tSnd_pair; [..|exact Ht']; tea]
+| [tIdElim _ _ _ _ _ _ ⇉ _] => solve [eapply simNf_tIdElim_refl; [..|exact Ht']; tea]
+| [tTransport _ _ _ _ _ _ ⇉ _] => solve [eapply simNf_tTransport_eval; [..|exact Ht']; tea]
+| [tInject _ _ _ _ ⇉ _] => solve [eapply simNf_tInject_refl; [..|exact Ht']; tea|eapply simNf_tInject_refl; [..|exact Ht']; tea; apply simNf_tRefl]
+| [tQuote _ _ ⇉ _] => solve [eapply simNf_tQuote_eval; [..|exact Ht']; tea]
+end.
+all: inversion Ht'; subst.
+(* Impossible combinations of a neutral and a redex *)
+all: try match goal with
+| H : [?t ↓ ?n], Hn : whne ?n |- _ => inversion H; subst; now inv_whne
+end.
+all: try match goal with
+| H : ~ eqnf ?x₀ ?y₀ |- _ => elim H; eapply simNf_common; tea; fail
+| H : [?t ⇊ ?r], Ht : dnf ?t, Hc : ~ closed0 ?r |- _ =>
+  assert (t = r) by (now eapply bigstep_dnf_det); subst; contradiction
+end.
+all: simall.
+all: repeat match goal with H : whne ?t -> whne _, H' : whne ?t |- _ => specialize (H H') end.
+(* Weak-head neutral terms *)
+all: try match goal with |- simNf false _ _ => eexists; prod_splitter; [first [
+    eapply redalg_app; tea|eapply redalg_natElim; tea|eapply redalg_natEmpty; tea
+  | eapply redalg_fst; tea|eapply redalg_snd; tea|eapply redalg_idElim; tea|eapply redalg_inject; tea
+  | eapply redalg_transport; eauto using isnf_red, isnf_dnf|eapply redalg_quote; eauto using isnf_red]
+  |intros _; constructor; eauto using isnf_dnf|constructor; tea] end.
+(* Deep constructors and neutral terms *)
+all: try match goal with |- simNf true _ _ => eexists; prod_splitter; [solve [
+    eauto using dnf_isNf, dnf, dne, isNf_tProd, isNf_tLambda, isNf_tSig, isNf_tId, isNf_tRefl, isNf_tSucc, isNf_tEmptyPropElim, isNf_tPair
+  | eapply isNf_exp; [eapply redalg_app; tea|]; eapply isNf_tApp; tea
+  | eapply isNf_exp; [eapply redalg_natElim; tea|]; eapply isNf_tNatElim; tea
+  | eapply isNf_exp; [eapply redalg_natEmpty; tea|]; eapply isNf_tEmptyElim; tea
+  | eapply isNf_exp; [eapply redalg_fst; tea|]; eapply isNf_tFst; tea
+  | eapply isNf_exp; [eapply redalg_snd; tea|]; eapply isNf_tSnd; tea
+  | eapply isNf_exp; [eapply redalg_idElim; tea|]; eapply isNf_tIdElim; tea
+  | eapply isNf_exp; [eapply redalg_inject; tea|]; eapply isNf_tInject; tea]
+  |unfold eqnf in *; cbn; repeat match goal with H : erase _ = erase _ |- _ => rewrite H; clear H end; reflexivity
+  |constructor; tea] end.
+(* Weak-head transport and quote *)
++ match goal with H : ~ eqnf _ _ |- _ => intros Heq; apply H; unfold eqnf in *; congruence end.
++ match goal with H : ~ closed0 _, He : eqnf _ _ |- _ => unfold closed0; now rewrite <- (eqnf_is_closedn _ _ 0 He) end.
+(* η-contraction of functions *)
++ destruct (isNf_eta_tLambda _ _ Hr) as (r₀&?&[[B ?]|?]); subst; (eexists; prod_splitter; [tea|..]).
+  - now apply eqnf_tLambda.
+  - now constructor.
+  - now apply eqnf_tLambda_whne.
+  - now constructor.
+(* η-contraction of pairs *)
++ destruct (isNf_eta_tPair _ _ _ Hr0 Hr) as (r₀&?&[(A'&B'&?)|[]]); subst; (eexists; prod_splitter; [tea|..]).
+  - now apply eqnf_tPair.
+  - now constructor.
+  - now apply eqnf_tPair_whne.
+  - now constructor.
+(* Transport *)
++ assert (~ eqnf r2 r).
+  { match goal with H : ~ eqnf _ _ |- _ => intros Heq; apply H; unfold eqnf in *; congruence end. }
+  eexists; prod_splitter.
+  - eapply isNf_exp; [eapply redalg_transport; eauto using isnf_red, isnf_dnf|].
+    apply isNf_tTransport; eauto using isnf_dnf.
+  - now apply eqnf_tTransport.
+  - now constructor.
+(* Quote *)
++ assert (~ closed0 r).
+  { match goal with H : ~ closed0 _ |- _ => unfold closed0; now rewrite <- (eqnf_is_closedn _ _ 0 He) end. }
+  eexists; prod_splitter.
+  - eapply isNf_exp; [eapply redalg_quote; eauto using isnf_red|].
+    apply isNf_tQuote; eauto using dnf_isNf, isnf_dnf.
+  - now apply eqnf_tQuote.
+  - now constructor.
+Qed.
+
+(** ** Consequences *)
+
+Corollary isNf_sim : forall t u t₀, [t ⇉ u] -> isNf t t₀ -> ∑ u₀, isNf u u₀ × eqnf t₀ u₀.
+Proof.
+intros * H [].
+edestruct (bigstep_sim true t t₀) as (u₀&?&?&?); [now apply dredalg_bigstep|tea|].
+now exists u₀.
+Qed.
+
+Inductive sim_clos : term -> term -> Set :=
+| sim_clos_refl : forall t, sim_clos t t
+| sim_clos_step : forall t u r, [t ⇉ u] -> sim_clos u r -> sim_clos t r.
+
+Notation "[ t ⇉* u ]" := (sim_clos t u) (at level 0, t, u at level 50).
+
+Lemma sim_clos_trans : forall t u r, [t ⇉* u] -> [u ⇉* r] -> [t ⇉* r].
+Proof.
+intros t u r Hl; revert r; induction Hl; eauto using sim_clos.
+Qed.
+
+#[export] Instance PreOrder_sim_clos : CRelationClasses.PreOrder sim_clos.
+Proof.
+split.
++ intros ?; constructor.
++ intros ??? **; now eapply sim_clos_trans.
+Qed.
+
+Lemma sim_one : forall t u, [t ⇉ u] -> [t ⇉* u].
+Proof.
+eauto using sim_clos.
+Qed.
+
+Lemma dredalg_sim_clos : forall deep t u, @RedClosureAlg deep t u -> [t ⇉* u].
+Proof.
+induction 1; eauto using sim_clos, dred_sim.
+Qed.
+
+Lemma sim_clos_app : forall t t' u u', [t ⇉* t'] -> [u ⇉* u'] -> [tApp t u ⇉* tApp t' u'].
+Proof.
+intros * Ht Hu; transitivity (tApp t' u).
++ clear Hu; induction Ht; eauto using sim_clos, sim, sim_refl_term.
++ clear Ht; induction Hu; eauto using sim_clos, sim, sim_refl_term.
+Qed.
+
+Lemma isNf_sim_clos : forall t u t₀, [t ⇉* u] -> isNf t t₀ -> ∑ u₀, isNf u u₀ × eqnf t₀ u₀.
+Proof.
+intros t u t₀ H; revert t₀; induction H as [|t u r Hr _ IH]; intros t₀ Ht.
++ exists t₀; split; [tea|reflexivity].
++ destruct (isNf_sim _ _ _ Hr Ht) as (u₀&Hu&?).
+  destruct (IH _ Hu) as (r₀&?&?).
+  exists r₀; split; [tea|]; eapply Transitive_eqnf; tea.
+Qed.
+
+(** Normal forms only depend on the erasure of reducts *)
+Lemma eqnf_isNf_sim_clos : forall t u p q t₀ u₀,
+  [t ⇉* p] -> [u ⇉* q] -> eqnf p q -> isNf t t₀ -> isNf u u₀ -> eqnf t₀ u₀.
+Proof.
+intros t u p q t₀ u₀ Ht Hu Heq Ht₀ Hu₀.
+assert (Hp : [t ⇉* erase p]) by (transitivity p; [tea|apply sim_one, sim_erase]).
+assert (Hq : [u ⇉* erase p]).
+{ rewrite Heq; transitivity q; [tea|apply sim_one, sim_erase]. }
+destruct (isNf_sim_clos _ _ _ Hp Ht₀) as (r₀&?&?).
+destruct (isNf_sim_clos _ _ _ Hq Hu₀) as (r₁&?&?).
+assert (r₀ = r₁) by (now eapply isNf_irr); subst.
+eapply Transitive_eqnf; [tea|now apply Symmetric_eqnf].
+Qed.
+
+Lemma eqnf_isNf_app : forall f f₀ g g₀ a a₀ b b₀ v₀ w₀,
+  isNf f f₀ -> isNf g g₀ -> isNf a a₀ -> isNf b b₀ ->
+  isNf (tApp f a) v₀ -> isNf (tApp g b) w₀ ->
+  eqnf f₀ g₀ -> eqnf a₀ b₀ ->
+  eqnf v₀ w₀.
+Proof.
+intros * [] [] [] [] ????.
+eapply (eqnf_isNf_sim_clos (tApp f a) (tApp g b) (tApp f₀ a₀) (tApp g₀ b₀)); tea.
++ apply sim_clos_app; now eapply dredalg_sim_clos.
++ apply sim_clos_app; now eapply dredalg_sim_clos.
++ now apply eqnf_tApp.
+Qed.

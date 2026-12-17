@@ -224,38 +224,51 @@ Proof.
   intros; cbn; now asimpl.
 Qed.
 
+Lemma wk0_inj (ρ : weakening) : ren_inj ρ.
+Proof.
+induction ρ; simpl.
+- intros m n; eauto.
+- intros m n [=]; now apply IHρ.
+- now apply upRen_term_term_inj.
+Qed.
+
+Lemma wk_inj {Γ Δ} (ρ : Δ ≤ Γ) : ren_inj ρ.
+Proof.
+apply wk0_inj.
+Qed.
+
 Section RenWlWhnf.
 
   Context {Γ Δ} (ρ : Δ ≤ Γ).
 
   Lemma whne_ren_wl t : whne t -> whne (t⟨ρ⟩).
   Proof.
-    apply whne_ren.
+    apply whne_ren, wk_inj.
   Qed.
 
   Lemma whnf_ren_wl t : whnf t -> whnf (t⟨ρ⟩).
   Proof.
-    apply whnf_ren.
+    apply whnf_ren, wk_inj.
   Qed.
 
   Lemma isType_ren_wl A : isType A -> isType (A⟨ρ⟩).
   Proof.
-    apply isType_ren.
+    apply isType_ren, wk_inj.
   Qed.
 
   Lemma isPosType_ren_wl A : isPosType A -> isPosType (A⟨ρ⟩).
   Proof.
-    apply isPosType_ren.
+    apply isPosType_ren, wk_inj.
   Qed.
 
   Lemma isFun_ren_wl f : isFun f -> isFun (f⟨ρ⟩).
   Proof.
-    apply isFun_ren.
+    apply isFun_ren, wk_inj.
   Qed.
 
   Lemma isPair_ren_wl f : isPair f -> isPair (f⟨ρ⟩).
   Proof.
-    apply isPair_ren.
+    apply isPair_ren, wk_inj.
   Qed.
 
   Lemma isCanonical_ren_wl t : isCanonical t <~> isCanonical (t⟨ρ⟩).
@@ -435,10 +448,10 @@ Proof. now cbn. Qed.
 Lemma wk_comp {Γ Δ A f g} (ρ : Δ ≤ Γ) : (comp A f g)⟨ρ⟩ = comp A⟨ρ⟩ f⟨ρ⟩ g⟨ρ⟩.
 Proof. now bsimpl. Qed.
 
-Lemma wk_Id {A x y Γ Δ} (ρ : Δ ≤ Γ) : tId A⟨ρ⟩ x⟨ρ⟩ y⟨ρ⟩ = (tId A x y)⟨ρ⟩.
+Lemma wk_Id {s A x y Γ Δ} (ρ : Δ ≤ Γ) : tId s A⟨ρ⟩ x⟨ρ⟩ y⟨ρ⟩ = (tId s A x y)⟨ρ⟩.
 Proof. now cbn. Qed.
 
-Lemma wk_refl {A x Γ Δ} (ρ : Δ ≤ Γ) : tRefl A⟨ρ⟩ x⟨ρ⟩ = (tRefl A x)⟨ρ⟩.
+Lemma wk_refl {s A x Γ Δ} (ρ : Δ ≤ Γ) : tRefl s A⟨ρ⟩ x⟨ρ⟩ = (tRefl s A x)⟨ρ⟩.
 Proof. now cbn. Qed.
 
 
@@ -450,7 +463,11 @@ Proof. now bsimpl. Qed.
 
 
 Lemma wk_idElim {A x P hr y e Δ Γ} (ρ : Δ ≤ Γ) :
-  tIdElim A⟨ρ⟩ x⟨ρ⟩ P⟨wk_up set (tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0)) (wk_up set A ρ)⟩ hr⟨ρ⟩ y⟨ρ⟩ e⟨ρ⟩ = (tIdElim A x P hr y e)⟨ρ⟩.
+  tIdElim A⟨ρ⟩ x⟨ρ⟩ P⟨wk_up set (tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0)) (wk_up set A ρ)⟩ hr⟨ρ⟩ y⟨ρ⟩ e⟨ρ⟩ = (tIdElim A x P hr y e)⟨ρ⟩.
+Proof.  now cbn. Qed.
+
+Lemma wk_transport {A x P hr y e Δ Γ} (ρ : Δ ≤ Γ) :
+  tTransport A⟨ρ⟩ x⟨ρ⟩ P⟨wk_up set A ρ⟩ hr⟨ρ⟩ y⟨ρ⟩ e⟨ρ⟩ = (tTransport A x P hr y e)⟨ρ⟩.
 Proof.  now cbn. Qed.
 
 Lemma wk_comp_lunit {Γ Δ} (ρ : Δ ≤ Γ) : wk_id ∘w ρ =1 ρ.
@@ -465,19 +482,6 @@ Proof. now bsimpl. Qed.
 
 Lemma wk1_irr {Γ Γ' s s' A A' t} : t⟨@wk1 Γ s A⟩ = t⟨@wk1 Γ' s' A'⟩.
 Proof. intros; now rewrite 2!wk1_ren_on. Qed.
-
-Lemma wk0_inj (ρ : weakening) : ren_inj ρ.
-Proof.
-induction ρ; simpl.
-- intros m n; eauto.
-- intros m n [=]; now apply IHρ.
-- now apply upRen_term_term_inj.
-Qed.
-
-Lemma wk_inj {Γ Δ} (ρ : Δ ≤ Γ) : ren_inj ρ.
-Proof.
-apply wk0_inj.
-Qed.
 
 Lemma var0_wk1_id {Γ s A t} : t[tRel 0 .: @wk1 Γ s A >> tRel] = t.
 Proof. now bsimpl. Qed.

@@ -12,9 +12,8 @@ theories/AutoSubst/Extra.v
 
 theories/Syntax/Computation.v
 theories/Syntax/Closed.v
+theories/Syntax/Erasure.v
 theories/Syntax/NormalEq.v
-theories/Syntax/Confluence.v
-theories/Syntax/Standardisation.v
 
 theories/Syntax/Context.v
 theories/Syntax/TermNotations.v
@@ -23,6 +22,7 @@ theories/Syntax/Weakening.v
 theories/Syntax/UntypedReduction.v
 theories/Syntax/Sections.v
 theories/Syntax/Nf.v
+theories/Syntax/Simulation.v
 theories/Syntax/All.v
 
 theories/GenericTyping.v
@@ -76,6 +76,7 @@ theories/LogicalRelation/Introductions/Empty.v
 theories/LogicalRelation/Introductions/Sigma.v
 theories/LogicalRelation/Introductions/Id.v
 theories/LogicalRelation/Introductions/EqComplete.v
+theories/LogicalRelation/Introductions/Transport.v
 
 theories/Validity/Validity.v
 theories/Validity/Irrelevance.v
@@ -92,6 +93,7 @@ theories/Validity/Introductions/Nat.v
 theories/Validity/Introductions/Empty.v
 theories/Validity/Introductions/Sigma.v
 theories/Validity/Introductions/Id.v
+theories/Validity/Introductions/Transport.v
 theories/Validity/Introductions/Quote.v
 theories/Validity/Introductions/Inject.v
 

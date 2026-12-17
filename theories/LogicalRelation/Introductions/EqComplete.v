@@ -1,51 +1,10 @@
 From LogRel Require Import Utils Syntax.All GenericTyping LogicalRelation.
-From LogRel.Syntax Require Import Confluence Standardisation.
+From LogRel.Syntax Require Import Simulation.
 From LogRel.LogicalRelation Require Import Properties.
 From LogRel.LogicalRelation.Introductions Require Import Universe Nat Sigma SimpleArr Id.
 
 Set Universe Polymorphism.
 Set Printing Primitive Projection Parameters.
-
-(* More rewriting theory *)
-
-Lemma sred_dnf_det_eqnf : forall t u v,
-  [t →s u] -> [t →s v] -> dnf u -> dnf v -> eqannot u v.
-Proof.
-intros * Hu Hv Hnfu Hnfv.
-destruct (sred_dredalg _ _ Hu) as (u₀&?&?); eauto.
-destruct (sred_dredalg _ _ Hv) as (v₀&?&?); eauto.
-assert (u₀ = v₀) by eauto using dredalg_det, dnf_eqannot; subst.
-now etransitivity; eauto.
-Qed.
-
-Lemma pred_gred_dnf_pushout : forall t u p q t₀ u₀,
-  [t ⇉* p] -> [u ⇉* q] -> [t ⇶* t₀] -> [u ⇶* u₀] -> eqnf p q -> dnf t₀ -> dnf u₀ ->
-  eqnf t₀ u₀.
-Proof.
-intros * Hp Hq Ht Hu Heq Hnft Hnfu.
-assert [t ⇉* t₀] by now apply dredalg_pred_clos.
-assert [u ⇉* u₀] by now apply dredalg_pred_clos.
-destruct (pred_confluent t p t₀) as (r₀&?&?); tea.
-destruct (pred_confluent u q u₀) as (s₀&?&?); tea.
-assert (eqannot t₀ r₀) by now apply dnf_pred_clos_id.
-assert (eqannot u₀ s₀) by now apply dnf_pred_clos_id.
-assert (dnf r₀) by now eapply dnf_eqannot.
-assert (dnf s₀) by now eapply dnf_eqannot.
-assert (eqnf t₀ r₀).
-{ unfold eqnf; rewrite !erase_unannot_etared; congruence. }
-assert (eqnf u₀ s₀).
-{ unfold eqnf; rewrite !erase_unannot_etared; congruence. }
-etransitivity; [tea|]; etransitivity; [|symmetry; tea].
-assert [p →s r₀] by now apply pred_sred.
-assert [q →s s₀] by now apply pred_sred.
-destruct (sred_erased p (erase p) r₀) as (r₁&?&Hr₁); eauto using erase_erased.
-destruct (sred_erased q (erase q) s₀) as (s₁&?&Hs₁); eauto using erase_erased.
-rewrite <- Heq in Hs₁.
-assert (eqannot r₁ s₁) by eauto using sred_dnf_det_eqnf, erased_dnf.
-etransitivity; [now apply erased_eqnf|].
-etransitivity; [|symmetry; now apply erased_eqnf].
-now apply eqannot_eqnf.
-Qed.
 
 Section EquationalCompleteness.
 
@@ -145,12 +104,12 @@ indLR rA; cbn.
   - apply var0; tea; now bsimpl.
   - exists (tSig dom₀ cod₀); apply isNf_tSig; tea.
     now rewrite var0_wk1_id in Hcod.
-+ intros [T ? lhs ? rhs ? ?? ?? rL rR]; cbn; intros [T₀].
-  enough (∑ A₀, isNf (tId T lhs rhs) A₀) as [A₀].
++ intros s [T ? lhs ? rhs ? ?? ?? rL rR]; cbn; intros [T₀].
+  enough (∑ A₀, isNf (tId s T lhs rhs) A₀) as [A₀].
   { exists A₀; now eapply isNf_TypeRedWf_exp. }
   apply hasNf_red in rL as [lhs₀].
   apply hasNf_red in rR as [rhs₀].
-  exists (tId T₀ lhs₀ rhs₀); now apply isNf_tId.
+  exists (tId s T₀ lhs₀ rhs₀); now apply isNf_tId.
 Qed.
 
 Lemma isNf_tSucc_inv : forall t t₀, isNf (tSucc t) (tSucc t₀) -> isNf t t₀.
@@ -186,10 +145,10 @@ inversion Hr; subst.
 prod_splitter; split; eauto using bigstep_dredalg, bigstep_dnf.
 Qed.
 
-Lemma isNf_tId_inv : forall A A₀ t t₀ u u₀, isNf (tId A t u) (tId A₀ t₀ u₀) -> isNf A A₀ × isNf t t₀ × isNf u u₀.
+Lemma isNf_tId_inv : forall s A A₀ t t₀ u u₀, isNf (tId s A t u) (tId s A₀ t₀ u₀) -> isNf A A₀ × isNf t t₀ × isNf u u₀.
 Proof.
 intros * [Hred Hnf].
-assert (Hr : [tId A t u ⇊ tId A₀ t₀ u₀]) by now apply dredalg_bigstep.
+assert (Hr : [tId s A t u ⇊ tId s A₀ t₀ u₀]) by now apply dredalg_bigstep.
 inversion Hr; subst.
 split; [|split]; split; eauto using bigstep_dredalg, bigstep_dnf.
 Qed.
@@ -200,27 +159,7 @@ Lemma eqnf_nfeval_app_compat : forall f f₀ g g₀ a a₀ b b₀ v₀ w₀,
   eqnf f₀ g₀ -> eqnf a₀ b₀ ->
   eqnf v₀ w₀.
 Proof.
-intros * [] [] [] [] [] [] Heq1 Heq2.
-assert (eqnf (tApp f₀ a₀) (tApp g₀ b₀)) by now apply eqnf_tApp.
-assert [f ⇉* f₀] by now apply dredalg_pred_clos.
-assert [g ⇉* g₀] by now apply dredalg_pred_clos.
-assert [a ⇉* a₀] by now apply dredalg_pred_clos.
-assert [b ⇉* b₀] by now apply dredalg_pred_clos.
-assert [tApp f a ⇉* tApp f₀ a] by now apply pred_clos_app.
-assert [tApp g b ⇉* tApp g₀ b] by now apply pred_clos_app.
-assert (Happ : forall t u u', [u ⇉* u'] -> [tApp t u ⇉* tApp t u']).
-{ clear; intros t u u' Hr; revert t.
-  induction Hr; intros f.
-  + constructor.
-  + econstructor; [|apply IHHr].
-    constructor; [now apply pred_refl|tea]. }
-assert [tApp f₀ a ⇉* tApp f₀ a₀] by now apply Happ.
-assert [tApp g₀ b ⇉* tApp g₀ b₀] by now apply Happ.
-assert [tApp f a ⇉* tApp f₀ a₀] by now eapply pred_trans.
-assert [tApp g b ⇉* tApp g₀ b₀] by now eapply pred_trans.
-assert [tApp f a ⇉* v₀] by now apply dredalg_pred_clos.
-assert [tApp g b ⇉* w₀] by now apply dredalg_pred_clos.
-eauto using pred_gred_dnf_pushout.
+exact eqnf_isNf_app.
 Qed.
 
 Lemma eqnf_nfeval_subst_compat : forall f f₀ g g₀ a a₀ b b₀ v₀ w₀,
@@ -263,8 +202,8 @@ Inductive same_head : term -> term -> Set :=
 | same_head_Empty : forall s, same_head (tEmpty s) (tEmpty s)
 | same_head_Sig : forall A1 A2 B1 B2, same_head (tSig A1 B1) (tSig A2 B2)
 | same_head_Pair : forall A1 A2 B1 B2 a1 a2 b1 b2, same_head (tPair A1 B1 a1 b1) (tPair A2 B2 a2 b2)
-| same_head_Id : forall A1 A2 t1 t2 u1 u2, same_head (tId A1 t1 u1) (tId A2 t2 u2)
-| same_head_Refl : forall A1 A2 t1 t2, same_head (tRefl A1 t1) (tRefl A2 t2)
+| same_head_Id : forall s A1 A2 t1 t2 u1 u2, same_head (tId s A1 t1 u1) (tId s A2 t2 u2)
+| same_head_Refl : forall s A1 A2 t1 t2, same_head (tRefl s A1 t1) (tRefl s A2 t2)
 | same_head_whne : forall w1 w2, whne w1 -> whne w2 -> same_head w1 w2.
 
 Lemma whne_same_head_refl : forall t, whne t -> same_head t t.
@@ -522,7 +461,7 @@ inversion 1; subst; try constructor.
 now apply whne_without_eta.
 Qed.
 
-Lemma IdPropEq_without_eta : forall Γ A B (r : IdRedTyPack Γ A B) t u, IdRedTmEq.IdPropEq r t u -> without_eta t.
+Lemma IdPropEq_without_eta : forall Γ A B (r : IdRedTyPack Γ set A B) t u, IdRedTmEq.IdPropEq r t u -> without_eta t.
 Proof.
 intros * Heq.
 inversion Heq; subst; eauto using whnf.
@@ -536,7 +475,7 @@ Proof.
 intros t u Ht Hu Heq Hwt Hwu.
 induction Ht; try (now elim Hwt); induction Hu; try (now elim Hwu); try discriminate Heq; try now constructor.
 all: try (match goal with [ H : whne _ |- _ ] => inversion H; subst end; discriminate Heq).
-injection Heq; intros; subst; constructor.
+all: injection Heq; intros; subst; constructor.
 Qed.
 
 Lemma isNf_without_eta : forall t t₀, isNf t t₀ -> whnf t -> without_eta t -> without_eta t₀.
@@ -595,7 +534,7 @@ inversion Heq; subst; eauto using whnf.
 constructor; now eapply NeNf_whne.
 Qed.
 
-Lemma IdPropEq_whnf : forall Γ A B (r : IdRedTyPack Γ A B) t u, IdRedTmEq.IdPropEq r t u -> whnf t.
+Lemma IdPropEq_whnf : forall Γ A B (r : IdRedTyPack Γ set A B) t u, IdRedTmEq.IdPropEq r t u -> whnf t.
 Proof.
 intros * Heq.
 inversion Heq; subst; eauto using whnf.
@@ -821,11 +760,13 @@ unshelve econstructor.
     eauto using eqnf_nfeval_snd_compat.
 Qed.
 
-Lemma eqnf_complete_Id : forall Γ l A A',
-  forall IA : [Γ ||-Id< l > A ≅ A'],
+Lemma eqnf_complete_Id : forall Γ l s A A',
+  forall IA : [Γ ||-Id< l > A ≅ A' @ s],
   eqnf_complete (IdRedTy.tyRed IA) -> eqnf_complete (LRId' IA).
 Proof.
-intros * HA t t₀ u u₀ rt ru ?? Heq; cbn in *.
+intros * HA t t₀ u u₀ rt ru ?? Heq; destruct s; cbn in *.
+2:{ (* All inhabitants are neutral *)
+  eapply (irrelRedTmProp (LRId' IA)); tea. }
 destruct rt as [nft nft' ??? Hrt], ru as [nfu nfu' ??? Hru]; cbn in *.
 assert (isNf nft t₀) by eauto using isNf_TermRedWf_red.
 assert (isNf nfu u₀) by eauto using isNf_TermRedWf_red.
@@ -834,17 +775,17 @@ assert (whnf nfu) by eauto using IdPropEq_whnf.
 assert (without_eta nft) by now eapply IdPropEq_without_eta.
 assert (without_eta nfu) by now eapply IdPropEq_without_eta.
 assert (Hh : same_head nft nfu) by now eapply isNf_eqnf_same_head.
-assert [Γ |- nft ≅ nfu : tId (IdRedTy.tyL IA) (IdRedTy.lhsL IA) (IdRedTy.rhsL IA) @ set].
+assert [Γ |- nft ≅ nfu : tId set (IdRedTy.tyL IA) (IdRedTy.lhsL IA) (IdRedTy.rhsL IA) @ set].
 { now eapply sncmp_convtm. }
 exists nft nfu; tea; cbn in *.
 induction Hrt as [A_ ? t_ ?|ne]; cbn in *.
-+ assert (Hinv : ∑ B_, ∑ u_, nfu = tRefl B_ u_).
++ assert (Hinv : ∑ B_, ∑ u_, nfu = tRefl set B_ u_).
   { inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end].
     do 2 eexists; reflexivity. }
   destruct Hinv as (B_&u_&?); subst.
   inversion Hru; subst.
   * constructor; tea.
-  * assert (Hne : whne (tRefl B_ u_)) by eauto using NeNf_whne.
+  * assert (Hne : whne (tRefl set B_ u_)) by eauto using NeNf_whne.
     inversion Hne.
 + assert (whne ne) by now eapply NeNf_whne.
   assert (Hne : whne nfu) by now eapply whne_same_head_whne.
@@ -1091,33 +1032,33 @@ indLR rA; cbn in *.
   eapply redTy_sig_eqn_complete; tea.
   - intros; eapply Hdom; tea; reflexivity.
   - intros; eapply Hcod; tea; reflexivity.
-+ intros [tyL ? lhsL ? rhsL ?]; cbn; intros IHA ???? rB ?? Heq; subst l.
++ intros s [tyL ? lhsL ? rhsL ?]; cbn; intros IHA ???? rB ?? Heq; subst l.
   destruct (redFwd' rB) as [rB' _]; symmetry in rB'.
   destruct (whredtyL rB) as [B' HB]; cbn [tyred_whnf] in *.
-  assert (isNf (tId tyL lhsL rhsL) A₀) by eauto using isNf_TypeRedWf_red.
+  assert (isNf (tId s tyL lhsL rhsL) A₀) by eauto using isNf_TypeRedWf_red.
   assert (isNf B' B₀) by eauto using isNf_TypeRedWf_red.
   assert (whnf B') by now apply isType_whnf.
   assert (without_eta B') by now apply isType_without_eta.
-  assert (Hh : same_head (tId tyL lhsL rhsL) B').
+  assert (Hh : same_head (tId s tyL lhsL rhsL) B').
   { eapply isNf_eqnf_same_head; eauto using whnf, whne_without_eta; constructor. }
-  assert (∑ tyB, ∑ lhsB, ∑ rhsB, B' = tId tyB lhsB rhsB) as (tyB&lhsB&rhsB&?); [|subst].
+  assert (∑ tyB, ∑ lhsB, ∑ rhsB, B' = tId s tyB lhsB rhsB) as (tyB&lhsB&rhsB&?); [|subst].
   { inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end].
     do 3 eexists; reflexivity. }
   eapply redSubst, tyr_wf_red; [|tea].
   symmetry; eapply redSubst, tyr_wf_red; [|tea]; symmetry.
   apply invLRId in rB'; destruct rB' as [tyB' ? lhsB' ? rhsB' ?].
-  assert (Hinv : tId tyB lhsB rhsB = tId tyB' lhsB' rhsB').
+  assert (Hinv : tId s tyB lhsB rhsB = tId s tyB' lhsB' rhsB').
   { eapply redtywf_whnf; eauto using whnf. }
   injection Hinv; intros; subst tyB' lhsB' rhsB'; clear Hinv.
 
-  assert (Hnf : ∑ tyL₀, ∑ lhsL₀, ∑ rhsL₀, A₀ = tId tyL₀ lhsL₀ rhsL₀).
-  { assert (Hh' : same_head (tId tyL lhsL rhsL) A₀) by eauto using isNf_whnf_same_head, whnf.
+  assert (Hnf : ∑ tyL₀, ∑ lhsL₀, ∑ rhsL₀, A₀ = tId s tyL₀ lhsL₀ rhsL₀).
+  { assert (Hh' : same_head (tId s tyL lhsL rhsL) A₀) by eauto using isNf_whnf_same_head, whnf.
     inversion Hh'; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end].
     all: do 3 eexists; reflexivity. }
   destruct Hnf as (tyL₀&lhsL₀&rhsL₀&?); subst.
 
-  assert (Hnf : ∑ tyB₀, ∑ lhsB₀, ∑ rhsB₀, B₀ = tId tyB₀ lhsB₀ rhsB₀).
-  { assert (Hh' : same_head (tId tyB lhsB rhsB) B₀) by eauto using isNf_whnf_same_head, whnf.
+  assert (Hnf : ∑ tyB₀, ∑ lhsB₀, ∑ rhsB₀, B₀ = tId s tyB₀ lhsB₀ rhsB₀).
+  { assert (Hh' : same_head (tId s tyB lhsB rhsB) B₀) by eauto using isNf_whnf_same_head, whnf.
     inversion Hh'; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end].
     all: do 3 eexists; reflexivity. }
   destruct Hnf as (tyB₀&lhsB₀&rhsB₀&?); subst.

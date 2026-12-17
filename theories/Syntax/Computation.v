@@ -17,10 +17,10 @@ Definition tCode := tNat.
 Definition tPNat := arr tNat tNat.
 
 (* tIsVal m n ~ m = S n *)
-Definition tIsVal m n := tId tNat m (tSucc n).
+Definition tIsVal m n := tId set tNat m (tSucc n).
 
 (* tIsNil m ~ m = 0 *)
-Definition tIsNil m := tId tNat m tZero.
+Definition tIsNil m := tId set tNat m tZero.
 
 (* tShift α := fun k : nat => α (S k) *)
 Definition tShift (α : term) := tLambda tNat (tApp α⟨↑⟩ (tSucc (tRel 0))).
@@ -98,14 +98,14 @@ end.
 
 (* Builds the type [0 = 0 × ... × 0 = 0 × tSucc v = tSucc v] *)
 Fixpoint qEvalTy (n : nat) (v : nat) := match n with
-| 0 => tId tNat (tSucc (qNat v)) (tSucc (qNat v))
-| S n => tAnd (tId tNat tZero tZero) (qEvalTy n v)
+| 0 => tId set tNat (tSucc (qNat v)) (tSucc (qNat v))
+| S n => tAnd (tId set tNat tZero tZero) (qEvalTy n v)
 end.
 
 (* Builds a canonical proof of [0 = 0 × ... × 0 = 0 × tSucc v = tSucc v] *)
 Fixpoint qEvalTm (n : nat) (v : nat) := match n with
-| 0 => tRefl tNat (tSucc (qNat v))
-| S n => tPair (tId tNat tZero tZero) (qEvalTy n v) (tRefl tNat tZero) (qEvalTm n v)
+| 0 => tRefl set tNat (tSucc (qNat v))
+| S n => tPair (tId set tNat tZero tZero) (qEvalTy n v) (tRefl set tNat tZero) (qEvalTm n v)
 end.
 
 Lemma uNat_qNat : forall n, uNat (qNat n) = Some n.

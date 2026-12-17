@@ -39,7 +39,7 @@ Lemma isNf_wk : forall {Γ Δ} t t₀ (ρ : Δ ≤ Γ), isNf t t₀ -> isNf t⟨
 Proof.
 intros * []; split.
 + eauto using gcredalg_wk, wk_inj.
-+ now apply dnf_ren.
++ now apply dnf_ren; [apply wk_inj|].
 Qed.
 
 Lemma isNf_wk_rev : forall {Γ Δ} t t₀ (ρ : Δ ≤ Γ), isNf t⟨ρ⟩ t₀⟨ρ⟩ -> isNf t t₀.
@@ -105,6 +105,12 @@ Proof.
 intros * []; exists t₀ t₀; now econstructor.
 Qed.
 
+Lemma eqNf_dnf : forall t u, dnf t -> dnf u -> eqNf t u -> eqnf t u.
+Proof.
+intros t u ?? [t₀ u₀ Ht Hu Heq].
+apply isNf_dnf_det in Ht; [|tea]; apply isNf_dnf_det in Hu; [|tea]; now subst.
+Qed.
+
 Lemma isNf_tProd : forall A A₀ B B₀, isNf A A₀ -> isNf B B₀ -> isNf (tProd A B) (tProd A₀ B₀).
 Proof.
 intros * [] []; split; eauto using dredalg_prod, dnf.
@@ -120,14 +126,17 @@ Proof.
 intros * [] []; split; eauto using dredalg_sig, dnf.
 Qed.
 
-(* Lemma isNf_tPair : forall p p₀, isNf (tFst p) isNf (tPair p p₀. *)
+Lemma isNf_tPair : forall A B a a₀ b b₀, isNf a a₀ -> isNf b b₀ -> isNf (tPair A B a b) (tPair A B a₀ b₀).
+Proof.
+intros * [] []; split; eauto using dredalg_pair, dnf.
+Qed.
 
-Lemma isNf_tId : forall A A₀ t t₀ u u₀, isNf A A₀ -> isNf t t₀ -> isNf u u₀ -> isNf (tId A t u) (tId A₀ t₀ u₀).
+Lemma isNf_tId : forall s A A₀ t t₀ u u₀, isNf A A₀ -> isNf t t₀ -> isNf u u₀ -> isNf (tId s A t u) (tId s A₀ t₀ u₀).
 Proof.
 intros * [] [] []; split; eauto using dredalg_id, dnf.
 Qed.
 
-Lemma isNf_tRefl : forall A A₀ t t₀, isNf A A₀ -> isNf t t₀ -> isNf (tRefl A t) (tRefl A₀ t₀).
+Lemma isNf_tRefl : forall s A A₀ t t₀, isNf A A₀ -> isNf t t₀ -> isNf (tRefl s A t) (tRefl s A₀ t₀).
 Proof.
 intros * [] []; split; eauto using dredalg_refl, dnf.
 Qed.
@@ -172,6 +181,13 @@ Lemma isNf_tIdElim : forall A A₀ x x₀ P P₀ hr hr₀ y y₀ e e₀,
   whne e -> isNf A A₀ -> isNf x x₀ -> isNf P P₀ -> isNf hr hr₀ -> isNf y y₀ -> isNf e e₀ -> isNf (tIdElim A x P hr y e) (tIdElim A₀ x₀ P₀ hr₀ y₀ e₀).
 Proof.
 intros * ? [] [] [] [] [] []; split; eauto using dredalg_idElim, dnf, dne, dne_dnf_whne, dredalg_whne.
+Qed.
+
+Lemma isNf_tTransport : forall A A₀ x P P₀ hr hr₀ y e,
+  dnf x -> dnf y -> ~ eqnf x y ->
+  isNf A A₀ -> isNf P P₀ -> isNf hr hr₀ -> isNf (tTransport A x P hr y e) (tTransport A₀ x P₀ hr₀ y e).
+Proof.
+intros * ??? [] [] []; split; eauto using dredalg_transport, dnf, dne.
 Qed.
 
 Lemma isNf_tQuote : forall A A₀ t t₀,
@@ -323,15 +339,15 @@ destruct Heq₀ as [(A₀&B₀&?)|[]]; destruct Heq₁ as [(A₁&B₁&?)|[]]; su
 + unfold eqnf in Heqp; cbn in Heqp; congruence.
 Qed.
 
-Lemma eqNf_tId : forall A A' t t' u u', eqNf A A' -> eqNf t t' -> eqNf u u' -> eqNf (tId A t u) (tId A' t' u').
+Lemma eqNf_tId : forall s A A' t t' u u', eqNf A A' -> eqNf t t' -> eqNf u u' -> eqNf (tId s A t u) (tId s A' t' u').
 Proof.
-intros * [A₀ A₁] [t₀ t₁] [u₀ u₁]; exists (tId A₀ t₀ u₀) (tId A₁ t₁ u₁);
+intros * [A₀ A₁] [t₀ t₁] [u₀ u₁]; exists (tId s A₀ t₀ u₀) (tId s A₁ t₁ u₁);
 eauto using isNf_tId, eqnf_tId.
 Qed.
 
-Lemma eqNf_tRefl : forall A A' t t', eqNf A A' -> eqNf t t' -> eqNf (tRefl A t) (tRefl A' t').
+Lemma eqNf_tRefl : forall s A A' t t', eqNf A A' -> eqNf t t' -> eqNf (tRefl s A t) (tRefl s A' t').
 Proof.
-intros * [A₀ A₁] [t₀ t₁]; exists (tRefl A₀ t₀) (tRefl A₁ t₁);
+intros * [A₀ A₁] [t₀ t₁]; exists (tRefl s A₀ t₀) (tRefl s A₁ t₁);
 eauto using isNf_tRefl, eqnf_tRefl.
 Qed.
 
@@ -384,6 +400,14 @@ Lemma eqNf_tIdElim : forall A A' x x' P P' hr hr' y y' e e',
 Proof.
 intros * ?? [A₀ A₁] [x₀ x₁] [P₀ P₁] [hr₀ hr₁] [y₀ y₁] [e₀ e₁]; exists (tIdElim A₀ x₀ P₀ hr₀ y₀ e₀) (tIdElim A₁ x₁ P₁ hr₁ y₁ e₁);
 eauto using isNf_tIdElim, eqnf_tIdElim.
+Qed.
+
+Lemma eqNf_tTransport : forall A A' x x' P P' hr hr' y y' e e',
+  dnf x -> dnf x' -> dnf y -> dnf y' -> ~ eqnf x y -> ~ eqnf x' y' -> eqnf x x' -> eqnf y y' ->
+  eqNf A A' -> eqNf P P' -> eqNf hr hr' -> eqNf (tTransport A x P hr y e) (tTransport A' x' P' hr' y' e').
+Proof.
+intros * ???????? [A₀ A₁] [P₀ P₁] [hr₀ hr₁]; exists (tTransport A₀ x P₀ hr₀ y e) (tTransport A₁ x' P₁ hr₁ y' e');
+eauto using isNf_tTransport, eqnf_tTransport.
 Qed.
 
 Lemma eqNf_tQuote : forall A A' t t',
@@ -469,10 +493,18 @@ intros [] * ?? HA Hx HP Hhr Hy He; cbn in *; [now apply eqNf_tIdElim|destruct Hh
 split; apply eqNf_tIdElim; eauto using eqNf_refl_l, eqNf_refl_r.
 Qed.
 
+Lemma eqNfAt_tTransport : forall s A A' x x' P P' hr hr' y y' e e',
+  dnf x -> dnf x' -> dnf y -> dnf y' -> ~ eqnf x y -> ~ eqnf x' y' -> eqnf x x' -> eqnf y y' ->
+  eqNf A A' -> eqNf P P' -> eqNfAt s hr hr' -> eqNfAt s (tTransport A x P hr y e) (tTransport A' x' P' hr' y' e').
+Proof.
+intros [] * ???????? HA HP Hhr; cbn in *; [now apply eqNf_tTransport|destruct Hhr].
+split; apply eqNf_tTransport; eauto using eqNf_refl_l, eqNf_refl_r; reflexivity.
+Qed.
+
 (** ** Hereditarily neutral terms *)
 
 (** A term is hereditarily neutral when its normal form is neutral and, if the latter is blocked
-  on an elimination of the empty proposition, then the eliminated proof is hereditarily neutral in
+  on an elimination of the empty proposition or on a transport, then the eliminated proof is hereditarily neutral in
   turn. Reduction never looks at this proof as it is irrelevant, hence its normalization is not a
   consequence of that of the whole term and must be recorded separately. Being inductive, this
   predicate ensures that one cannot chase proofs of the empty proposition forever. *)
@@ -484,7 +516,7 @@ Lemma HNe_wk : forall {Γ Δ} t (ρ : Δ ≤ Γ), HNe t -> HNe t⟨ρ⟩.
 Proof.
 intros * Ht; induction Ht as [t t₀ ? ? _ IH]; exists t₀⟨ρ⟩.
 + now apply isNf_wk.
-+ now apply dne_ren.
++ now apply dne_ren; [apply wk_inj|].
 + intros u Hu.
   change (t₀⟨ρ⟩) with (ren_term ρ t₀) in Hu.
   assert (Hr := prop_head_ren t₀ ρ); cbn in Hr.
@@ -550,6 +582,13 @@ intros * ? [A₀] [x₀] [P₀] [hr₀] [y₀] [e₀]; exists (tIdElim A₀ x₀
 eauto 10 using isNf_tIdElim, dne, isnf_dnf.
 Qed.
 
+Lemma HNe_tTransport : forall A x P hr y e,
+  dnf x -> dnf y -> ~ eqnf x y -> eqNf A A -> eqNf P P -> eqNf hr hr -> HNe e -> HNe (tTransport A x P hr y e).
+Proof.
+intros * ??? [A₀] [P₀] [hr₀] He; exists (tTransport A₀ x P₀ hr₀ y e); eauto 10 using isNf_tTransport, dne, isnf_dnf.
+cbn; intros u Hu; injection Hu; intros; now subst.
+Qed.
+
 Lemma HNe_tQuote : forall A t, dnf t -> ~ closed0 t -> eqNf A A -> HNe (tQuote A t).
 Proof.
 intros * ?? [A₀]; exists (tQuote A₀ t); eauto using isNf_tQuote, dnf_isNf, dne, isnf_dnf.
@@ -594,4 +633,94 @@ Qed.
 Lemma isNf_tEmpty_wk_rev : forall {Γ Δ} A s (ρ : Δ ≤ Γ), isNf A⟨ρ⟩ (tEmpty s) -> isNf A (tEmpty s).
 Proof.
 intros * H; now eapply (isNf_wk_rev A (tEmpty s) ρ).
+Qed.
+
+(** Normal forms convertible to an identity type *)
+
+Lemma eqnf_tId_inv : forall t s A x y, dnf t -> eqnf t (tId s A x y) ->
+  ∑ A' x' y', t = tId s A' x' y' × eqnf A' A × eqnf x' x × eqnf y' y.
+Proof.
+intros t s A x y Ht Heq; unfold eqnf in Heq; cbn in Heq.
+destruct Ht as [| | B t Ht | | | | | | B C a b Ha Hb | | | n Hn]; cbn in Heq; try discriminate Heq.
++ exfalso; remember (erase t) as t₀ eqn:Ht₀.
+  destruct (eta_fun_intro t₀); [discriminate Heq|subst].
+  apply dnf_erase in Ht; rewrite <- Ht₀ in Ht; cbn in Ht.
+  inversion Ht; subst.
+  match goal with H : dne (tApp _ _) |- _ => inversion H; subst end.
+  match goal with H : dne _ |- _ => now inversion H end.
++ exfalso; remember (erase a) as a₀ eqn:Ha₀; remember (erase b) as b₀ eqn:Hb₀.
+  destruct (eta_pair_intro a₀ b₀); [discriminate Heq|subst].
+  apply dnf_erase in Ha; rewrite <- Ha₀ in Ha.
+  inversion Ha; subst.
+  match goal with H : dne (tFst _) |- _ => inversion H; subst end.
+  match goal with H : dne _ |- _ => now inversion H end.
++ injection Heq; intros; subst; do 3 eexists; now prod_splitter.
++ exfalso; destruct Hn; cbn in Heq; discriminate Heq.
+Qed.
+
+Lemma isNf_tId_shape : forall s A x y B, isNf (tId s A x y) B ->
+  ∑ A₀ x₀ y₀, B = tId s A₀ x₀ y₀ × isNf A A₀ × isNf x x₀ × isNf y y₀.
+Proof.
+intros * [Hred Hnf].
+assert (Hr : [tId s A x y ⇊ B]) by now apply dredalg_bigstep.
+inversion Hr; subst.
+do 3 eexists; prod_splitter; [reflexivity|..]; split; eauto using bigstep_dredalg, bigstep_dnf.
+Qed.
+
+(** ** Void propositions *)
+
+(** Some irrelevant types cannot have closed inhabitants: the empty proposition, and the equality of
+  two terms with distinct normal forms. The elimination of a proof of such a type never computes. *)
+
+Inductive isVoid (A : term) : Set :=
+| isVoid_empty : isNf A (tEmpty prop) -> isVoid A
+| isVoid_id A₀ x₀ y₀ : isNf A (tId prop A₀ x₀ y₀) -> ~ eqnf x₀ y₀ -> isVoid A.
+
+Lemma isVoid_tEmpty : isVoid (tEmpty prop).
+Proof.
+left; apply dnf_isNf; constructor.
+Qed.
+
+Lemma isVoid_tId : forall A x x₀ y y₀, eqNf A A -> eqNf x x₀ -> eqNf y y₀ ->
+  dnf x₀ -> dnf y₀ -> ~ eqnf x₀ y₀ -> isVoid (tId prop A x y).
+Proof.
+intros * [A₀] [x₁ x₂ ? Hx₀ Hx] [y₁ y₂ ? Hy₀ Hy] ?? Hne.
+apply isNf_dnf_det in Hx₀; [|tea]; apply isNf_dnf_det in Hy₀; [|tea]; subst.
+apply (isVoid_id _ A₀ x₁ y₁); [now apply isNf_tId|].
+intros Heq; apply Hne; unfold eqnf in *; congruence.
+Qed.
+
+Lemma isVoid_tId_refl : forall s A x y, eqNf x y -> isVoid (tId s A x y) -> False.
+Proof.
+intros * [x₀ y₀] [H|A₁ x₁ y₁ H Hne]; destruct (isNf_tId_shape _ _ _ _ _ H) as (A₂&x₂&y₂&Heq&?&?&?); [discriminate Heq|].
+injection Heq; intros Hy Hx _ _; apply Hne; rewrite Hx Hy.
+assert (Hx₂ : x₂ = x₀) by (now eapply isNf_irr); assert (Hy₂ : y₂ = y₀) by (now eapply isNf_irr).
+now rewrite Hx₂ Hy₂.
+Qed.
+
+Lemma isVoid_wk_rev : forall {Γ Δ} A (ρ : Δ ≤ Γ), isVoid A⟨ρ⟩ -> isVoid A.
+Proof.
+intros * [H|A₀ x₀ y₀ H Hne]; [left; now eapply isNf_tEmpty_wk_rev|].
+assert (Hr := isnf_red _ _ H).
+apply dredalg_ren_adj in Hr as [B HB]; [|apply wk_inj].
+destruct B; cbn in HB; try discriminate HB; injection HB; intros; subst.
+eapply isVoid_id.
++ eapply (isNf_wk_rev A _ ρ); exact H.
++ now eapply neqnf_ren_rev.
+Qed.
+
+Lemma eqNf_isVoid : forall A A', eqNf A A' -> isVoid A' -> isVoid A.
+Proof.
+intros A A' HA [H|B₀ x₀ y₀ H Hne]; [left; now eapply eqNf_isNf_tEmpty|].
+destruct HA as [A₀ A'₀ ? ? Heq].
+assert (A'₀ = tId prop B₀ x₀ y₀) by (now eapply isNf_irr); subst.
+apply eqnf_tId_inv in Heq as (B₁&x₁&y₁&?&?&?&?); [subst|now eapply isnf_dnf].
+apply (isVoid_id _ B₁ x₁ y₁); [tea|].
+intros Heq; apply Hne; unfold eqnf in *; congruence.
+Qed.
+
+Lemma isVoid_red : forall A A', [A ⤳* A'] -> isVoid A -> isVoid A'.
+Proof.
+intros A A' HA [H|B₀ x₀ y₀ H Hne]; [left; now eapply isNf_red|].
+eapply isVoid_id; [now eapply isNf_red|tea].
 Qed.

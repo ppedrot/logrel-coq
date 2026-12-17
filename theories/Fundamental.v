@@ -2,7 +2,7 @@
 From LogRel Require Import Utils Syntax.All GenericTyping DeclarativeTyping LogicalRelation.
 From LogRel.LogicalRelation Require Import Properties.
 From LogRel.Validity Require Import Validity Irrelevance Properties ValidityTactics.
-From LogRel.Validity.Introductions Require Import Application Universe Pi Lambda Var Nat Empty SimpleArr Sigma Id.
+From LogRel.Validity.Introductions Require Import Application Universe Pi Lambda Var Nat Empty SimpleArr Sigma Id Transport.
 From LogRel.Validity.Introductions Require Import Quote Inject.
 
 Set Primitive Projections.
@@ -197,7 +197,7 @@ Section Fundamental.
 
   Lemma FundTmInject : forall (Γ : context) (A t u e : term),
     FundTy Γ A set ->
-    FundTm Γ set A t -> FundTm Γ set A u -> FundTm Γ set (tId tNat (tQuote A t) (tQuote A u)) e -> FundTm Γ set (tId A t u) (tInject A t u e).
+    FundTm Γ set A t -> FundTm Γ set A u -> FundTm Γ set (tId set tNat (tQuote A t) (tQuote A u)) e -> FundTm Γ set (tId set A t u) (tInject A t u e).
   Proof.
   intros * [] [] [] [].
   unshelve econstructor.
@@ -318,7 +318,7 @@ Section Fundamental.
     FundTy Γ A set ->
     FundTyEq Γ set X tNat ->
     FundTm Γ set A t -> FundTm Γ set A u -> FundTmEq Γ set tNat x (tQuote A t) -> FundTmEq Γ set tNat x (tQuote A u) ->
-    FundTmEq Γ set (tId A t u) (tInject A t u (tRefl X x)) (tRefl A t).
+    FundTmEq Γ set (tId set A t u) (tInject A t u (tRefl set X x)) (tRefl set A t).
   Proof.
   intros * [] [] [] [] [] []; unshelve econstructor.
   - assumption.
@@ -335,8 +335,8 @@ Section Fundamental.
 
   Lemma FundTmEqInjectCong : forall (Γ : context) (A A' t t' u u' e e' : term),
     FundTyEq Γ set A A' ->
-    FundTmEq Γ set A t t' -> FundTmEq Γ set A u u' -> FundTmEq Γ set (tId tNat (tQuote A t) (tQuote A u)) e e' ->
-    FundTmEq Γ set (tId A t u) (tInject A t u e) (tInject A' t' u' e').
+    FundTmEq Γ set A t t' -> FundTmEq Γ set A u u' -> FundTmEq Γ set (tId set tNat (tQuote A t) (tQuote A u)) e e' ->
+    FundTmEq Γ set (tId set A t u) (tInject A t u e) (tInject A' t' u' e').
   Proof.
   intros * [] [] [] [].
   unshelve econstructor.
@@ -777,8 +777,8 @@ Section Fundamental.
     9: tea. 2: tea. 2-4: irrValid.
   Qed.
 
-  Lemma FundTyId : forall (Γ : context) (A x y : term),
-    FundTy Γ A set -> FundTm Γ set A x -> FundTm Γ set A y -> FundTy Γ (tId A x y) set.
+  Lemma FundTyId : forall (Γ : context) (s : sort) (A x y : term),
+    FundTy Γ A set -> FundTm Γ set A x -> FundTm Γ set A y -> FundTy Γ (tId s A x y) s.
   Proof.
     intros * [] [] [].
     unshelve econstructor; tea.
@@ -786,17 +786,17 @@ Section Fundamental.
   Qed.
 
 
-  Lemma FundTmId : forall (Γ : context) (A x y : term),
-    FundTm Γ set U A -> FundTm Γ set A x -> FundTm Γ set A y -> FundTm Γ set U (tId A x y).
+  Lemma FundTmId : forall (Γ : context) (s : sort) (A x y : term),
+    FundTm Γ set U A -> FundTm Γ set A x -> FundTm Γ set A y -> FundTm Γ set (tSort s) (tId s A x y).
   Proof.
       intros * [] [] [].
       unshelve econstructor; tea.
-      1: eapply UValid.
-      unshelve eapply IdValidU ; cycle 1; first [exact one| irrValid].
+      1: eapply sortValid.
+      unshelve eapply IdValidSort ; cycle 1; first [exact one| irrValid].
   Qed.
 
-  Lemma FundTmRefl : forall (Γ : context) (A x : term),
-    FundTy Γ A set -> FundTm Γ set A x -> FundTm Γ set (tId A x x) (tRefl A x).
+  Lemma FundTmRefl : forall (Γ : context) (s : sort) (A x : term),
+    FundTy Γ A set -> FundTm Γ set A x -> FundTm Γ s (tId s A x x) (tRefl s A x).
   Proof.
     intros * [] []; unshelve econstructor.
     3: now eapply reflValid.
@@ -806,9 +806,9 @@ Section Fundamental.
   Lemma FundTmIdElim : forall (Γ : context) (A x P hr y e : term) (s : sort),
     FundTy Γ A set ->
     FundTm Γ set A x ->
-    FundTy ((Γ,, A @ set),, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set) P s ->
-    FundTm Γ s P[tRefl A x .: x..] hr ->
-    FundTm Γ set A y -> FundTm Γ set (tId A x y) e -> FundTm Γ s P[e .: y..] (tIdElim A x P hr y e).
+    FundTy ((Γ,, A @ set),, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set) P s ->
+    FundTm Γ s P[tRefl set A x .: x..] hr ->
+    FundTm Γ set A y -> FundTm Γ set (tId set A x y) e -> FundTm Γ s P[e .: y..] (tIdElim A x P hr y e).
   Proof.
     intros * [] [?? Vx] [? VP] [?? Vhr] [?? Vy] [?? Ve].
     unshelve epose proof (Velim := IdElimValid (hr:=hr) (hr':=hr) _ _ _ _ VP _ _ _ Ve).
@@ -817,9 +817,9 @@ Section Fundamental.
     now unshelve econstructor.
   Qed.
 
-  Lemma FundTyEqId : forall (Γ : context) (A A' x x' y y' : term),
+  Lemma FundTyEqId : forall (Γ : context) (s : sort) (A A' x x' y y' : term),
     FundTyEq Γ set A A' ->
-    FundTmEq Γ set A x x' -> FundTmEq Γ set A y y' -> FundTyEq Γ set (tId A x y) (tId A' x' y').
+    FundTmEq Γ set A x x' -> FundTmEq Γ set A y y' -> FundTyEq Γ s (tId s A x y) (tId s A' x' y').
   Proof.
     intros * [] [] [].
     unshelve econstructor; tea.
@@ -827,17 +827,17 @@ Section Fundamental.
     Unshelve. all: irrValid.
   Qed.
 
-  Lemma FundTmEqIdCong : forall (Γ : context) (A A' x x' y y' : term),
+  Lemma FundTmEqIdCong : forall (Γ : context) (s : sort) (A A' x x' y y' : term),
     FundTmEq Γ set U A A' ->
-    FundTmEq Γ set A x x' -> FundTmEq Γ set A y y' -> FundTmEq Γ set U (tId A x y) (tId A' x' y').
+    FundTmEq Γ set A x x' -> FundTmEq Γ set A y y' -> FundTmEq Γ set (tSort s) (tId s A x y) (tId s A' x' y').
   Proof.
     intros * [] [] []; unshelve econstructor.
-    3: unshelve (eapply IdValidU; first [irrValid | tea]).
+    3: unshelve (eapply IdValidSort; first [irrValid | tea]).
     all: first [exact one | eassumption | irrValid].
   Qed.
 
-  Lemma FundTmEqReflCong : forall (Γ : context) (A A' x x' : term),
-    FundTyEq Γ set A A' -> FundTmEq Γ set A x x' -> FundTmEq Γ set (tId A x x) (tRefl A x) (tRefl A' x').
+  Lemma FundTmEqReflCong : forall (Γ : context) (s : sort) (A A' x x' : term),
+    FundTyEq Γ set A A' -> FundTmEq Γ set A x x' -> FundTmEq Γ s (tId s A x x) (tRefl s A x) (tRefl s A' x').
   Proof.
     intros * [] []; unshelve econstructor; tea.
     2: eapply reflValid; try irrValid.
@@ -850,16 +850,16 @@ Section Fundamental.
     FundTm Γ set A x ->
     FundTyEq Γ set A A' ->
     FundTmEq Γ set A x x' ->
-    FundTyEq ((Γ,, A @ set),, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set) s P P' ->
-    FundTmEq Γ s P[tRefl A x .: x..] hr hr' ->
+    FundTyEq ((Γ,, A @ set),, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set) s P P' ->
+    FundTmEq Γ s P[tRefl set A x .: x..] hr hr' ->
     FundTmEq Γ set A y y' ->
-    FundTmEq Γ set (tId A x y) e e' -> FundTmEq Γ s P[e .: y..] (tIdElim A x P hr y e) (tIdElim A' x' P' hr' y' e').
+    FundTmEq Γ set (tId set A x y) e e' -> FundTmEq Γ s P[e .: y..] (tIdElim A x P hr y e) (tIdElim A' x' P' hr' y' e').
   Proof.
     intros * [] [?? Vx] [? VA'] [?? Vx'] [? VP] [?? Vhr] [?? Vy] [?? Ve].
     unshelve epose proof (VΓext :=idElimMotiveCtxEq (x:=x) (x':=x') _ VA' _); [irrValid|].
     unfold idElimMotiveCtxEqStmt in *.
     assert (VPext : [ _ ||-v<one> P ≅ P' @ s | VΓext]) by irrValid.
-    unshelve epose proof (VId := IdValid (x:=x) (x':=x') (y:=y) (y':=y') _ VA' _ _).
+    unshelve epose proof (VId := IdValid (s:=set) (x:=x) (x':=x') (y:=y) (y':=y') _ VA' _ _).
     1-2: irrValid.
     assert (Ve' : [_ ||-v<one> e ≅ e' : _ | _ | VId]) by irrValid.
     unshelve epose proof (Velim := IdElimValid (hr:=hr) (hr':=hr') _ _ _ _ VPext _ _ VId Ve').
@@ -876,14 +876,14 @@ Section Fundamental.
   Lemma FundTmEqIdElimRefl : forall (Γ : context) (A x P hr y A' z : term) (s : sort),
     FundTy Γ A set ->
     FundTm Γ set A x ->
-    FundTy ((Γ,, A @ set),, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A ⟩ (tRel 0) @ set) P s ->
-    FundTm Γ s P[tRefl A x .: x..] hr ->
+    FundTy ((Γ,, A @ set),, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A ⟩ (tRel 0) @ set) P s ->
+    FundTm Γ s P[tRefl set A x .: x..] hr ->
     FundTm Γ set A y ->
     FundTy Γ A' set ->
     FundTm Γ set A z ->
     FundTyEq Γ set A A' ->
     FundTmEq Γ set A x y ->
-    FundTmEq Γ set A x z -> FundTmEq Γ s P[tRefl A' z .: y..] (tIdElim A x P hr y (tRefl A' z)) hr.
+    FundTmEq Γ set A x z -> FundTmEq Γ s P[tRefl set A' z .: y..] (tIdElim A x P hr y (tRefl set A' z)) hr.
   Proof.
     intros * [] [] [] [] [] [] [] [? VAA'] [] [].
     pose (VA' := urefl VAA').
@@ -903,6 +903,60 @@ Section Fundamental.
     Unshelve.
       2: tea. 3: irrValid.
       2:eapply IdValid; now symmetry.
+  Qed.
+
+  Lemma FundTmEqTransportCong : forall (Γ : context) (A A' x x' P P' hr hr' y y' e e' : term) (s : sort),
+    FundTyEq Γ set A A' ->
+    FundTmEq Γ set A x x' ->
+    FundTyEq (Γ,, A @ set) s P P' ->
+    FundTmEq Γ s P[x..] hr hr' ->
+    FundTmEq Γ set A y y' ->
+    FundTmEq Γ prop (tId prop A x y) e e' ->
+    FundTmEq Γ s P[y..] (tTransport A x P hr y e) (tTransport A' x' P' hr' y' e').
+  Proof.
+    intros * [VΓ VA] [] [] [] [] [].
+    assert (Vx : [_ ||-v<one> x ≅ x' : _ | _ | VA]) by irrValid.
+    assert (Vy : [_ ||-v<one> y ≅ y' : _ | _ | VA]) by irrValid.
+    assert (VP : [_ ||-v<one> P ≅ P' @ s | validSnoc VΓ VA]) by irrValid.
+    pose proof (VId := IdValid (s:=prop) VΓ VA Vx Vy).
+    assert (Vhr : [_ ||-v<one> hr ≅ hr' : _ | _ | substS VP Vx]) by irrValid.
+    assert (Ve : [_ ||-v<one> e ≅ e' : _ | _ | VId]) by irrValid.
+    pose proof (Vt := transportCongValid VΓ VA Vx VP Vhr Vy VId Ve); cbn zeta in Vt.
+    unshelve econstructor; [exact VΓ|exact (lrefl (substS VP Vy))|irrValid].
+  Qed.
+
+  Lemma FundTmTransport : forall (Γ : context) (A x x₀ P hr y y₀ e : term) (s : sort),
+    FundTy Γ A set ->
+    FundTmEq Γ set A x x₀ ->
+    FundTy (Γ,, A @ set) P s ->
+    FundTm Γ s P[x..] hr ->
+    FundTmEq Γ set A y y₀ ->
+    FundTm Γ prop (tId prop A x y) e ->
+    FundTm Γ s P[y..] (tTransport A x₀ P hr y₀ e).
+  Proof.
+    intros * [] ? [] [] ? [].
+    assert (Vtr : FundTmEq Γ s P[y..] (tTransport A x P hr y e) (tTransport A x₀ P hr y₀ e)).
+    { apply FundTmEqTransportCong; tea; now econstructor. }
+    destruct Vtr as [?? Vtr]; econstructor.
+    etransitivity; [symmetry|]; exact Vtr.
+  Qed.
+
+  Lemma FundTmEqTransportRefl : forall (Γ : context) (A x P hr y e : term) (s : sort),
+    FundTy Γ A set ->
+    FundTy (Γ,, A @ set) P s ->
+    FundTm Γ s P[x..] hr ->
+    FundTmEq Γ set A x y ->
+    FundTm Γ prop (tId prop A x y) e ->
+    FundTmEq Γ s P[y..] (tTransport A x P hr y e) hr.
+  Proof.
+    intros * [VΓ VA] [] [] [] [].
+    assert (Vxy : [_ ||-v<one> x ≅ y : _ | _ | VA]) by irrValid.
+    assert (VP : [_ ||-v<one> P @ s | validSnoc VΓ VA]) by irrValid.
+    assert (VId : [_ ||-v<one> tId prop A x y @ prop | VΓ]) by irrValid.
+    assert (Vhr : [_ ||-v<one> hr : _ | _ | substS VP (lrefl Vxy)]) by irrValid.
+    assert (Ve : [_ ||-v<one> e : _ | _ | VId]) by irrValid.
+    pose proof (Vtr := transportReflValid VΓ VA VP Vxy Vhr VId Ve); cbn zeta in Vtr.
+    unshelve econstructor; [| |exact Vtr].
   Qed.
 
 
@@ -940,6 +994,7 @@ Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) 
   + intros; now eapply FundTmId.
   + intros; now eapply FundTmRefl.
   + intros; now eapply FundTmIdElim.
+  + intros; now eapply FundTmTransport.
   + intros; now eapply FundTmQuote.
   + intros; now eapply FundTmInject.
 (*   + intros; now apply FundTmStep. *)
@@ -981,6 +1036,8 @@ Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) 
   + intros; now apply FundTmEqReflCong.
   + intros; now eapply FundTmEqIdElimCong.
   + intros; now eapply FundTmEqIdElimRefl.
+  + intros; now eapply FundTmEqTransportCong.
+  + intros; now eapply FundTmEqTransportRefl.
   + intros; now apply FundTmEqRefl.
   + intros; now eapply FundTmEqConv.
   + intros; now apply FundTmEqSym.

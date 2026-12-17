@@ -30,7 +30,7 @@ Section Weakenings.
   Proof.
     intros [te]. exists te⟨ρ⟩; change U with U⟨ρ⟩.
     - gen_typing.
-    - apply isType_ren; assumption.
+    - apply isType_ren; eauto using wk_inj.
   Defined.
 
   Lemma wkLRU {l}
@@ -55,7 +55,7 @@ Section Weakenings.
   Proof.
     intros [te]. exists te⟨ρ⟩; change PROP with PROP⟨ρ⟩.
     - gen_typing.
-    - apply isType_ren; assumption.
+    - apply isType_ren; eauto using wk_inj.
   Defined.
 
   Lemma wkLRPROP {l}
@@ -211,9 +211,9 @@ Section Weakenings.
     intros []; constructor; change (tEmpty s) with (tEmpty s)⟨ρ⟩; gtyping.
   Qed.
 
-  Lemma wkId@{i j k l} {Γ l A B} (IA : IdRedTy@{i j k l} Γ l A B)
+  Lemma wkId@{i j k l} {Γ l s A B} (IA : IdRedTy@{i j k l} Γ l s A B)
     (ih : kripke@{i j k l} IA.(IdRedTy.tyRed)) {Δ} (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) :
-    IdRedTy@{i j k l} Δ l A⟨ρ⟩ B⟨ρ⟩.
+    IdRedTy@{i j k l} Δ l s A⟨ρ⟩ B⟨ρ⟩.
   Proof.
     unshelve econstructor.
     8,9: erewrite wk_Id; eapply redtywf_wk; tea; apply IA.(IdRedTy.redL) + apply IA.(IdRedTy.redR).
@@ -262,12 +262,13 @@ Section Weakenings.
         1,2: now eapply redtmwf_wk.
         now eapply wkNeNfEq.
     - intros; eapply wkLRΣ.
-    - intros IA ihty ih; unshelve econstructor.
+    - intros s IA ihty ih; unshelve econstructor.
       + intros ; eapply LRId', wkId; eauto.
       + intros * [????? prop]; econstructor; cbn; rewrite ?wk_Id.
         1,2: now eapply redtmwf_wk.
         1: now eapply convtm_wk.
         destruct prop; constructor; refold; cbn; rewrite ?wk_Id.
+        1: tea.
         1-4: gtyping.
         1,2: now eapply convty_wk.
         5: now eapply wkNeNfEq.

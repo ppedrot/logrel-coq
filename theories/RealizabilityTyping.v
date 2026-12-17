@@ -98,6 +98,11 @@ all: try (
   intros [|[|]]; cbn; try (compute; Lia.lia).
   unfold funcomp; intros.
   apply scoped_shift, scoped_shift, Hσ; Lia.lia.
++ apply scoped_S_up.
+  eapply IHt3; eauto using scoped_up_S.
+  intros [|]; cbn; [unfold var_zero; Lia.lia|].
+  unfold funcomp; intros.
+  apply scoped_shift, Hσ; Lia.lia.
 Qed.
 
 Lemma scoped_subst1 : forall k t u,
@@ -201,8 +206,8 @@ Record ConvTermRzbl (Γ : context) (s : sort) (A t u : term) := {
   cvtm_rhs_scoped : well_scoped Γ u;
   (* Irrelevant terms only need to be normalizing *)
   cvtm_eqn : eqNfAt s t u;
-  (* ... except for proofs of the empty proposition, which must be hereditarily neutral *)
-  cvtm_hne : s = prop -> isNf A (tEmpty prop) -> HNe t × HNe u;
+  (* ... except for proofs of void propositions, which must be hereditarily neutral *)
+  cvtm_hne : s = prop -> isVoid A -> HNe t × HNe u;
 }.
 
 Hint Resolve cvtm_ctx_scoped cvtm_typ_scoped cvtm_lhs_scoped cvtm_rhs_scoped : rzbltyping.
@@ -230,7 +235,7 @@ Record RzblNeutralConversion (Γ : context) (s : sort) (A : term) (m n : term) :
   cvne_rhs_whne   : s = set -> whne n;
   cvne_rhs_scoped : well_scoped Γ n;
   cvne_eqn : eqNfAt s m n;
-  cvne_hne : (s = set) + isNf A (tEmpty prop) -> HNe m × HNe n;
+  cvne_hne : (s = set) + isVoid A -> HNe m × HNe n;
 }.
 
 Lemma eqNfAt_refl_l : forall s t u, eqNfAt s t u -> eqNf t t.
@@ -349,9 +354,9 @@ all: try discriminate.
   intros; split; now apply cvtm_hne0.
 + split; case_rzbl; eauto; [now etransitivity|].
   intros; split; [now apply cvtm_hne1|now apply cvtm_hne0].
-+ intros; now eapply cvtm_hne0, eqNf_isNf_tEmpty.
++ intros; now eapply cvtm_hne0, eqNf_isVoid.
 + now apply eqNfAt_wk.
-+ intros ? HA%isNf_tEmpty_wk_rev; split; now apply HNe_wk, cvtm_hne0.
++ intros ? HA%isVoid_wk_rev; split; now apply HNe_wk, cvtm_hne0.
 + now eapply eqNfAt_exp.
 + intros; split; eapply HNe_exp; tea; apply cvtm_hne0; tea; now eapply isNf_red.
 + now apply eqNf_tProd.
@@ -361,7 +366,8 @@ all: try discriminate.
 + now apply eqNf_tSucc.
 + now apply eqNf_eta_tPair.
 + now apply eqNf_tId.
-+ now apply eqNf_tRefl.
++ now apply eqNf_eqNfAt, eqNf_tRefl.
++ intros _ Hv; apply isVoid_tId_refl in Hv; [tauto|now eapply eqNf_refl_l].
 Qed.
 
 #[export, refine] Instance ConvNeuRzblProperties : ConvNeuProperties (ta := rz) := {}.
@@ -374,10 +380,10 @@ all: intros; case_rzbl; try constructor; cbn in *;
   intros; split; now apply cvne_hne0.
 + split; case_rzbl; eauto; [now etransitivity|].
   intros; split; [now apply cvne_hne1|now apply cvne_hne0].
-+ intros [|]; apply cvne_hne0; [now left|right; now eapply eqNf_isNf_tEmpty].
++ intros [|]; apply cvne_hne0; [now left|right; now eapply eqNf_isVoid].
 + now apply eqNfAt_wk.
 + intros HA; destruct cvne_hne0 as []; [|split; now apply HNe_wk].
-  destruct HA as [|HA]; [now left|right; now eapply isNf_tEmpty_wk_rev].
+  destruct HA as [|HA]; [now left|right; now eapply isVoid_wk_rev].
 + eauto using eqNf_eqNfAt, isNf_eqNf, dnf_isNf, dnf, dne.
 + split; apply HNe_tRel.
 + now apply scoped_up_S.
@@ -388,7 +394,7 @@ all: intros; case_rzbl; try constructor; cbn in *;
 + now apply eqNf_eqNfAt, eqNf_tEmptyElim.
 + intros _; destruct cvne_hne0 as []; [now left|]; split; apply HNe_tEmptyElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + now apply eqNf_eqNfAt, eqNf_tEmptyPropElim.
-+ intros _; destruct cvtm_hne0 as []; [reflexivity|apply dnf_isNf; constructor|].
++ intros _; destruct cvtm_hne0 as []; [reflexivity|apply isVoid_tEmpty|].
   split; apply HNe_tEmptyPropElim; eauto using eqNf_refl_l, eqNf_refl_r.
 + now apply eqNf_tFst.
 + intros _; destruct cvne_hne0 as []; [now left|]; split; apply HNe_tFst; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
@@ -401,6 +407,14 @@ all: intros; case_rzbl; try constructor; cbn in *;
 + now apply scoped_SS_up.
 + now apply eqNfAt_tIdElim.
 + intros _; destruct cvne_hne0 as []; [now left|]; split; apply HNe_tIdElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
++ assert (eqNf x₀ x₀') by (etransitivity; [symmetry|]; tea).
+  assert (eqNf y₀ y₀') by (etransitivity; [symmetry|]; tea).
+  apply eqNfAt_tTransport; eauto using eqNf_dnf.
++ intros _.
+  match goal with H : prop = prop -> isVoid (tId prop A x y) -> _ |- _ =>
+    destruct H as []; [reflexivity|eapply (isVoid_tId A x x₀ y y₀); eauto using eqNf_refl_l|]
+  end.
+  split; apply HNe_tTransport; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + now apply eqNf_tQuote.
 + intros _; split; apply HNe_tQuote; eauto using eqNf_refl_l, eqNf_refl_r.
 + now apply eqNf_tInject.
@@ -443,6 +457,8 @@ all: intros; case_rzbl; try constructor; cbn in *;
 + now apply scoped_SS_up.
 + now apply scoped_SS_up.
 + now apply redalg_idElim.
++ now apply redalg_transport.
++ now eapply redalg_transport_eval.
 + now apply redalg_quote.
 + now apply redalg_inject.
 + apply well_scoped_qNat.

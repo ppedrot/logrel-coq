@@ -71,8 +71,8 @@ Notation "x '.1'" := (tFst x) (in custom mltt at level 1).
 Notation "x '.2'" := (tSnd x) (in custom mltt at level 1).
 
 (* Id fragment *)
-Notation "x =⟨ A ⟩ y" := (tId A x y) (in custom mltt at level 1).
-Notation "'rfl' A x" := (tRefl A x)  (in custom mltt at level 1, A, x at level 0).
+Notation "x =⟨ A ⟩ y" := (tId set A x y) (in custom mltt at level 1).
+Notation "'rfl' A x" := (tRefl set A x)  (in custom mltt at level 1, A, x at level 0).
 Notation "'indId' A x P y hr e" := (tIdElim A x P y hr e) (in custom mltt at level 1, A, x, P, y, hr, e at level 0).
 
 

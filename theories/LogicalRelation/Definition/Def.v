@@ -35,8 +35,8 @@ Inductive LR@{i j k} `{ta : tag}
     LR rec Γ A B s (EmptyRedTmEq Γ s)
   | LRSig {Γ : context} {A B : term} (ΣA : SigRedTyPack@{j} Γ A B) (ΣAad : SigRedTyAdequate@{j k} (LR rec) ΣA) :
     LR rec Γ A B set (SigRedTmEq ΣA)
-  | LRId {Γ A B} (IA : IdRedTyPack@{j} Γ A B) (IAad : IdRedTyAdequate@{j k} (LR rec) IA) :
-    LR rec Γ A B set (IdRedTmEq IA)
+  | LRId {Γ A B s} (IA : IdRedTyPack@{j} Γ s A B) (IAad : IdRedTyAdequate@{j k} (LR rec) IA) :
+    LR rec Γ A B s (IdRedTmEq IA)
   .
 
 Set Elimination Schemes.
@@ -112,9 +112,9 @@ Section MoreDefs.
     : [LogRel@{i j k l} l | Γ ||- A ≅ B @ s] :=
     LRbuild (LREmpty (LogRelRec l) NA).
 
-  Definition LRId_@{i j k l} l {Γ A B} (IA : IdRedTyPack@{k} Γ A B)
+  Definition LRId_@{i j k l} l {Γ A B s} (IA : IdRedTyPack@{k} Γ s A B)
     (IAad : IdRedTyAdequate (LR (LogRelRec@{i j k} l)) IA)
-    : [LogRel@{i j k l} l | Γ ||- A ≅ B @ set] :=
+    : [LogRel@{i j k l} l | Γ ||- A ≅ B @ s] :=
     LRbuild (LRId (LogRelRec l) IA IAad).
 
 End MoreDefs.

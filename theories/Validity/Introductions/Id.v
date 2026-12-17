@@ -12,12 +12,12 @@ Set Universe Polymorphism.
 Section Id.
 Context `{GenericTypingProperties}.
 
-  Lemma IdValid {Γ Γ' l A A' x x' y y'}
+  Lemma IdValid {Γ Γ' l s A A' x x' y y'}
     (VΓ : [||-v Γ ≅ Γ'])
     (VA : [_ ||-v<l> A ≅ A' @ set | VΓ])
     (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA])
     (Vy : [_ ||-v<l> y ≅ y' : _ | _ | VA]) :
-    [_ ||-v<l> tId A x y ≅ tId A' x' y' @ set | VΓ].
+    [_ ||-v<l> tId s A x y ≅ tId s A' x' y' @ s | VΓ].
   Proof.
     constructor; intros; instValid vσσ'; now eapply IdRed.
   Qed.
@@ -29,7 +29,7 @@ Context `{GenericTypingProperties}.
     (VA := univValid l VAU)
     (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA])
     (Vy : [_ ||-v<l> y ≅ y' : _ | _ | VA]) :
-    [_ ||-v<one> tId A x y ≅ tId A' x' y' : _ | VΓ | VU].
+    [_ ||-v<one> tId set A x y ≅ tId set A' x' y' : _ | VΓ | VU].
   Proof.
     constructor; intros; instValid Vσσ'.
     unshelve eapply IdCongRedU; refold; tea.
@@ -37,12 +37,28 @@ Context `{GenericTypingProperties}.
     1,2: now eapply irrLR.
   Qed.
 
-  Lemma reflValid {Γ Γ' l A A' B x x'}
+  Lemma IdValidSort {Γ Γ' l s A A' x x' y y'}
+    (VΓ : [||-v Γ ≅ Γ'])
+    (VU := UValid VΓ)
+    (VAU : [_ ||-v<one> A ≅ A' : U | VΓ | VU])
+    (VA := univValid l VAU)
+    (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA])
+    (Vy : [_ ||-v<l> y ≅ y' : _ | _ | VA]) :
+    [_ ||-v<one> tId s A x y ≅ tId s A' x' y' : tSort s | VΓ | sortValid s VΓ].
+  Proof.
+    destruct s; [now eapply IdValidU|].
+    constructor; intros; instValid Vσσ'.
+    unshelve eapply IdCongRedPROP; refold; tea.
+    1: now eapply univValid.
+    1,2: now eapply irrLR.
+  Qed.
+
+  Lemma reflValid {Γ Γ' l s A A' B x x'}
     (VΓ : [||-v Γ ≅ Γ'])
     (VA : [_ ||-v<l> A ≅ A' @ set | VΓ ])
     (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA])
-    (VId : [_ ||-v<l> tId A x x ≅ B @ set | VΓ]) :
-    [_ ||-v<l> tRefl A x ≅ tRefl A' x' : _ | _ | VId].
+    (VId : [_ ||-v<l> tId s A x x ≅ B @ s | VΓ]) :
+    [_ ||-v<l> tRefl s A x ≅ tRefl s A' x' : _ | _ | VId].
   Proof.
     constructor; intros; instValid Vσσ'; escape.
     now eapply reflCongRed0.
@@ -60,7 +76,7 @@ Context `{GenericTypingProperties}.
     (VΓ : [||-v Γ ≅ Γ' ])
     (VA : [_ ||-v<l> A ≅ A' @ set | VΓ])
     (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA]) :
-    [Γ,, A @ set ||-v< l > tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) ≅ tId A'⟨@wk1 Γ' set A'⟩ x'⟨@wk1 Γ' set A'⟩ (tRel 0) @ set | validSnoc VΓ VA].
+    [Γ,, A @ set ||-v< l > tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) ≅ tId set A'⟨@wk1 Γ' set A'⟩ x'⟨@wk1 Γ' set A'⟩ (tRel 0) @ set | validSnoc VΓ VA].
   Proof.
     unshelve eapply IdValid.
     3: eapply var0Valid.
@@ -69,7 +85,7 @@ Context `{GenericTypingProperties}.
 
 
   Definition idElimMotiveCtxEqStmt Γ Γ' A A' x x' :=
-    [||-v (Γ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set) ≅ (Γ',, A' @ set ,, tId A'⟨@wk1 Γ' set A'⟩ x'⟨@wk1 Γ' set A'⟩ (tRel 0) @ set)].
+    [||-v (Γ,, A @ set ,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set) ≅ (Γ',, A' @ set ,, tId set A'⟨@wk1 Γ' set A'⟩ x'⟨@wk1 Γ' set A'⟩ (tRel 0) @ set)].
 
   Lemma idElimMotiveCtxEq {Γ Γ' l A A' x x'}
     (VΓ : [||-v Γ ≅ Γ'])
@@ -86,7 +102,7 @@ Context `{GenericTypingProperties}.
     (VA : [_ ||-v<l> A ≅ A' @ set | VΓ])
     (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA])
     (Vy : [Γ ||-v<l> y ≅ y' : _ | _ | VA])
-    (VId : [Γ ||-v<l> tId A x y ≅ tId A' x' y' @ set | VΓ])
+    (VId : [Γ ||-v<l> tId set A x y ≅ tId set A' x' y' @ set | VΓ])
     (Ve : [_ ||-v<l> e ≅ e' : _ | _ | VId])
     (VΓext : idElimMotiveCtxEqStmt Γ Γ' A A' x x')
     Δ (wfΔ: [ |-[ ta ] Δ]) {σ σ'} (Vσσ': [VΓ | Δ ||-v σ ≅ σ' : _ | wfΔ]) :
@@ -105,7 +121,7 @@ Context `{GenericTypingProperties}.
     (VΓext : idElimMotiveCtxEqStmt Γ Γ' A A' x x')
     (VP : [_ ||-v<l> P ≅ P' @ s | VΓext])
     (Vy : [Γ ||-v<l> y ≅ y' : _ | _ | VA])
-    (VId : [Γ ||-v<l> tId A x y ≅ tId A' x' y' @ set | VΓ])
+    (VId : [Γ ||-v<l> tId set A x y ≅ tId set A' x' y' @ set | VΓ])
     (Ve : [_ ||-v<l> e ≅ e' : _ | _ | VId]) :
     [_ ||-v<l> P[e .: y ..] ≅ P'[e' .: y' ..] @ s | VΓ].
   Proof.
@@ -120,7 +136,7 @@ Context `{GenericTypingProperties}.
   Proof. now bsimpl. Qed.
 
   Lemma idElimMotive_Idsubst_eq {Γ Δ A x σ} :
-    tId A[σ]⟨@wk1 Δ set A[σ]⟩ x[σ]⟨@wk1 Δ set A[σ]⟩ (tRel 0) = (tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0))[up_term_term σ].
+    tId set A[σ]⟨@wk1 Δ set A[σ]⟩ x[σ]⟨@wk1 Δ set A[σ]⟩ (tRel 0) = (tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0))[up_term_term σ].
   Proof. now bsimpl. Qed.
 
   Lemma idElimMotiveScons2Red {Γ Γ' l A A' x x' y y' e e'}
@@ -132,7 +148,7 @@ Context `{GenericTypingProperties}.
     {σ σ'} (Vσσ' : [_ ||-v σ ≅ σ' : _ | VΓ | wfΔ])
     {RVA : [Δ ||-<l> A[σ] ≅ A'[σ'] @ set]}
     (Ry : [ RVA |  _ ||- y ≅ y' : _ @ _])
-    {RId : [Δ ||-<l> tId A[σ] x[σ] y ≅ tId A'[σ'] x'[σ'] y' @ set]}
+    {RId : [Δ ||-<l> tId set A[σ] x[σ] y ≅ tId set A'[σ'] x'[σ'] y' @ set]}
     (Re : [RId | _ ||- e ≅ e' : _ @ _]) :
       [VΓext | Δ ||-v (e .: (y .: σ)) ≅ (e' .: (y' .: σ')) : _ | wfΔ].
   Proof.
@@ -149,11 +165,11 @@ Context `{GenericTypingProperties}.
     (Vx : [_ ||-v<l> x ≅ x' : _ | _ | VA])
     (VΓext : idElimMotiveCtxEqStmt Γ Γ' A A' x x')
     (VP : [_ ||-v<l> P ≅ P' @ s | VΓext])
-    (VIdxx := (IdValid VΓ VA Vx Vx))
+    (VIdxx := (IdValid (s:=set) VΓ VA Vx Vx))
     (VPhr := substIdElimMotive VΓ VA Vx VΓext VP Vx VIdxx (reflValid VΓ VA Vx _))
     (Vhr : [_ ||-v<l> hr ≅ hr' : _ | _ | VPhr ])
     (Vy : [_ ||-v<l> y ≅ y' : _ | _ | VA])
-    (VId : [Γ ||-v<l> tId A x y ≅ tId A' x' y' @ set | VΓ])
+    (VId : [Γ ||-v<l> tId set A x y ≅ tId set A' x' y' @ set | VΓ])
     (Ve : [_ ||-v<l> e ≅ e' : _ | _ | VId])
     (VPye := substIdElimMotive VΓ VA Vx VΓext VP Vy VId Ve) :
     [_ ||-v<l> tIdElim A x P hr y e ≅ tIdElim A' x' P' hr' y' e' : _ | _ | VPye].
@@ -183,7 +199,7 @@ Context `{GenericTypingProperties}.
     t[a .: b..][σ] = t[a[σ] .: (b[σ] .: σ)].
   Proof. now bsimpl. Qed.
 
-  Lemma subst_refl A x σ : (tRefl A x)[σ] = tRefl A[σ] x[σ].
+  Lemma subst_refl A x σ : (tRefl set A x)[σ] = tRefl set A[σ] x[σ].
   Proof. reflexivity. Qed.
 
   Lemma IdElimReflValid {Γ Γ' l s A x P  P' hr y B z}
@@ -192,16 +208,16 @@ Context `{GenericTypingProperties}.
     (Vxy : [_ ||-v<l> x ≅ y : _ | _ | VA])
     (VΓext : idElimMotiveCtxEqStmt Γ Γ' A B x y)
     (VP : [_ ||-v<l> P ≅ P' @ s | VΓext])
-    (VIdxx := (IdValid VΓ VA Vxy Vxy))
-    (Vrflx := reflValid VΓ VA Vxy _)
+    (VIdxx := (IdValid (s:=set) VΓ VA Vxy Vxy))
+    (Vrflx := reflValid VΓ VA Vxy VIdxx)
     (VPhr := substIdElimMotive VΓ VA Vxy VΓext VP Vxy VIdxx Vrflx)
     (Vhr : [_ ||-v<l> hr : _ | _ | VPhr ])
     (Vxz : [_ ||-v<l> x ≅ z : _ | _ | VA])
-    (VId : [Γ ||-v<l> tId A x y ≅ tId B y y @ set | VΓ])
-    (VRefl : [_ ||-v<l> tRefl B z : _ | _ | VId])
+    (VId : [Γ ||-v<l> tId set A x y ≅ tId set B y y @ set | VΓ])
+    (VRefl : [_ ||-v<l> tRefl set B z : _ | _ | VId])
     (Vyy := urefl Vxy)
     (VPye := substIdElimMotive VΓ VA Vxy VΓext VP Vyy VId VRefl) :
-    [_ ||-v<l> tIdElim A x P hr y (tRefl B z) ≅ hr : _ | _ | VPye].
+    [_ ||-v<l> tIdElim A x P hr y (tRefl set B z) ≅ hr : _ | _ | VPye].
   Proof.
     eapply redSubstValid.
     + constructor; intros; cbn; rewrite <-up_twice_subst.

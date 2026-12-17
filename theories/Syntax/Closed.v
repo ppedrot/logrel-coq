@@ -3,7 +3,7 @@ From LogRel.AutoSubst Require Import core unscoped Ast Extra.
 From LogRel Require Import Utils BasicAst.
 
 (** Essentially closed terms. We ignore type annotations on λ-abstractions and pairs for closedness,
-  as well as irrelevant arguments, i.e. the scrutinee of [tEmptyElim prop]. *)
+  as well as irrelevant arguments, i.e. the scrutinee of [tEmptyElim prop] and [tTransport]. *)
 
 Fixpoint is_closedn (n : nat) (t : term) {struct t} :=
 match t with
@@ -28,13 +28,16 @@ match t with
   andb (is_closedn n a) (is_closedn n b)
 | tFst t => is_closedn n t
 | tSnd t => is_closedn n t
-| tId A t u => andb (is_closedn n A) (andb (is_closedn n t) (is_closedn n u))
-| tRefl A t => andb (is_closedn n A) (is_closedn n t)
+| tId _ A t u => andb (is_closedn n A) (andb (is_closedn n t) (is_closedn n u))
+| tRefl _ A t => andb (is_closedn n A) (is_closedn n t)
 | tIdElim A x P hr y e =>
   andb (is_closedn n A)
   (andb (is_closedn n x)
   (andb (is_closedn (S (S n)) P)
     (andb (is_closedn n hr) (andb (is_closedn n y) (is_closedn n e)))))
+| tTransport A x P hr y _ => (* Ignore irrelevant argument *)
+  andb (is_closedn n A)
+    (andb (is_closedn n x) (andb (is_closedn (S n) P) (andb (is_closedn n hr) (is_closedn n y))))
 | tQuote A t => andb (is_closedn n A) (is_closedn n t)
 | tInject A t u e =>
   andb (is_closedn n A)
@@ -67,6 +70,8 @@ all: repeat (apply andb_true_intro; split); f_equal; try now intuition.
   intros [|[]] ?; compute; intuition (auto with arith).
   do 2 apply Arith_base.lt_n_S_stt.
   apply Hρ; now do 2 apply PeanoNat.lt_S_n.
++ eapply IHt3; [|tea].
+  intros [] ?; compute; intuition (auto with arith).
 Qed.
 
 Lemma closedn_ren_rev ρ n n' (t : term) : (forall m, ρ m < n' -> m < n) -> closedn n' t⟨ρ⟩ -> closedn n t.
@@ -92,6 +97,8 @@ all: repeat (apply andb_true_intro; split); f_equal; try now intuition.
   intros [|[]] ?; compute; intuition (auto with arith).
   do 2 apply Arith_base.lt_n_S_stt; apply Hρ.
   do 2 apply PeanoNat.lt_S_n; tea.
++ eapply IHt3; [|tea].
+  intros [] ?; compute; intuition (auto with arith).
 Qed.
 
 Lemma closed0_ren ρ (t : term) : closed0 t -> closed0 t⟨ρ⟩.
@@ -135,6 +142,8 @@ all: repeat (apply andb_true_intro; split); f_equal; try now intuition.
   intros [|[]] ?; cbn; try reflexivity.
   unfold funcomp.
   now apply closedn_shift, closedn_shift, Hσ, PeanoNat.lt_S_n, PeanoNat.lt_S_n.
++ eapply IHt3; [|tea].
+  intros [] ?; cbn; [reflexivity|]; unfold funcomp; now apply closedn_shift, Hσ, PeanoNat.lt_S_n.
 Qed.
 
 Lemma closedn_beta : forall t u n, closedn (S n) t -> closedn n u -> closedn n t[u..].

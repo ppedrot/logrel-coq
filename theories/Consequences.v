@@ -66,6 +66,10 @@ Section TypingFv.
     - intros; tea.
     - eapply allfvRenR_term, allfvImpl_term; [|tea].
       intros; tea.
+  + eapply IHs3; eapply allfvImpl_term; [|tea].
+    intros []; cbn in *; [eauto|]; intros.
+    eapply allfvRenR_term, allfvImpl_term; [|tea].
+    intros; tea.
   Qed.
 
   Lemma allfv_qNat : forall P n, allfv_term P (qNat n).
@@ -153,6 +157,8 @@ repeat (apply andb_true_intro; split); eauto.
   intros [|]; cbn; eauto.
 + eapply (IHt3 (Γ ,, U @ set ,, U @ set)), allfvImpl_term; [|tea].
   intros [|[|]]; cbn; eauto.
++ eapply (IHt3 (Γ ,, U @ set)), allfvImpl_term; [|tea].
+  intros [|]; cbn; eauto.
 Qed.
 
 Lemma well_scoped_allfv : forall Γ t, well_scoped Γ t -> allfv_term (mem_ctx Γ) t.
@@ -174,8 +180,9 @@ Lemma well_scoped_prop_head : forall Γ t u, prop_head t = Some u -> well_scoped
 Proof.
 unfold well_scoped; intros Γ t u; induction t; cbn; intros Hu Ht; try discriminate Hu.
 all: repeat match goal with H : _ /\ _ |- _ => destruct H end; eauto.
-destruct s; [eauto|].
-injection Hu; intros; now subst.
++ destruct s; [eauto|].
+  injection Hu; intros; now subst.
++ injection Hu; intros; now subst.
 Qed.
 
 Lemma closed_HNe : forall t, well_scoped ε t -> HNe t -> False.
@@ -195,11 +202,16 @@ Proof.
   now eapply (closed_HNe t).
 Qed.
 
-(** This also rules out closed proofs of the empty proposition in the realizability instance. *)
+(** This also rules out closed proofs of void propositions in the realizability instance. *)
+Lemma no_void_empty_ctx {A t u} : isVoid A -> [ε |-[rz] t ≅ u : A @ prop] -> False.
+Proof.
+  intros ? [????? Hne]; destruct Hne as [Hne _]; [reflexivity|tea|].
+  now eapply (closed_HNe t).
+Qed.
+
 Lemma no_empty_prop_empty_ctx {t u} : [ε |-[rz] t ≅ u : tEmpty prop @ prop] -> False.
 Proof.
-  intros [????? Hne]; destruct Hne as [Hne _]; [reflexivity|apply dnf_isNf; constructor|].
-  now eapply (closed_HNe t).
+  apply no_void_empty_ctx, isVoid_tEmpty.
 Qed.
 
 (** *** Consistency: there are no closed proofs of false, i.e. no closed inhabitants of the empty type. *)
@@ -232,6 +244,32 @@ Proof.
   apply Fundamental in H as [?? Vt].
   eapply Properties.escapeValidTm in Vt as (?&?&Vt).
   now eapply no_empty_prop_empty_ctx.
+Qed.
+
+(** *** Canonicity of irrelevant equality: if there is a closed proof of [tId prop A x y], then its
+  endpoints have the same normal form. In particular, transport computes on closed terms even though
+  it never looks at the proof. *)
+
+Lemma id_prop_canonicity {A x y e} : [ε |-[de] e : tId prop A x y @ prop] ->
+  ∑ x₀ y₀, isNf x x₀ × isNf y y₀ × eqnf x₀ y₀.
+Proof.
+  intros He.
+  apply Fundamental in He as [? VId Ve].
+  eapply Properties.escapeValidTm in Ve as (?&?&Ve).
+  apply Properties.redValidTy in VId.
+  destruct (EqComplete.hasNf_redty VId) as [B HB].
+  destruct (isNf_tId_shape _ _ _ _ _ HB) as (A₀&x₀&y₀&?&?&?&?); subst.
+  exists x₀, y₀; prod_splitter; tea.
+  destruct (eqnf_dec x₀ y₀) as [|Hne]; [tea|exfalso].
+  eapply no_void_empty_ctx; [|exact Ve].
+  now eapply isVoid_id.
+Qed.
+
+Lemma transport_canonicity {A x P hr y e} : [ε |-[de] e : tId prop A x y @ prop] ->
+  [tTransport A x P hr y e ⤳* hr].
+Proof.
+  intros (x₀&y₀&[]&[]&?)%id_prop_canonicity.
+  now eapply redalg_transport_eval.
 Qed.
 
 (** Strong normalization *)

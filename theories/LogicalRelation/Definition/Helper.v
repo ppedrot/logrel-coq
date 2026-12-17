@@ -251,7 +251,7 @@ Section IdRedTy.
     `{!ConvType ta} `{!ConvTerm ta} `{!ConvNeuConv ta}
     `{!RedType ta} `{!RedTerm ta}.
 
-  Record IdRedTy@{i j k l} {Γ : context} {l} {A B : term}
+  Record IdRedTy@{i j k l} {Γ : context} {l} {s : sort} {A B : term}
   : Type :=
   {
     tyL : term ;
@@ -260,9 +260,9 @@ Section IdRedTy.
     lhsR : term ;
     rhsL : term ;
     rhsR : term ;
-    redL : [Γ |- A :⤳*: tId tyL lhsL rhsL @ set] ;
-    redR : [Γ |- B :⤳*: tId tyR lhsR rhsR @ set] ;
-    eq : [Γ |- tId tyL lhsL rhsL ≅ tId tyR lhsR rhsR @ set] ;
+    redL : [Γ |- A :⤳*: tId s tyL lhsL rhsL @ s] ;
+    redR : [Γ |- B :⤳*: tId s tyR lhsR rhsR @ s] ;
+    eq : [Γ |- tId s tyL lhsL rhsL ≅ tId s tyR lhsR rhsR @ s] ;
     tyRed : [ LogRel@{i j k l} l | Γ ||- tyL ≅ tyR @ set ] ;
     lhsRed : [ tyRed | Γ ||- lhsL ≅ lhsR : _ @ _ ] ;
     rhsRed : [ tyRed | Γ ||- rhsL ≅ rhsR : _ @ _ ] ;
@@ -272,8 +272,8 @@ Section IdRedTy.
 
 
 
-  Definition from@{i j k l} {Γ l A B} {IA : IdRedTyPack@{k} Γ A B} (IAad : IdRedTyAdequate@{k l} (LogRel@{i j k l} l) IA)
-    : @IdRedTy@{i j k l} Γ l A B.
+  Definition from@{i j k l} {Γ l s A B} {IA : IdRedTyPack@{k} Γ s A B} (IAad : IdRedTyAdequate@{k l} (LogRel@{i j k l} l) IA)
+    : @IdRedTy@{i j k l} Γ l s A B.
   Proof.
     unshelve econstructor; try (exact IA.(IdRedTyPack.redL) + exact IA.(IdRedTyPack.redR)).
     - econstructor; apply IAad.
@@ -283,7 +283,7 @@ Section IdRedTy.
     - exact IA.(IdRedTyPack.tyPER).
   Defined.
 
-  Definition toPack@{i j k l} {Γ l A B} (IA : @IdRedTy@{i j k l} Γ l A B) : IdRedTyPack@{k} Γ A B.
+  Definition toPack@{i j k l} {Γ l s A B} (IA : @IdRedTy@{i j k l} Γ l s A B) : IdRedTyPack@{k} Γ s A B.
   Proof.
     unshelve econstructor; try (exact IA.(IdRedTy.redL) + exact IA.(IdRedTy.redR)).
     - apply IA.(tyRed).
@@ -293,58 +293,58 @@ Section IdRedTy.
     - exact IA.(IdRedTy.tyPER).
   Defined.
 
-  Definition to@{i j k l} {Γ l A B} (IA : @IdRedTy@{i j k l} Γ l A B) : IdRedTyAdequate@{k l} (LogRel@{i j k l} l) (toPack IA).
+  Definition to@{i j k l} {Γ l s A B} (IA : @IdRedTy@{i j k l} Γ l s A B) : IdRedTyAdequate@{k l} (LogRel@{i j k l} l) (toPack IA).
   Proof.
     econstructor; apply IA.(tyRed).
   Defined.
 
-  Lemma beta_pack@{i j k l} {Γ l A B} {IA : IdRedTyPack@{k} Γ A B} (IAad : IdRedTyAdequate@{k l} (LogRel@{i j k l} l) IA) :
+  Lemma beta_pack@{i j k l} {Γ l s A B} {IA : IdRedTyPack@{k} Γ s A B} (IAad : IdRedTyAdequate@{k l} (LogRel@{i j k l} l) IA) :
     toPack (from IAad) = IA.
   Proof. reflexivity. Qed.
 
-  Lemma beta_ad@{i j k l} {Γ l A B} {IA : IdRedTyPack@{k} Γ A B} (IAad : IdRedTyAdequate@{k l} (LogRel@{i j k l} l) IA) :
+  Lemma beta_ad@{i j k l} {Γ l s A B} {IA : IdRedTyPack@{k} Γ s A B} (IAad : IdRedTyAdequate@{k l} (LogRel@{i j k l} l) IA) :
     to (from IAad) = IAad.
   Proof. reflexivity. Qed.
 
-  Lemma eta@{i j k l} {Γ l A B} (IA : @IdRedTy@{i j k l} Γ l A B) : from  (to IA) = IA.
+  Lemma eta@{i j k l} {Γ l s A B} (IA : @IdRedTy@{i j k l} Γ l s A B) : from  (to IA) = IA.
   Proof. reflexivity. Qed.
 
-  Definition IdRedTmEq {Γ l A B} (IA : @IdRedTy Γ l A B) := IdRedTmEq (toPack IA).
-  Definition IdPropEq {Γ l A B} (IA : @IdRedTy Γ l A B) := IdPropEq (toPack IA).
+  Definition IdRedTmEq {Γ l s A B} (IA : @IdRedTy Γ l s A B) := IdRedTmEq (toPack IA).
+  Definition IdPropEq {Γ l s A B} (IA : @IdRedTy Γ l s A B) := IdPropEq (toPack IA).
 
-  Definition LRId'@{i j k l} {l Γ A B} (IA : @IdRedTy@{i j k l} Γ l A B)
-    : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ set] :=
+  Definition LRId'@{i j k l} {l Γ s A B} (IA : @IdRedTy@{i j k l} Γ l s A B)
+    : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ s] :=
     LRbuild (LRId (LogRelRec l) _ (to IA)).
 End IdRedTy.
 
 Arguments IdRedTy {_ _ _ _ _ _ _ _ _}.
 
-  Definition whredL `{GenericTypingProperties} {l Γ A B} : IdRedTy Γ l A B -> [Γ |- A ↘ @ set ].
+  Definition whredL `{GenericTypingProperties} {l Γ s A B} : IdRedTy Γ l s A B -> [Γ |- A ↘ @ s ].
   Proof. intros []; econstructor; tea; constructor. Defined.
 
-  Definition whredR `{GenericTypingProperties} {l Γ A B} : IdRedTy Γ l A B -> [Γ |- B ↘ @ set ].
+  Definition whredR `{GenericTypingProperties} {l Γ s A B} : IdRedTy Γ l s A B -> [Γ |- B ↘ @ s ].
   Proof. intros []; econstructor; tea; constructor. Defined.
 
-  Definition outTy `{GenericTypingProperties} {l Γ A B} (IA : IdRedTy Γ l A B) := IdRedTyPack.outTy (toPack IA).
+  Definition outTy `{GenericTypingProperties} {l Γ s A B} (IA : IdRedTy Γ l s A B) := IdRedTyPack.outTy (toPack IA).
 
 End IdRedTy.
 
 Export IdRedTy(IdRedTy, Build_IdRedTy,IdRedTmEq,IdPropEq,LRId').
 Arguments IdRedTy.outTy _ /.
 
-Notation "[ Γ ||-Id< l > A ≅ B ]" := (IdRedTy Γ l A B) (at level 0, Γ, l,  A, B at level 50).
+Notation "[ Γ ||-Id< l > A ≅ B @ s ]" := (IdRedTy Γ l s A B) (at level 0, Γ, l, s, A, B at level 50).
 Notation "[ Γ ||-Id< l > t : A | RA ]" := (IdRedTmEq (Γ:=Γ) (l:=l) (A:=A) RA t t) (at level 0, Γ, l, t, A, RA at level 50).
 Notation "[ Γ ||-Id< l > t ≅ u : A | RA ]" := (IdRedTmEq (Γ:=Γ) (l:=l) (A:=A) RA t u) (at level 0, Γ, l, t, u, A, RA at level 50).
 
 #[program]
-Instance IdRedTyWhRed `{GenericTypingProperties} {Γ l} : WhRedTyRel Γ set (IdRedTy Γ l) :=
+Instance IdRedTyWhRed `{GenericTypingProperties} {Γ l s} : WhRedTyRel Γ s (IdRedTy Γ l s) :=
   {| whredtyL := fun A B RAB => IdRedTy.whredL RAB ;
      whredtyR := fun A B RAB => IdRedTy.whredR RAB ; |}.
 Next Obligation. now destruct h. Qed.
 
 #[program]
-Instance IdRedTmWhRedRel `{GenericTypingProperties} {Γ l A B} (IA : [Γ ||-Id<l> A ≅ B])
-  : WhRedTmRel Γ set (IdRedTy.outTy IA) (IdRedTmEq IA) :=
+Instance IdRedTmWhRedRel `{GenericTypingProperties} {Γ l s A B} (IA : [Γ ||-Id<l> A ≅ B @ s])
+  : WhRedTmRel Γ s (IdRedTy.outTy IA) (IdRedTmEq IA) :=
   {| whredtmL := fun t u Rtu => IdRedTmEq.whredL Rtu ;
      whredtmR := fun t u Rtu => IdRedTmEq.whredR Rtu ; |}.
 Next Obligation. now destruct h. Qed.

@@ -87,7 +87,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall (Γ : context) (A B : term) (ΠA : SigRedTyPack@{j} Γ A B) (HAad : SigRedTyAdequate (LR rec) ΠA),
       PolyHyp P Γ ΠA HAad (P (LRSig rec ΠA HAad))) ->
 
-    (forall Γ A B (IA : IdRedTyPack@{j} Γ A B) (IAad : IdRedTyAdequate (LR rec) IA),
+    (forall Γ A B s (IA : IdRedTyPack@{j} Γ s A B) (IAad : IdRedTyAdequate (LR rec) IA),
       P IAad.(IdRedTyPack.tyAd) ->
       (* (forall Δ (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]), P (IAad.(IdRedTyPack.tyKripkeAd) ρ wfΔ)) -> *)
       P (LRId rec IA IAad)) ->
@@ -142,7 +142,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall (l : TypeLevel) (Γ : context) (A B : term) (ΠA : SigRedTy@{i j k l} Γ l A B),
       PolyHypLogRel P Γ ΠA (P (LRSig' ΠA).(LRAd.adequate ))) ->
 
-    (forall l Γ A B (IA :  [Γ ||-Id<l> A ≅ B]),
+    (forall l Γ A B s (IA :  [Γ ||-Id<l> A ≅ B @ s]),
       P (IA.(IdRedTy.tyRed).(LRAd.adequate)) ->
       (* (forall Δ (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]), P (IA.(IdRedTy.tyKripke) ρ wfΔ).(LRAd.adequate)) -> *)
 
@@ -156,7 +156,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     1,2,3,5,6: auto.
     - intros; eapply (HPi _ _ _ _ (ParamRedTy.from HAad)); eauto.
     - intros; eapply (HSig _ _ _ _ (ParamRedTy.from HAad)); eauto.
-    - intros; eapply (HId _ _ _ _ (IdRedTy.from IAad)) ; eauto.
+    - intros; eapply (HId _ _ _ _ _ (IdRedTy.from IAad)) ; eauto.
   Defined.
 
   Notation PolyHypTyUr P Γ ΠA G :=
@@ -187,7 +187,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall (l : TypeLevel) (Γ : context) (A B : term) (ΠA : SigRedTy@{i j k l} Γ l A B),
       PolyHypTyUr P Γ ΠA (P (LRSig' ΠA))) ->
 
-    (forall l Γ A B (IA :  [Γ ||-Id<l> A ≅ B]),
+    (forall l Γ A B s (IA :  [Γ ||-Id<l> A ≅ B @ s]),
       P (IA.(IdRedTy.tyRed)) ->
       (* (forall Δ (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]), P (IA.(IdRedTy.tyKripke) ρ wfΔ)) -> *)
       P (LRId' IA)) ->
@@ -222,7 +222,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall (l : TypeLevel) (Γ : context) (A B : term) (ΠA : SigRedTy@{i j k l} Γ l A B),
       P (LRSig' ΠA)) ->
 
-    (forall l Γ A B (IA :  [Γ ||-Id<l> A ≅ B]),
+    (forall l Γ A B s (IA :  [Γ ||-Id<l> A ≅ B @ s]),
       P (LRId' IA)) ->
 
     forall (l : TypeLevel) (Γ : context) (A B : term) (s : sort) (lr : [LogRel@{i j k l} l | Γ ||- A ≅ B @ s]),
@@ -291,15 +291,15 @@ Section Inversions.
     match A with | tSig _ cod => cod | _ => A end.
 
   Definition idparam (A : term) :=
-    match A with | tId P _ _ => P | _ => A end.
+    match A with | tId _ P _ _ => P | _ => A end.
 
   Definition idlhs (A : term) :=
-    match A with | tId _ lhs _ => lhs | _ => A end.
+    match A with | tId _ _ lhs _ => lhs | _ => A end.
 
   Definition idrhs (A : term) :=
-    match A with | tId _ _ rhs => rhs | _ => A end.
+    match A with | tId _ _ _ rhs => rhs | _ => A end.
 
-  (** All the type formers live in sort [set], except for [tEmpty] which exists in all sorts. *)
+  (** All the type formers live in sort [set], except for [tEmpty] and [tId] which exist in all sorts. *)
   Definition invLRTyEqL {Γ l s A B A'} (lr : [Γ ||-<l> A ≅ B @ s]) (w : isType A') : Type :=
     match s as s return [Γ ||-<l> A ≅ B @ s] -> Type with
     | set => fun lr =>
@@ -313,12 +313,13 @@ Section Inversions.
       | NatType => ∑ (h : [Γ ||-Nat A ≅ B]), lr = LRNat_ l h
       | EmptyType => ∑ (h : [Γ ||-Empty A ≅ B @ set]), lr = LREmpty_ l h
       | SigType => ∑ (h : [Γ ||-Σ<l> A ≅ B]), [× lr = LRSig' h, h.(ParamRedTy.domL) = sigdom A' & h.(ParamRedTy.codL) = sigcod A']
-      | IdType => ∑ (h : [Γ||-Id<l> A ≅ B]), [× lr = LRId' h, h.(IdRedTy.tyL) = idparam A', h.(IdRedTy.lhsL) = idlhs A' & h.(IdRedTy.rhsL) = idrhs A']
+      | IdType => ∑ (h : [Γ||-Id<l> A ≅ B @ set]), [× lr = LRId' h, h.(IdRedTy.tyL) = idparam A', h.(IdRedTy.lhsL) = idlhs A' & h.(IdRedTy.rhsL) = idrhs A']
       | NeType _ => ∑ (h : [Γ ||-ne A ≅ B @ set]), lr = LRne_ l h × h.(neRedTy.tyL) = A'
       end
     | prop => fun lr =>
       match w with
       | EmptyType => ∑ (h : [Γ ||-Empty A ≅ B @ prop]), lr = LREmpty_ l h
+      | IdType => ∑ (h : [Γ||-Id<l> A ≅ B @ prop]), [× lr = LRId' h, h.(IdRedTy.tyL) = idparam A', h.(IdRedTy.lhsL) = idlhs A' & h.(IdRedTy.rhsL) = idrhs A']
       | NeType _ => ∑ (h : [Γ ||-ne A ≅ B @ prop]), lr = LRne_ l h × h.(neRedTy.tyL) = A'
       | _ => False
       end
@@ -333,7 +334,7 @@ Section Inversions.
     assert (invLRTyEqL lr w = invLRTyEqL lr (whredtyL lr).(tyred_whnf_isType)) as Hrw; [|rewrite Hrw; clear Hrw HLR].
     { apply HLR. }
     clear r w;  indLR lr; cbn; intros.
-    3,6: destruct s.
+    3,6,8: destruct s.
     all: repeat esplit.
   Qed.
 
@@ -370,9 +371,11 @@ Section Inversions.
     intros; now unshelve eapply  (invLREqL (s:=set) _ redIdAlg SigType).π1.
   Qed.
 
-  Lemma invLRId {Γ l A x y B} : [Γ ||-<l> tId A x y ≅ B @ set] -> [Γ ||-Id<l> tId A x y ≅ B].
+  Lemma invLRId {Γ l s A x y B} : [Γ ||-<l> tId s A x y ≅ B @ s] -> [Γ ||-Id<l> tId s A x y ≅ B @ s].
   Proof.
-    intros; now unshelve eapply (invLREqL (s:=set) _ redIdAlg IdType).π1.
+    intros; destruct s.
+    - now unshelve eapply (invLREqL (s:=set) _ redIdAlg IdType).π1.
+    - now unshelve eapply (invLREqL (s:=prop) _ redIdAlg IdType).π1.
   Qed.
 
 End Inversions.

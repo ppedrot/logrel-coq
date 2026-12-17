@@ -273,7 +273,7 @@ Section Transitivity.
   End transΣ.
 
   Section transId.
-  Context (IAB : [Γ ||-Id<l1> A ≅ B]) (IBC : [Γ ||-Id<l2> B ≅ C])
+  Context {s} (IAB : [Γ ||-Id<l1> A ≅ B @ s]) (IBC : [Γ ||-Id<l2> B ≅ C @ s])
     (ihty: forall l2 C (RBC : [Γ ||-< l2 > IdRedTy.tyR IAB ≅ C @ set]), trans (IdRedTy.tyRed IAB) RBC)
     (* (ihkr: forall Δ (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) l2 C (RBC : [Δ ||-< l2 > (IdRedTy.tyR IAB)⟨ρ⟩ ≅ C]),
       trans (IdRedTy.tyKripke IAB ρ wfΔ) RBC) *)
@@ -283,10 +283,10 @@ Section Transitivity.
 
   Arguments IdRedTy.outTy _ /.
 
-  Let eqId : IdRedTy.outTy IBC = tId (IdRedTy.tyR IAB) (IdRedTy.lhsR IAB) (IdRedTy.rhsR IAB).
+  Let eqId : IdRedTy.outTy IBC = tId s (IdRedTy.tyR IAB) (IdRedTy.lhsR IAB) (IdRedTy.rhsR IAB).
   Proof. cbn; now rewrite eqty, eqlhs, eqrhs. Qed.
 
-  Definition transId : [Γ ||-Id<l1> A ≅ C].
+  Definition transId : [Γ ||-Id<l1> A ≅ C @ s].
   Proof.
     unshelve econstructor.
     8: exact (IdRedTy.redL IAB).
@@ -301,10 +301,10 @@ Section Transitivity.
       + intros ??? ?%(irrLR tyRed) ?%(irrLR tyRed); eapply (irrLR _ tyRed); now etransitivity.
   Defined.
 
-  Definition transIdPropEq {t u v} : IdPropEq IAB t u -> IdPropEq IBC u v -> IdPropEq transId t v.
+  Definition transIdPropEq {t u v} : s = set -> IdPropEq IAB t u -> IdPropEq IBC u v -> IdPropEq transId t v.
   Proof.
-    intros [|?? [?? conv]].
-    - intros ruv; inversion ruv as [| ?? [?? whr%convneu_whne] ]; subst.
+    intros Hs [|?? [?? conv]].
+    - intros ruv; inversion ruv as [| ?? [?? whr%(IdRedTmEq.convneu_set_whne Hs)] ]; subst.
       2: inversion whr.
       constructor; cbn in *; destruct IAB as [????? rhsR], IBC ; cbn in *; subst; tea.
       2,4: now eapply irrLR.
@@ -312,22 +312,49 @@ Section Transitivity.
       + eapply ihty; [|tea]; tea.
       + unshelve eapply ihty. 1: exact rhsR. all: tea.
     - intros ruv; inversion ruv as [|?? []]; subst.
-      1: symmetry in conv; eapply convneu_whne in conv; inversion conv.
+      1: symmetry in conv; eapply (IdRedTmEq.convneu_set_whne Hs) in conv; inversion conv.
       constructor; cbn in *; destruct IAB, IBC; cbn in *; subst; tea.
       constructor; tea.
       1: now eapply ty_conv.
       etransitivity; tea; now eapply convneu_conv.
   Qed.
 
+  (* All the inhabitants are neutral at sort [prop], the middle term is thus not needed. *)
+  Definition transIdPropEq_prop {t u u' v} : s = prop -> IdPropEq IAB t u -> IdPropEq IBC u' v ->
+    [Γ ||-NeNf t ≅ v : IdRedTy.outTy IAB @ s].
+  Proof.
+    intros Hs Htu Huv.
+    assert (Hne : forall T (posT : isPosType T) t t' u u', [Γ |- T @ s] ->
+      [Γ ||-NeNf t ≅ t' : T @ s] -> [Γ ||-NeNf u ≅ u' : T @ s] -> [Γ ||-NeNf t ≅ u' : T @ s]).
+    { clear -Hs H H0 H1 H2 H3 H4 H5 H6 H7; revert Hs; generalize s; intros ? -> T posT x x' z z' ? [] []; econstructor; tea.
+      eapply convneu_prop; tea; now symmetry. }
+    destruct Htu as [???? Hs' | ??]; [rewrite Hs in Hs'; discriminate|].
+    destruct Huv as [???? Hs' | ??]; [rewrite Hs in Hs'; discriminate|].
+    eapply Hne; tea; [constructor| |].
+    - eapply IdRedTy.redL.
+    - eapply NeNf.conv_; tea; cbn; rewrite eqty, eqlhs, eqrhs; symmetry; apply IAB.(IdRedTy.eq).
+  Qed.
+
   Definition transIdRedTmEq {t u v} : [Γ ||-Id<l1> t ≅ u : _ | IAB] -> [Γ ||-Id<l2> u ≅ v : _ | IBC] -> [Γ ||-Id<l1> t ≅ v : _ | transId].
   Proof.
-    intros rtu ruv; pose proof (whredtm_det (whredtmR rtu) (whredtmL ruv)).
-    destruct rtu, ruv; cbn in *; subst; econstructor.
-    + tea.
-    + eapply redtmwf_conv; tea; rewrite eqId; symmetry; apply IAB.(IdRedTy.eq).
-    + etransitivity; tea; eapply convtm_conv; tea.
-      rewrite eqId; symmetry; apply IAB.(IdRedTy.eq).
-    + now eapply transIdPropEq.
+    intros rtu ruv.
+    assert (eqs : s = set -> IdRedTmEq.nfR rtu = IdRedTmEq.nfL ruv).
+    { intros ->; exact (whredtm_det (whredtmR rtu) (whredtmL ruv)). }
+    assert ((s = set × IdRedTmEq.nfR rtu = IdRedTmEq.nfL ruv) + (s = prop)) as [[Hs eqs']|Hs]; [|clear eqs|].
+    { revert eqs; generalize (IdRedTmEq.nfR rtu), (IdRedTmEq.nfL ruv); clear; destruct s; [left|right]; eauto. }
+    - destruct rtu, ruv; cbn in *; subst; econstructor.
+      + tea.
+      + eapply redtmwf_conv; tea; rewrite eqId; symmetry; apply IAB.(IdRedTy.eq).
+      + etransitivity; tea; eapply convtm_conv; tea.
+        rewrite eqId; symmetry; apply IAB.(IdRedTy.eq).
+      + now eapply transIdPropEq.
+    - destruct rtu as [????? rtu], ruv as [????? ruv]; cbn in *.
+      pose proof (Hne := transIdPropEq_prop Hs rtu ruv).
+      econstructor.
+      + tea.
+      + eapply redtmwf_conv; tea; rewrite eqId; symmetry; apply IAB.(IdRedTy.eq).
+      + destruct Hne; eapply convtm_convneu; tea; constructor.
+      + now constructor.
   Qed.
 
   Definition transLRId : trans (LRId' IAB) (LRId' IBC).
@@ -435,7 +462,9 @@ Section Transitivity.
           eapply convneu_prop; [constructor|..]; tea; [|now symmetry].
           apply EAB.
     - intros ΣAB ? ihdom ihcod ??? [ΣBC []]; cbn in *; subst; eapply transLRΣ; eauto.
-    - intros IAB ihty ???? [IBC []]; cbn in *; subst.
+    - intros s IAB ihty ???? i.
+      assert (∑ IBC, [× RBC = LRId' IBC, IBC.(IdRedTy.tyL) = IAB.(IdRedTy.tyR), IBC.(IdRedTy.lhsL) = IAB.(IdRedTy.lhsR) & IBC.(IdRedTy.rhsL) = IAB.(IdRedTy.rhsR)])
+        as [IBC [-> ???]] by (destruct s, i as [? []]; eexists; split; eassumption).
       eapply transLRId; eauto.
   Qed.
 
@@ -486,6 +515,14 @@ Proof.
     constructor; tea.
     eapply convneu_prop; [constructor|..]; tea.
     apply EA.
+  + intros s IA -> [nt nt' ??? pt] [nu nu' ??? pu]; cbn in *.
+    destruct pt as [???? Hs|nt nt' [?? et]]; [discriminate|].
+    destruct pu as [???? Hs|nu nu' [?? eu]]; [discriminate|].
+    assert [Γ |- nt ~ nu : IdRedTy.outTy IA @ prop].
+    { eapply convneu_prop; [constructor|..]; tea; apply IA. }
+    econstructor; tea.
+    - eapply convtm_convneu; tea; constructor.
+    - now do 2 constructor.
 Qed.
 
 Lemma symRedTm' {Γ l s A B} {RAB : [Γ ||-<l> A ≅ B @ s]} {t u} : [Γ ||-<l> t ≅ u : _ | RAB] -> [Γ ||-<l> u ≅ t : _ | RAB].

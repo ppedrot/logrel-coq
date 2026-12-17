@@ -49,11 +49,11 @@ Section Definitions.
     [Γ |- A @ set] -> 
     [Γ ,, A @ set |- B @ set] -> 
     [Γ |- tSig A B @ set]
-  | wftTypeId {Γ} {A x y} :
+  | wftTypeId {Γ} {s A x y} :
     [Γ |- A @ set] ->
     [Γ |- x : A @ set] ->
     [Γ |- y : A @ set] ->
-    [Γ |- tId A x y @ set]
+    [Γ |- tId s A x y @ s]
   | wfTypeSort {Γ} {A s} :
     [Γ |- A : tSort s @ set] -> 
     [Γ |- A @ s]
@@ -114,23 +114,35 @@ Section Definitions.
   | wfTermSnd {Γ A B p} :
     [Γ |- p : tSig A B @ set] ->
     [Γ |- tSnd p : B[(tFst p)..] @ set]
-  | wfTermId {Γ} {A x y} :
+  | wfTermId {Γ} {s A x y} :
     [Γ |- A : U @ set] ->
     [Γ |- x : A @ set] ->
     [Γ |- y : A @ set] ->
-    [Γ |- tId A x y : U @ set]
-  | wfTermRefl {Γ A x} :
+    [Γ |- tId s A x y : tSort s @ set]
+  | wfTermRefl {Γ s A x} :
     [Γ |- A @ set] ->
     [Γ |- x : A @ set] ->
-    [Γ |- tRefl A x : tId A x x @ set]
+    [Γ |- tRefl s A x : tId s A x x @ s]
   | wfTermIdElim {Γ A x P hr y e s} :
     [Γ |- A @ set] ->
     [Γ |- x : A @ set] ->
-    [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s] ->
-    [Γ |- hr : P[tRefl A x .: x..] @ s] ->
+    [Γ ,, A @ set ,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s] ->
+    [Γ |- hr : P[tRefl set A x .: x..] @ s] ->
     [Γ |- y : A @ set] ->
-    [Γ |- e : tId A x y @ set] ->
+    [Γ |- e : tId set A x y @ set] ->
     [Γ |- tIdElim A x P hr y e : P[e .: y..] @ s]
+  (* [tId prop] can be eliminated into any sort, but the predicate does not depend on the proof *)
+  (* The endpoints are reduced by transport, so the rule is stated up to their conversion. Otherwise,
+    typing the reducts would require [P[y..] ≅ P[y₀..]], which is not available before the fundamental
+    lemma. *)
+  | wfTermTransport {Γ A x x₀ P hr y y₀ e s} :
+    [Γ |- A @ set] ->
+    [Γ |- x ≅ x₀ : A @ set] ->
+    [Γ ,, A @ set |- P @ s] ->
+    [Γ |- hr : P[x..] @ s] ->
+    [Γ |- y ≅ y₀ : A @ set] ->
+    [Γ |- e : tId prop A x y @ prop] ->
+    [Γ |- tTransport A x₀ P hr y₀ e : P[y..] @ s]
   | wfTermQuote {Γ A t} :
     [Γ |- A @ set] ->
     [Γ |- t ≅ t : A @ set] ->
@@ -139,8 +151,8 @@ Section Definitions.
     [Γ |- A @ set] ->
     [Γ |- t : A @ set] ->
     [Γ |- u : A @ set] ->
-    [Γ |- e : tId tNat (tQuote A t) (tQuote A u) @ set ] ->
-    [Γ |- tInject A t u e : tId A t u @ set]
+    [Γ |- e : tId set tNat (tQuote A t) (tQuote A u) @ set ] ->
+    [Γ |- tInject A t u e : tId set A t u @ set]
 (*   | wfTermStep {Γ} {t u} : *)
 (*     [Γ |- t ≅ t : arr tNat tNat @ set] -> *)
 (*     [Γ |- u ≅ u : tNat @ set] -> *)
@@ -167,12 +179,12 @@ Section Definitions.
     [Γ |- A ≅ B @ set] ->
     [Γ ,, A @ set |- C ≅ D @ set] ->
     [Γ |- tSig A C ≅ tSig B D @ set]
-  | TypeIdCong {Γ A A' x x' y y'} :
+  | TypeIdCong {Γ s A A' x x' y y'} :
     (* [Γ |- A] -> ?  *)
     [Γ |- A ≅ A' @ set] ->
     [Γ |- x ≅ x' : A @ set] ->
     [Γ |- y ≅ y' : A @ set] ->
-    [Γ |- tId A x y ≅ tId A' x' y' @ set]
+    [Γ |- tId s A x y ≅ tId s A' x' y' @ s]
   | TypeRefl {Γ} {A s} : 
     [Γ |- A @ s] ->
     [Γ |- A ≅ A @ s]
@@ -211,14 +223,14 @@ Section Definitions.
     [Γ |- u : A @ set] ->
     [Γ |- x ≅ tQuote A t : tNat @ set] ->
     [Γ |- x ≅ tQuote A u : tNat @ set] ->
-    [Γ |- tInject A t u (tRefl X x) ≅ tRefl A t : tId A t u @ set]
+    [Γ |- tInject A t u (tRefl set X x) ≅ tRefl set A t : tId set A t u @ set]
   | TermInjectCong {Γ A A' t t' u u' e e'} :
     [Γ |- A @ set] ->
     [Γ |- A ≅ A' @ set] ->
     [Γ |- t ≅ t' : A @ set] ->
     [Γ |- u ≅ u' : A @ set] ->
-    [Γ |- e ≅ e' : tId tNat (tQuote A t) (tQuote A u) @ set ] ->
-    [Γ |- tInject A t u e ≅ tInject A' t' u' e' : tId A t u @ set]
+    [Γ |- e ≅ e' : tId set tNat (tQuote A t) (tQuote A u) @ set ] ->
+    [Γ |- tInject A t u e ≅ tInject A' t' u' e' : tId set A t u @ set]
 (*   | TermStepRed {Γ} {t u k v} : *)
 (*     [Γ |- t ≅ t : arr tNat tNat @ set] -> *)
 (*     [Γ |- run : arr tNat (arr tNat tPNat) @ set] -> *)
@@ -320,50 +332,58 @@ Section Definitions.
     [Γ |- a : A @ set] ->
     [Γ |- b : B[a..] @ set] ->
     [Γ |- tSnd (tPair A B a b) ≅ b : B[(tFst (tPair A B a b))..] @ set]
-  | TermIdCong {Γ A A' x x' y y'} :
+  | TermIdCong {Γ s A A' x x' y y'} :
     (* [Γ |- A] -> ?  *)
     [Γ |- A ≅ A' : U @ set] ->
     [Γ |- x ≅ x' : A @ set] ->
     [Γ |- y ≅ y' : A @ set] ->
-    [Γ |- tId A x y ≅ tId A' x' y' : U @ set]
-  | TermReflCong {Γ A A' x x'} :
+    [Γ |- tId s A x y ≅ tId s A' x' y' : tSort s @ set]
+  | TermReflCong {Γ s A A' x x'} :
     [Γ |- A ≅ A' @ set] ->
     [Γ |- x ≅ x' : A @ set] ->
-    [Γ |- tRefl A x ≅ tRefl A' x' : tId A x x @ set]
+    [Γ |- tRefl s A x ≅ tRefl s A' x' : tId s A x x @ s]
   | TermIdElim {Γ A A' x x' P P' hr hr' y y' e e' s} :
     (* Parameters well formed: required for stability by weakening,
-      in order to show that the context Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set
+      in order to show that the context Γ ,, A @ set ,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set
       remains well-formed under weakenings *)
     [Γ |- A @ set] ->
     [Γ |- x : A @ set] ->
     [Γ |- A ≅ A' @ set] ->
     [Γ |- x ≅ x' : A @ set] ->
-    [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P ≅ P' @ s] ->
-    [Γ |- hr ≅ hr' : P[tRefl A x .: x..] @ s] ->
+    [Γ ,, A @ set ,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P ≅ P' @ s] ->
+    [Γ |- hr ≅ hr' : P[tRefl set A x .: x..] @ s] ->
     [Γ |- y ≅ y' : A @ set] ->
-    [Γ |- e ≅ e' : tId A x y @ set] ->
+    [Γ |- e ≅ e' : tId set A x y @ set] ->
     [Γ |- tIdElim A x P hr y e ≅ tIdElim A' x' P' hr' y' e' : P[e .: y..] @ s]
   | TermIdElimRefl {Γ A x P hr y A' z s} :
     [Γ |- A @ set] ->
     [Γ |- x : A @ set] ->
-    [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s] ->
-    [Γ |- hr : P[tRefl A x .: x..] @ s] ->
+    [Γ ,, A @ set ,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s] ->
+    [Γ |- hr : P[tRefl set A x .: x..] @ s] ->
     [Γ |- y : A @ set] ->
     [Γ |- A' @ set] ->
     [Γ |- z : A @ set] ->
     [Γ |- A ≅ A' @ set] ->
     [Γ |- x ≅ y : A @ set] ->
     [Γ |- x ≅ z : A @ set] ->
-    [Γ |- tIdElim A x P hr y (tRefl A' z) ≅ hr : P[tRefl A' z .: y..] @ s]
+    [Γ |- tIdElim A x P hr y (tRefl set A' z) ≅ hr : P[tRefl set A' z .: y..] @ s]
+  | TermTransportCong {Γ A A' x x' P P' hr hr' y y' e e' s} :
+    [Γ |- A @ set] ->
+    [Γ |- A ≅ A' @ set] ->
+    [Γ |- x ≅ x' : A @ set] ->
+    [Γ ,, A @ set |- P ≅ P' @ s] ->
+    [Γ |- hr ≅ hr' : P[x..] @ s] ->
+    [Γ |- y ≅ y' : A @ set] ->
+    [Γ |- e ≅ e' : tId prop A x y @ prop] ->
+    [Γ |- tTransport A x P hr y e ≅ tTransport A' x' P' hr' y' e' : P[y..] @ s]
+  (* Transport computes as soon as the endpoints are convertible, whatever the proof is *)
   | TermTransportRefl {Γ A x P hr y e s} :
     [Γ |- A @ set] ->
-    [Γ |- x : A @ set] ->
     [Γ ,, A @ set |- P @ s] ->
     [Γ |- hr : P[x..] @ s] ->
-    [Γ |- y : A @ set] ->
     [Γ |- x ≅ y : A @ set] ->
-    [Γ |- e : tId A x y @ prop] ->
-    [Γ |- tTransport A x P hr y e ≅ hr : P[tRefl A' z .: y..] @ s]
+    [Γ |- e : tId prop A x y @ prop] ->
+    [Γ |- tTransport A x P hr y e ≅ hr : P[y..] @ s]
   | TermRefl {Γ} {t A s} :
     [Γ |- t : A @ s] -> 
     [Γ |- t ≅ t : A @ s]
@@ -456,11 +476,22 @@ Section Definitions.
   | neuConvId {A A' x x' P P' hr hr' y y' e e' s} :
       [Γ |- A ≅ A' @ set] ->
       [Γ |- x ≅ x' : A @ set] ->
-      [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P ≅ P' @ s] ->
-      [Γ |- hr ≅ hr' : P[tRefl A x .: x..] @ s] ->
+      [Γ ,, A @ set ,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P ≅ P' @ s] ->
+      [Γ |- hr ≅ hr' : P[tRefl set A x .: x..] @ s] ->
       [Γ |- y ≅ y' : A @ set] ->
-      [Γ |- e ~ e' : tId A x y @ set] ->
+      [Γ |- e ~ e' : tId set A x y @ set] ->
       [Γ |- tIdElim A x P hr y e ~ tIdElim A' x' P' hr' y' e' : P[e .: y..] @ s]
+
+  (* The proof is irrelevant, so it does not have to be neutral *)
+  | neuConvTransport {A A' x x' P P' hr hr' y y' e e' s} :
+      [Γ |- A ≅ A' @ set] ->
+      [Γ |- x ≅ x' : A @ set] ->
+      [Γ ,, A @ set |- P ≅ P' @ s] ->
+      [Γ |- hr ≅ hr' : P[x..] @ s] ->
+      [Γ |- y ≅ y' : A @ set] ->
+      [Γ |- e ≅ e' : tId prop A x y @ prop] ->
+      dnf x -> dnf x' -> dnf y -> dnf y' -> ~ eqnf x y -> ~ eqnf x' y' ->
+      [Γ |- tTransport A x P hr y e ~ tTransport A' x' P' hr' y' e' : P[y..] @ s]
 
   | neuConvConv {A B n n' s} :
       [Γ |- n ~ n' : A @ s] ->
@@ -616,10 +647,10 @@ Definition termGenData (Γ : context) (t T : term) : Type :=
      [× T = tSig A B, [Γ |- A], [Γ,, A @ set |- B], [Γ |- a : A @ set] & [Γ |- b : B[a..] @ set]]
     | tFst p => ∑ A B, T = A × [Γ |- p : tSig A B @ set]
     | tSnd p => ∑ A B, T = B[(tFst p)..] × [Γ |- p : tSig A B @ set]
-    | tId A x y => [× T = U, [Γ |- A : U @ set], [Γ |- x : A @ set] & [Γ |- y : A @ set]]
-    | tRefl A x => [× T = tId A x x, [Γ |- A] & [Γ |- x : A @ set]]
+    | tId s A x y => [× T = tSort s, [Γ |- A : U @ set], [Γ |- x : A @ set] & [Γ |- y : A @ set]]
+    | tRefl s A x => [× T = tId s A x x, [Γ |- A] & [Γ |- x : A @ set]]
     | tIdElim A x P hr y e => 
-      [× T = P[e .: y..], [Γ |- A], [Γ |- x : A @ set], [Γ,, A @ set,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P], [Γ |- hr : P[tRefl A x .: x..] @ set], [Γ |- y : A @ set] & [Γ |- e : tId A x y @ set]]
+      [× T = P[e .: y..], [Γ |- A], [Γ |- x : A @ set], [Γ,, A @ set,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P], [Γ |- hr : P[tRefl set A x .: x..] @ set], [Γ |- y : A @ set] & [Γ |- e : tId set A x y @ set]]
     | tQuote _ => False
   end.
 
@@ -658,7 +689,7 @@ Proof.
 Qed.
 
 Lemma id_ty_inv Γ A x y :
-  [Γ |- tId A x y] ->
+  [Γ |- tId set A x y] ->
   [× [Γ |- A], [Γ |- x : A @ set] & [Γ |- y : A @ set]].
 Proof.
   intros Hty.

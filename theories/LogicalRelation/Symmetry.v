@@ -174,9 +174,9 @@ Section Symmetry.
   End SymΣ.
 
   Section SymId.
-  Context {Γ l A B} (IA: [Γ ||-Id< l > A ≅ B]) (ihdom:  sym (IdRedTy.tyRed IA)).
+  Context {Γ l s A B} (IA: [Γ ||-Id< l > A ≅ B @ s]) (ihdom:  sym (IdRedTy.tyRed IA)).
 
-  Lemma symId : [Γ ||-Id<l> B ≅ A].
+  Lemma symId : [Γ ||-Id<l> B ≅ A @ s].
   Proof.
     destruct IA; unshelve econstructor.
     8,9: tea.
@@ -268,7 +268,7 @@ Section Symmetry.
       + eapply LREmpty_; destruct EA; now econstructor.
       + intro; cbn; split; intros []; econstructor; tea; now eapply symNeNf.
     - intros ΣA ihdom ihcod ih; eapply symLRΣ; intros; eauto.
-    - intros IA ihdom ih; eapply symLRId; eauto.
+    - intros s IA ihdom ih; eapply symLRId; eauto.
   Qed.
 
 

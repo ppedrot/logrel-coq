@@ -260,11 +260,11 @@ Section GenericTyping.
       [ Γ |- A @ set ] ->
       [Γ ,, A @ set |- B @ set ] ->
       [ Γ |- tSig A B @ set ] ;
-    wft_Id {Γ} {A x y} :
+    wft_Id {Γ} {s A x y} :
       [Γ |- A @ set] ->
       [Γ |- x : A @ set] ->
       [Γ |- y : A @ set] ->
-      [Γ |- tId A x y @ set] ;
+      [Γ |- tId s A x y @ s] ;
     wft_term {Γ} {A s} :
       [ Γ |- A : tSort s @ set ] ->
       [ Γ |- A @ s ] ;
@@ -328,23 +328,32 @@ Section GenericTyping.
     ty_snd {Γ A B p} :
         [Γ |- p : tSig A B @ set] ->
         [Γ |- tSnd p : B[(tFst p)..] @ set] ;
-    ty_Id {Γ} {A x y} :
+    ty_Id {Γ} {s A x y} :
       [Γ |- A : U @ set] ->
       [Γ |- x : A @ set] ->
       [Γ |- y : A @ set] ->
-      [Γ |- tId A x y : U @ set] ;
-    ty_refl {Γ A x} :
+      [Γ |- tId s A x y : tSort s @ set] ;
+    ty_refl {Γ s A x} :
       [Γ |- A @ set] ->
       [Γ |- x : A @ set] ->
-      [Γ |- tRefl A x : tId A x x @ set] ;
+      [Γ |- tRefl s A x : tId s A x x @ s] ;
     ty_IdElim {Γ A x P hr y e s} :
       [Γ |- A @ set] ->
       [Γ |- x : A @ set] ->
-      [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s] ->
-      [Γ |- hr : P[tRefl A x .: x..] @ s] ->
+      [Γ ,, A @ set ,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s] ->
+      [Γ |- hr : P[tRefl set A x .: x..] @ s] ->
       [Γ |- y : A @ set] ->
-      [Γ |- e : tId A x y @ set] ->
+      [Γ |- e : tId set A x y @ set] ->
       [Γ |- tIdElim A x P hr y e : P[e .: y..] @ s];
+    (* The endpoints of transport are reduced, hence the rule is stated up to conversion of those. *)
+    ty_transport {Γ A x x₀ P hr y y₀ e s} :
+      [Γ |- A @ set] ->
+      [Γ |- x ≅ x₀ : A @ set] ->
+      [Γ ,, A @ set |- P @ s] ->
+      [Γ |- hr : P[x..] @ s] ->
+      [Γ |- y ≅ y₀ : A @ set] ->
+      [Γ |- e : tId prop A x y @ prop] ->
+      [Γ |- tTransport A x₀ P hr y₀ e : P[y..] @ s];
     ty_quote {Γ A t} :
       [ Γ |- A @ set ] ->
       [ Γ |- t ≅ t : A @ set ] ->
@@ -353,8 +362,8 @@ Section GenericTyping.
       [ Γ |- A @ set ] ->
       [ Γ |- t : A @ set ] ->
       [ Γ |- u : A @ set ] ->
-      [ Γ |- e : tId tNat (tQuote A t) (tQuote A u) @ set ] ->
-      [ Γ |- tInject A t u e : tId A t u @ set ];
+      [ Γ |- e : tId set tNat (tQuote A t) (tQuote A u) @ set ] ->
+      [ Γ |- tInject A t u e : tId set A t u @ set ];
 (*     ty_step {Γ} {t u} : *)
 (*       [ Γ |- t ≅ t : arr tNat tNat @ set ] -> *)
 (*       [ Γ |- u ≅ u : tNat @ set ] -> *)
@@ -390,12 +399,12 @@ Section GenericTyping.
       [Γ |- A @ set] ->
       [Γ |- A ≅ A' @ set] -> [Γ,, A @ set |- B ≅ B' @ set] ->
       [Γ |- tSig A B ≅ tSig A' B' @ set] ;
-    convty_Id {Γ A A' x x' y y'} :
+    convty_Id {Γ s A A' x x' y y'} :
       (* [Γ |- A] -> ?  *)
       [Γ |- A ≅ A' @ set] ->
       [Γ |- x ≅ x' : A @ set] ->
       [Γ |- y ≅ y' : A @ set] ->
-      [Γ |- tId A x y ≅ tId A' x' y' @ set ] ;
+      [Γ |- tId s A x y ≅ tId s A' x' y' @ s ] ;
   }.
 
   Class ConvTermProperties :=
@@ -452,16 +461,16 @@ Section GenericTyping.
       [Γ |- p ≅ p' : tSig A B @ set] ;
     convtm_empty {Γ s} :
       [|-Γ] -> [Γ |- tEmpty s ≅ tEmpty s : tSort s @ set] ;
-    convtm_Id {Γ A A' x x' y y'} :
+    convtm_Id {Γ s A A' x x' y y'} :
       (* [Γ |- A] -> ?  *)
       [Γ |- A ≅ A' : U @ set] ->
       [Γ |- x ≅ x' : A @ set] ->
       [Γ |- y ≅ y' : A @ set] ->
-      [Γ |- tId A x y ≅ tId A' x' y' : U @ set ] ;
-    convtm_refl {Γ A A' x x'} :
+      [Γ |- tId s A x y ≅ tId s A' x' y' : tSort s @ set ] ;
+    convtm_refl {Γ s A A' x x'} :
       [Γ |- A ≅ A' @ set] ->
       [Γ |- x ≅ x' : A @ set] ->
-      [Γ |- tRefl A x ≅ tRefl A' x' : tId A x x @ set] ;
+      [Γ |- tRefl s A x ≅ tRefl s A' x' : tId s A x x @ s] ;
   }.
 
   Class ConvNeuProperties :=
@@ -505,11 +514,25 @@ Section GenericTyping.
       [Γ |- x : A @ set] ->
       [Γ |- A ≅ A' @ set] ->
       [Γ |- x ≅ x' : A @ set] ->
-      [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P ≅ P' @ s] ->
-      [Γ |- hr ≅ hr' : P[tRefl A x .: x..] @ s] ->
+      [Γ ,, A @ set ,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P ≅ P' @ s] ->
+      [Γ |- hr ≅ hr' : P[tRefl set A x .: x..] @ s] ->
       [Γ |- y ≅ y' : A @ set] ->
-      [Γ |- e ~ e' : tId A x y @ set] ->
+      [Γ |- e ~ e' : tId set A x y @ set] ->
       [Γ |- tIdElim A x P hr y e ~ tIdElim A' x' P' hr' y' e' : P[e .: y..] @ s];
+    (* The proof is irrelevant, so transport is neutral as soon as the endpoints are distinct. *)
+    convneu_transport {Γ A A' x x₀ x₀' P P' hr hr' y y₀ y₀' e e' s} :
+      [Γ |- A @ set] ->
+      [Γ |- A ≅ A' @ set] ->
+      [Γ |- x ≅ x₀ : A @ set] ->
+      [Γ |- x ≅ x₀' : A @ set] ->
+      [Γ ,, A @ set |- P ≅ P' @ s] ->
+      [Γ |- hr ≅ hr' : P[x..] @ s] ->
+      [Γ |- y ≅ y₀ : A @ set] ->
+      [Γ |- y ≅ y₀' : A @ set] ->
+      [Γ |- e ≅ e' : tId prop A x y @ prop] ->
+      dnf x₀ -> dnf x₀' -> dnf y₀ -> dnf y₀' ->
+      ~ eqnf x₀ y₀ -> ~ eqnf x₀' y₀' ->
+      [Γ |- tTransport A x₀ P hr y₀ e ~ tTransport A' x₀' P' hr' y₀' e' : P[y..] @ s];
     convneu_quote {Γ A A' n n'} :
       [Γ |- A @ set] ->
       [Γ |- A ≅ A' @ set] ->
@@ -522,8 +545,8 @@ Section GenericTyping.
       [Γ |- A ≅ A' @ set] ->
       [Γ |- t ≅ t' : A @ set] ->
       [Γ |- u ≅ u' : A @ set] ->
-      [Γ |- e ~ e' : tId tNat (tQuote A t) (tQuote A u) @ set ] ->
-      [Γ |- tInject A t u e ~ tInject A' t' u' e' : tId A t u @ set];
+      [Γ |- e ~ e' : tId set tNat (tQuote A t) (tQuote A u) @ set ] ->
+      [Γ |- tInject A t u e ~ tInject A' t' u' e' : tId set A t u @ set];
 (*     convneu_step {Γ t t' t₀ u u' u₀} : *)
 (*       [Γ |- t ≅ t' : arr tNat tNat @ set] -> *)
 (*       [Γ |- u ≅ u' : tNat @ set] -> *)
@@ -626,23 +649,43 @@ Section GenericTyping.
     redtm_idElimRefl {Γ A x P hr y A' z s} :
       [Γ |- A @ set] ->
       [Γ |- x : A @ set] ->
-      [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s] ->
-      [Γ |- hr : P[tRefl A x .: x..] @ s] ->
+      [Γ ,, A @ set ,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s] ->
+      [Γ |- hr : P[tRefl set A x .: x..] @ s] ->
       [Γ |- y : A @ set] ->
       [Γ |- A' @ set] ->
       [Γ |- z : A @ set] ->
       [Γ |- A ≅ A' @ set] ->
       [Γ |- x ≅ y : A @ set] ->
       [Γ |- x ≅ z : A @ set] ->
-      [Γ |- tIdElim A x P hr y (tRefl A' z) ⤳* hr : P[tRefl A' z .: y..] @ s];
+      [Γ |- tIdElim A x P hr y (tRefl set A' z) ⤳* hr : P[tRefl set A' z .: y..] @ s];
     redtm_idElim {Γ A x P hr y e e' s} :
       [Γ |- A @ set] ->
       [Γ |- x : A @ set] ->
-      [Γ ,, A @ set ,, tId A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s] ->
-      [Γ |- hr : P[tRefl A x .: x..] @ s] ->
+      [Γ ,, A @ set ,, tId set A⟨@wk1 Γ set A⟩ x⟨@wk1 Γ set A⟩ (tRel 0) @ set |- P @ s] ->
+      [Γ |- hr : P[tRefl set A x .: x..] @ s] ->
       [Γ |- y : A @ set] ->
-      [Γ |- e ⤳* e' : tId A x y @ set] ->
+      [Γ |- e ⤳* e' : tId set A x y @ set] ->
       [Γ |- tIdElim A x P hr y e ⤳* tIdElim A x P hr y e' : P[e .: y..] @ s];
+    redtm_transport {Γ A x x' P hr y y' e s} :
+      [Γ |- A @ set] ->
+      [Γ |- x ≅ x' : A @ set] ->
+      [x ⇶* x'] -> dnf x' ->
+      [Γ ,, A @ set |- P @ s] ->
+      [Γ |- hr : P[x..] @ s] ->
+      [Γ |- y ≅ y' : A @ set] ->
+      [y ⇶* y'] ->
+      [Γ |- e : tId prop A x y @ prop] ->
+      [Γ |- tTransport A x P hr y e ⤳* tTransport A x' P hr y' e : P[y..] @ s];
+    redtm_evaltransport {Γ A x x' P hr y y' e s} :
+      [Γ |- A @ set] ->
+      [x ⇶* x'] -> dnf x' ->
+      [Γ ,, A @ set |- P @ s] ->
+      [Γ |- hr : P[x..] @ s] ->
+      [y ⇶* y'] -> dnf y' ->
+      eqnf x' y' ->
+      [Γ |- x ≅ y : A @ set] ->
+      [Γ |- e : tId prop A x y @ prop] ->
+      [Γ |- tTransport A x P hr y e ⤳* hr : P[y..] @ s];
     redtm_quote {Γ A t t'} :
       [Γ |- A @ set] ->
       [Γ |- t ≅ t' : A @ set] ->
@@ -657,13 +700,13 @@ Section GenericTyping.
       [Γ |- X ≅ tNat @ set] ->
       [Γ |- x ≅ tQuote A t : tNat @ set] ->
       [Γ |- x ≅ tQuote A u : tNat @ set] ->
-      [Γ |- tInject A t u (tRefl X x) ⤳* tRefl A t : tId A t u @ set ];
+      [Γ |- tInject A t u (tRefl set X x) ⤳* tRefl set A t : tId set A t u @ set ];
     redtm_inject {Γ A t u e e'} :
       [Γ |- A @ set] ->
       [Γ |- t : A @ set] ->
       [Γ |- u : A @ set] ->
-      [Γ |- e ⤳* e' : tId tNat (tQuote A t) (tQuote A u) @ set] ->
-      [Γ |- tInject A t u e ⤳* tInject A t u e' : tId A t u @ set];
+      [Γ |- e ⤳* e' : tId set tNat (tQuote A t) (tQuote A u) @ set] ->
+      [Γ |- tInject A t u e ⤳* tInject A t u e' : tId set A t u @ set];
     redtm_evalquote {Γ A t} :
       [Γ |- A @ set] ->
       [Γ |- t ≅ t : A @ set] -> dnf t -> closed0 t ->
@@ -2097,7 +2140,7 @@ intros; induction n; cbn.
 + apply ty_sig.
   - gen_typing.
   - change U with U⟨↑⟩.
-    rewrite <- !(wk1_ren_on Γ set (tId tNat tZero tZero)).
+    rewrite <- !(wk1_ren_on Γ set (tId set tNat tZero tZero)).
     apply ty_wk; [apply wfc_cons; gen_typing|tea].
 Qed.
 *)
