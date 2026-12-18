@@ -235,6 +235,17 @@ Section Weakenings.
     - now eapply ih.(wkRed).
   Defined.
 
+  Lemma wkBox@{i j k l} {Γ l A B} (BA : BoxRedTy@{i j k l} Γ l A B)
+    (ih : kripke@{i j k l} BA.(BoxRedTy.tyRed)) {Δ} (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) :
+    BoxRedTy@{i j k l} Δ l A⟨ρ⟩ B⟨ρ⟩.
+  Proof.
+    exists (BoxRedTy.tyL BA)⟨ρ⟩ (BoxRedTy.tyR BA)⟨ρ⟩.
+    - exact (redtywf_wk ρ wfΔ BA.(BoxRedTy.redL)).
+    - exact (redtywf_wk ρ wfΔ BA.(BoxRedTy.redR)).
+    - exact (convty_wk ρ wfΔ BA.(BoxRedTy.eq)).
+    - now eapply ih.(wkRed).
+  Defined.
+
   Lemma wkNeNfEq {Γ Δ k k' A s} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]) :
     [Γ ||-NeNf k ≅ k' : A @ s] -> [Δ ||-NeNf k⟨ρ⟩ ≅ k'⟨ρ⟩ : A⟨ρ⟩ @ s].
   Proof.
@@ -298,6 +309,16 @@ Section Weakenings.
         1,2: now eapply (redtmwf_wk (A := tSquash _)).
         1: now eapply (convtm_wk (A := tSquash _)).
         all: now apply wkProp.
+    - intros BA ihty ih; unshelve econstructor.
+      + intros ; eapply LRBox', wkBox; eauto.
+      + intros ? ρ wfΔ t u [nt nu ??? prop]; exists nt⟨ρ⟩ nu⟨ρ⟩; cbn in *.
+        1,2: now eapply (redtmwf_wk (A := tBox _)).
+        1: now eapply (convtm_wk (A := tBox _)).
+        destruct prop; constructor; cbn in *.
+        1,2: now eapply wft_wk.
+        1,2: now eapply convty_wk.
+        1: now eapply ihty.
+        now eapply (wkNeNfEq (A := tBox _)).
   Qed.
 
   Theorem wkLR0@{i j k l} : wkStmt@{i j k l} zero.

@@ -2,7 +2,7 @@
 From LogRel Require Import Utils Syntax.All GenericTyping DeclarativeTyping LogicalRelation.
 From LogRel.LogicalRelation Require Import Properties.
 From LogRel.Validity Require Import Validity Irrelevance Properties ValidityTactics.
-From LogRel.Validity.Introductions Require Import Application Universe Pi Lambda Var Nat Empty SimpleArr Sigma Id Transport Squash.
+From LogRel.Validity.Introductions Require Import Application Universe Pi Lambda Var Nat Empty SimpleArr Sigma Id Transport Squash Box.
 From LogRel.Validity.Introductions Require Import Quote Inject.
 
 Set Primitive Projections.
@@ -1062,6 +1062,109 @@ Section Fundamental.
     eapply (squashElimInhabitsValid VΓ VAA VS VP Vhyp Vh Va); irrValid.
   Qed.
 
+  Lemma FundTyBox : forall (Γ : context) (A : term),
+    FundTy Γ A prop -> FundTy Γ (tBox A) set.
+  Proof.
+    intros * []; econstructor; now eapply boxValid.
+  Qed.
+
+  Lemma FundTyEqBoxCong : forall (Γ : context) (A A' : term),
+    FundTyEq Γ prop A A' -> FundTyEq Γ set (tBox A) (tBox A').
+  Proof.
+    intros * []; econstructor; now eapply boxValid.
+  Qed.
+
+  Lemma FundTmEqBoxCong : forall (Γ : context) (A A' : term),
+    FundTmEq Γ set PROP A A' -> FundTmEq Γ set U (tBox A) (tBox A').
+  Proof.
+    intros * [VΓ]; exists VΓ (UValid VΓ).
+    eapply boxValidU; irrValid.
+  Qed.
+
+  Lemma FundTmBox : forall (Γ : context) (A : term),
+    FundTm Γ set PROP A -> FundTm Γ set U (tBox A).
+  Proof.
+    intros * [VΓ]; exists VΓ (UValid VΓ).
+    eapply boxValidU; irrValid.
+  Qed.
+
+  Lemma FundTmEqReturnCong : forall (Γ : context) (A A' t t' : term),
+    FundTyEq Γ prop A A' ->
+    FundTmEq Γ prop A t t' ->
+    FundTmEq Γ set (tBox A) (tReturn A t) (tReturn A' t').
+  Proof.
+    intros * [VΓ VA] [].
+    exists VΓ (lrefl (boxValid VΓ VA)).
+    eapply (returnValid VΓ VA); irrValid.
+  Qed.
+
+  Lemma FundTmReturn : forall (Γ : context) (A t : term),
+    FundTy Γ A prop ->
+    FundTm Γ prop A t ->
+    FundTm Γ set (tBox A) (tReturn A t).
+  Proof.
+    intros * [VΓ VA] [].
+    exists VΓ (boxValid VΓ VA).
+    eapply (returnValid VΓ VA); irrValid.
+  Qed.
+
+  Lemma FundTmEqBoxElimCong : forall (Γ : context) (A A' P P' h h' t t' : term) (s : sort),
+    FundTyEq Γ prop A A' ->
+    FundTyEq (Γ,, tBox A @ set) s P P' ->
+    FundTmEq Γ s (elimBoxHypTy A P) h h' ->
+    FundTmEq Γ set (tBox A) t t' ->
+    FundTmEq Γ s P[t..] (tBoxElim A P h t) (tBoxElim A' P' h' t').
+  Proof.
+    intros * [VΓ VA] [] [] [].
+    pose proof (VB := boxValid VΓ VA).
+    assert (VP : [_ ||-v<one> P ≅ P' @ s | validSnoc VΓ VB]) by irrValid.
+    pose proof (Vhyp := elimBoxHypTyValid VΓ VA VB VP).
+    assert (Vh : [_ ||-v<one> h ≅ h' : _ | _ | Vhyp]) by irrValid.
+    assert (Vt : [_ ||-v<one> t ≅ t' : _ | _ | VB]) by irrValid.
+    pose proof (Velim := boxElimCongValid VΓ VA VB VP Vhyp Vh Vt); cbn zeta in Velim.
+    unshelve econstructor; [exact VΓ|exact (lrefl (substS VP Vt))|irrValid].
+  Qed.
+
+  Lemma FundTmBoxElim : forall (Γ : context) (A P h t : term) (s : sort),
+    FundTy Γ A prop ->
+    FundTy (Γ,, tBox A @ set) P s ->
+    FundTm Γ s (elimBoxHypTy A P) h ->
+    FundTm Γ set (tBox A) t ->
+    FundTm Γ s P[t..] (tBoxElim A P h t).
+  Proof.
+    intros * [] [] [] [].
+    enough (Velim : FundTmEq Γ s P[t..] (tBoxElim A P h t) (tBoxElim A P h t)).
+    { destruct Velim; now econstructor. }
+    apply FundTmEqBoxElimCong; now econstructor.
+  Qed.
+
+  Lemma FundTmEqBoxElimReturn : forall (Γ : context) (A A' P h a : term) (s : sort),
+    FundTy Γ A prop ->
+    FundTy (Γ,, tBox A @ set) P s ->
+    FundTm Γ s (elimBoxHypTy A P) h ->
+    FundTy Γ A' prop ->
+    FundTyEq Γ prop A A' ->
+    FundTm Γ prop A a ->
+    FundTmEq Γ s P[(tReturn A' a)..] (tBoxElim A P h (tReturn A' a)) (tApp h a prop).
+  Proof.
+    intros * [VΓ VA] [] [?? Vh0] _ [? VAA0] [?? Va0].
+    pose proof (VB := boxValid VΓ VA).
+    assert (VP : [_ ||-v<one> P @ s | validSnoc VΓ VB]) by irrValid.
+    assert (VAA : [_ ||-v<one> A ≅ A' @ prop | VΓ]) by irrValid.
+    assert (Va : [_ ||-v<one> a : _ | _ | VAA]) by irrValid.
+    assert (Va' : [_ ||-v<one> a : _ | _ | VA]) by irrValid.
+    pose proof (Vhyp := elimBoxHypTyValid VΓ VA VB VP).
+    assert (Vh : [_ ||-v<one> h : _ | _ | Vhyp]) by irrValid.
+    pose proof (Vinh := returnValid VΓ VAA Va VB).
+    pose proof (VPa := urefl (substS VP Vinh)).
+    assert (VPeq : [_ ||-v<one> P[(tReturn A a)..] ≅ P[(tReturn A' a)..] @ s | VΓ]).
+    { exact (substS VP Vinh). }
+    assert (Vapp : [_ ||-v<one> tApp h a prop : _ | _ | lrefl VPeq]).
+    { eapply appcongValid'; [exact Vh|irrValid|now rewrite elimBoxHypTy_cod]. }
+    exists VΓ VPa.
+    eapply (boxElimReturnValid VΓ VAA VB VP Vhyp Vh Va); irrValid.
+  Qed.
+
 Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) Γ)
     × (forall (Γ : context) (A : term) (s : sort), [Γ |-[ de ] A @ s] -> FundTy (ta := ta) Γ A s)
     × (forall (Γ : context) (s : sort) (A t : term), [Γ |-[ de ] t : A @ s] -> FundTm (ta := ta) Γ s A t)
@@ -1079,6 +1182,7 @@ Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) 
   + intros; now apply FundTySig.
   + intros; now apply FundTyId.
   + intros; now apply FundTySquash.
+  + intros; now apply FundTyBox.
   + intros; now apply FundTyUniv.
   + intros; now eapply FundTmVar.
   + intros; now apply FundTmProd.
@@ -1101,6 +1205,9 @@ Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) 
   + intros; now apply FundTmSquash.
   + intros; now apply FundTmInhabits.
   + intros; now apply FundTmSquashElim.
+  + intros; now apply FundTmBox.
+  + intros; now apply FundTmReturn.
+  + intros; now apply FundTmBoxElim.
   + intros; now eapply FundTmQuote.
   + intros; now eapply FundTmInject.
 (*   + intros; now apply FundTmStep. *)
@@ -1110,6 +1217,7 @@ Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) 
   + intros; now apply FundTyEqSigCong.
   + intros; now eapply FundTyEqId.
   + intros; now apply FundTyEqSquashCong.
+  + intros; now apply FundTyEqBoxCong.
   + intros; now apply FundTyEqRefl.
   + intros; now apply FundTyEqUniv.
   + intros; now apply FundTyEqSym.
@@ -1149,6 +1257,10 @@ Lemma Fundamental : (forall Γ : context, [ |-[ de ] Γ ] -> FundCon (ta := ta) 
   + intros; now apply FundTmEqInhabitsCong.
   + intros; now apply FundTmEqSquashElimCong.
   + intros; now apply FundTmEqSquashElimInhabits.
+  + intros; now apply FundTmEqBoxCong.
+  + intros; now apply FundTmEqReturnCong.
+  + intros; now apply FundTmEqBoxElimCong.
+  + intros; now apply FundTmEqBoxElimReturn.
   + intros; now apply FundTmEqRefl.
   + intros; now eapply FundTmEqConv.
   + intros; now apply FundTmEqSym.

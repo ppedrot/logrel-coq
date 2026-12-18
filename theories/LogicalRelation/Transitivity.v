@@ -476,6 +476,53 @@ Section Transitivity.
 
   End transSquash.
 
+  Section transBox.
+  Context (BAB : [Γ ||-Box<l1> A ≅ B]) (BBC : [Γ ||-Box<l2> B ≅ C])
+    (ihty: forall l2 C (RBC : [Γ ||-< l2 > BoxRedTy.tyR BAB ≅ C @ prop]), trans (BoxRedTy.tyRed BAB) RBC)
+    (eqty: BoxRedTy.tyL BBC = BoxRedTy.tyR BAB).
+
+  Definition transBox : [Γ ||-Box<l1> A ≅ C].
+  Proof.
+    exists (BoxRedTy.tyL BAB) (BoxRedTy.tyR BBC).
+    - exact (BoxRedTy.redL BAB).
+    - exact (BoxRedTy.redR BBC).
+    - destruct BAB, BBC; cbn in *; subst; now etransitivity.
+    - eapply ihty; rewrite <- eqty; eapply BoxRedTy.tyRed.
+  Defined.
+
+  Definition transBoxPropEq {t u v} : BoxPropEq BAB t u -> BoxPropEq BBC u v -> BoxPropEq transBox t v.
+  Proof.
+    pose proof (Hconv := escapeEq BAB.(BoxRedTy.tyRed)).
+    intros [|?? [?? conv]] ruv.
+    - inversion ruv as [|?? [?? whr]]; subst.
+      2: eapply convneuat_whne in whr; [inversion whr|reflexivity].
+      constructor; cbn in *; tea.
+      + destruct BAB, BBC; cbn in *; subst; etransitivity; [exact Hconv|tea].
+      + destruct BAB, BBC; cbn in *; subst.
+        eapply ihty; tea.
+    - inversion ruv as [|?? []]; subst.
+      1: symmetry in conv; eapply convneuat_whne in conv; [inversion conv|reflexivity].
+      assert [Γ |- tBox (BoxRedTy.tyL BBC) ≅ tBox (BoxRedTy.tyL BAB) @ set].
+      { rewrite eqty; symmetry; apply BoxRedTy.eq. }
+      do 2 constructor; cbn in *; tea.
+      1: now eapply ty_conv.
+      etransitivity; [tea|now eapply convneu_conv].
+  Qed.
+
+  Definition transLRBox : trans (LRBox' BAB) (LRBox' BBC).
+  Proof.
+    exists (LRBox' transBox); intros t u v rtu ruv.
+    assert (eqs : BoxRedTmEq.nfR rtu = BoxRedTmEq.nfL ruv) by exact (whredtm_det (whredtmR rtu) (whredtmL ruv)).
+    assert [Γ |- tBox (BoxRedTy.tyL BBC) ≅ tBox (BoxRedTy.tyL BAB) @ set].
+    { rewrite eqty; symmetry; apply BoxRedTy.eq. }
+    destruct rtu as [nt], ruv as [? nv]; cbn in *; subst; exists nt nv; cbn; tea.
+    - now eapply redtmwf_conv.
+    - etransitivity; tea; now eapply convtm_conv.
+    - now eapply transBoxPropEq.
+  Qed.
+
+  End transBox.
+
   End TransitivityLemmas.
 
   Arguments trans : clear implicits.
@@ -586,6 +633,7 @@ Section Transitivity.
         as [IBC [-> ???]] by (destruct s, i as [? []]; eexists; split; eassumption).
       eapply transLRId; eauto.
     - intros SAB ihty ???? [SBC [-> ?]]; cbn in *; eapply transLRSquash; eauto.
+    - intros BAB ihty ???? [BBC [-> ?]]; cbn in *; eapply transLRBox; eauto.
   Qed.
 
   Theorem transLR0@{i j k l i' j' k' l' v}  {Γ l2 s A B C} (RAB : [Γ ||-<zero> A ≅ B @ s]) (RBC : [Γ ||-<l2> B ≅ C @ s]) :

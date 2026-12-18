@@ -478,6 +478,14 @@ Lemma wk_squashElim {A P h t Δ Γ} (ρ : Δ ≤ Γ) :
   tSquashElim A⟨ρ⟩ P⟨wk_up prop (tSquash A) ρ⟩ h⟨ρ⟩ t⟨ρ⟩ = (tSquashElim A P h t)⟨ρ⟩.
 Proof.  now cbn. Qed.
 
+Lemma wk_elimBoxHypTy {A P Δ Γ s} (ρ : Δ ≤ Γ) :
+  elimBoxHypTy A⟨ρ⟩ P⟨wk_up s (tBox A) ρ⟩ = (elimBoxHypTy A P)⟨ρ⟩.
+Proof. unfold elimBoxHypTy; now bsimpl. Qed.
+
+Lemma wk_boxElim {A P h t Δ Γ} (ρ : Δ ≤ Γ) :
+  tBoxElim A⟨ρ⟩ P⟨wk_up set (tBox A) ρ⟩ h⟨ρ⟩ t⟨ρ⟩ = (tBoxElim A P h t)⟨ρ⟩.
+Proof.  now cbn. Qed.
+
 Lemma wk_comp_lunit {Γ Δ} (ρ : Δ ≤ Γ) : wk_id ∘w ρ =1 ρ.
 Proof. now bsimpl. Qed.
 

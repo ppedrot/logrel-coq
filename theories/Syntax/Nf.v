@@ -212,6 +212,23 @@ Proof.
 intros * ? [] [] [] []; split; eauto using dredalg_squashElim, dnf, dne, dne_dnf_whne, dredalg_whne.
 Qed.
 
+Lemma isNf_tBox : forall A A₀, isNf A A₀ -> isNf (tBox A) (tBox A₀).
+Proof.
+intros * []; split; eauto using dredalg_box, dnf.
+Qed.
+
+Lemma isNf_tReturn : forall A A₀ t, isNf A A₀ -> isNf (tReturn A t) (tReturn A₀ t).
+Proof.
+intros * []; split; eauto using dredalg_return, dnf.
+Qed.
+
+Lemma isNf_tBoxElim : forall A A₀ P P₀ h h₀ t t₀,
+  whne t -> isNf A A₀ -> isNf P P₀ -> isNf h h₀ -> isNf t t₀ ->
+  isNf (tBoxElim A P h t) (tBoxElim A₀ P₀ h₀ t₀).
+Proof.
+intros * ? [] [] [] []; split; eauto using dredalg_boxElim, dnf, dne, dne_dnf_whne, dredalg_whne.
+Qed.
+
 Lemma isNf_tQuote : forall A A₀ t t₀,
   dnf t -> ~ closed0 t ->
   isNf A A₀ -> isNf t t₀ ->
@@ -265,7 +282,7 @@ repeat match goal with [ H : bigstep _ _ _ |- _ ] => apply bigstep_dredalg in H 
   match goal with [H : [ u ⇶* ?v ] |- _] =>
     assert (u = v) by eauto using dred_dnf; subst v
   end.
-  inversion Hnf as [| | | | | | | | | | | | |? Hne]; subst; inversion Hne; subst.
+  inversion Hnf as [| | | | | | | | | | | | | | |? Hne]; subst; inversion Hne; subst.
   assert (dne w₀) by eauto using dne_ren_rev.
   exists w₀; split; [split|]; [|eauto using dnf|right; reflexivity].
   etransitivity; [|tea].
@@ -278,7 +295,7 @@ repeat match goal with [ H : bigstep _ _ _ |- _ ] => apply bigstep_dredalg in H 
   destruct (dredalg_ren_adj _ _ _ _ shift_inj H) as [w₀ Hw]; subst.
   assert [v₀ ⇶* w₀].
   { eapply redalg_ren_inv; [apply shift_inj|tea]. }
-  inversion Hnf as [| | | | | | | | | | | | |? Hne]; subst; inversion Hne; subst.
+  inversion Hnf as [| | | | | | | | | | | | | | |? Hne]; subst; inversion Hne; subst.
   assert (dne w₀) by eauto using dne_ren_rev.
   exists w₀; split; [split|]; [|eauto using dnf|right; reflexivity].
   etransitivity; [|tea].
@@ -481,6 +498,25 @@ intros * ?? [A₀ A₁] [P₀ P₁] [h₀ h₁] [t₀ t₁]; exists (tSquashElim
 eauto using isNf_tSquashElim, eqnf_tSquashElim.
 Qed.
 
+Lemma eqNf_tBox : forall A A', eqNf A A' -> eqNf (tBox A) (tBox A').
+Proof.
+intros * [A₀ A₁]; exists (tBox A₀) (tBox A₁);
+eauto using isNf_tBox, eqnf_tBox.
+Qed.
+
+Lemma eqNf_tReturn : forall A A' t t', eqNf A A' -> eqNf (tReturn A t) (tReturn A' t').
+Proof.
+intros * [A₀ A₁]; exists (tReturn A₀ t) (tReturn A₁ t');
+eauto using isNf_tReturn, eqnf_tReturn.
+Qed.
+
+Lemma eqNf_tBoxElim : forall A A' P P' h h' t t', whne t -> whne t' ->
+  eqNf A A' -> eqNf P P' -> eqNf h h' -> eqNf t t' -> eqNf (tBoxElim A P h t) (tBoxElim A' P' h' t').
+Proof.
+intros * ?? [A₀ A₁] [P₀ P₁] [h₀ h₁] [t₀ t₁]; exists (tBoxElim A₀ P₀ h₀ t₀) (tBoxElim A₁ P₁ h₁ t₁);
+eauto using isNf_tBoxElim, eqnf_tBoxElim.
+Qed.
+
 Lemma eqNf_tQuote : forall A A' t t',
   dnf t -> dnf t' -> ~ closed0 t -> ~ closed0 t' ->
   eqNf A A' -> eqNf t t' -> eqNf (tQuote A t) (tQuote A' t').
@@ -562,6 +598,13 @@ Lemma eqNfAt_tIdElim : forall s A A' x x' P P' hr hr' y y' e e',
 Proof.
 intros [] * ?? HA Hx HP Hhr Hy He; cbn in *; [now apply eqNf_tIdElim|destruct Hhr].
 split; apply eqNf_tIdElim; eauto using eqNf_refl_l, eqNf_refl_r.
+Qed.
+
+Lemma eqNfAt_tBoxElim : forall s A A' P P' h h' t t', whne t -> whne t' ->
+  eqNf A A' -> eqNf P P' -> eqNfAt s h h' -> eqNf t t' -> eqNfAt s (tBoxElim A P h t) (tBoxElim A' P' h' t').
+Proof.
+intros [] * ?? HA HP Hh Ht; cbn in *; [now apply eqNf_tBoxElim|destruct Hh].
+split; apply eqNf_tBoxElim; eauto using eqNf_refl_l, eqNf_refl_r.
 Qed.
 
 Lemma eqNfAt_tTransport : forall s A A' x x' P P' hr hr' y y' e e',
@@ -692,6 +735,13 @@ intros * ? [A₀] [P₀] [h₀] [t₀]; exists (tSquashElim A₀ P₀ h₀ t₀)
 eauto using isNf_tSquashElim, dne, isnf_dnf.
 Qed.
 
+Lemma HNe_tBoxElim : forall A P h t,
+  whne t -> eqNf A A -> eqNf P P -> eqNf h h -> HNe t -> HNe (tBoxElim A P h t).
+Proof.
+intros * ? [A₀] [P₀] [h₀] [t₀]; exists (tBoxElim A₀ P₀ h₀ t₀);
+eauto using isNf_tBoxElim, dne, isnf_dnf.
+Qed.
+
 Lemma HNe_tQuote : forall A t, dnf t -> ~ closed0 t -> eqNf A A -> HNe (tQuote A t).
 Proof.
 intros * ?? [A₀]; exists (tQuote A₀ t); eauto using isNf_tQuote, dnf_isNf, dne, isnf_dnf.
@@ -709,7 +759,7 @@ Qed.
 Lemma eqnf_tEmpty_inv : forall t s, dnf t -> eqnf t (tEmpty s) -> t = tEmpty s.
 Proof.
 intros t s Ht Heq; unfold eqnf in Heq; cbn in Heq.
-destruct Ht as [| | s0 A t Ht | | | | | | A B a b Ha Hb | | | | | n Hn]; cbn in Heq; try discriminate Heq.
+destruct Ht as [| | s0 A t Ht | | | | | | A B a b Ha Hb | | | | | | | n Hn]; cbn in Heq; try discriminate Heq.
 + remember (erase t) as t₀ eqn:Ht₀.
   destruct (eta_fun_intro s0 t₀); [discriminate Heq|subst].
   apply dnf_erase in Ht; rewrite <- Ht₀ in Ht; cbn in Ht.
@@ -744,7 +794,7 @@ Lemma eqnf_tId_inv : forall t s A x y, dnf t -> eqnf t (tId s A x y) ->
   ∑ A' x' y', t = tId s A' x' y' × eqnf A' A × eqnf x' x × eqnf y' y.
 Proof.
 intros t s A x y Ht Heq; unfold eqnf in Heq; cbn in Heq.
-destruct Ht as [| | s0 B t Ht | | | | | | B C a b Ha Hb | | | | | n Hn]; cbn in Heq; try discriminate Heq.
+destruct Ht as [| | s0 B t Ht | | | | | | B C a b Ha Hb | | | | | | | n Hn]; cbn in Heq; try discriminate Heq.
 + exfalso; remember (erase t) as t₀ eqn:Ht₀.
   destruct (eta_fun_intro s0 t₀); [discriminate Heq|subst].
   apply dnf_erase in Ht; rewrite <- Ht₀ in Ht; cbn in Ht.

@@ -45,6 +45,11 @@ match t with
 | tSquashElim A P h t =>
   andb (is_closedn n A)
     (andb (is_closedn (S n) P) (andb (is_closedn n h) (is_closedn n t)))
+| tBox A => is_closedn n A
+| tReturn A _ => is_closedn n A (* Ignore irrelevant argument *)
+| tBoxElim A P h t =>
+  andb (is_closedn n A)
+    (andb (is_closedn (S n) P) (andb (is_closedn n h) (is_closedn n t)))
 | tQuote A t => andb (is_closedn n A) (is_closedn n t)
 | tInject A t u e =>
   andb (is_closedn n A)
@@ -81,6 +86,8 @@ all: repeat (apply andb_true_intro; split); f_equal; try now intuition.
   intros [] ?; compute; intuition (auto with arith).
 + eapply IHt2; [|tea].
   intros [] ?; compute; intuition (auto with arith).
++ eapply IHt2; [|tea].
+  intros [] ?; compute; intuition (auto with arith).
 Qed.
 
 Lemma closedn_ren_rev ρ n n' (t : term) : (forall m, ρ m < n' -> m < n) -> closedn n' t⟨ρ⟩ -> closedn n t.
@@ -107,6 +114,8 @@ all: repeat (apply andb_true_intro; split); f_equal; try now intuition.
   do 2 apply Arith_base.lt_n_S_stt; apply Hρ.
   do 2 apply PeanoNat.lt_S_n; tea.
 + eapply IHt3; [|tea].
+  intros [] ?; compute; intuition (auto with arith).
++ eapply IHt2; [|tea].
   intros [] ?; compute; intuition (auto with arith).
 + eapply IHt2; [|tea].
   intros [] ?; compute; intuition (auto with arith).
@@ -154,6 +163,8 @@ all: repeat (apply andb_true_intro; split); f_equal; try now intuition.
   unfold funcomp.
   now apply closedn_shift, closedn_shift, Hσ, PeanoNat.lt_S_n, PeanoNat.lt_S_n.
 + eapply IHt3; [|tea].
+  intros [] ?; cbn; [reflexivity|]; unfold funcomp; now apply closedn_shift, Hσ, PeanoNat.lt_S_n.
++ eapply IHt2; [|tea].
   intros [] ?; cbn; [reflexivity|]; unfold funcomp; now apply closedn_shift, Hσ, PeanoNat.lt_S_n.
 + eapply IHt2; [|tea].
   intros [] ?; cbn; [reflexivity|]; unfold funcomp; now apply closedn_shift, Hσ, PeanoNat.lt_S_n.

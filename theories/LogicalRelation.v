@@ -1,2 +1,2 @@
 (** * LogRel.LogicalRelation: Definition of the logical relation *)
-From LogRel.LogicalRelation.Definition Require Export Prelude Ne Universe Poly Pi Sig Nat Empty Id Squash Def Helper.
+From LogRel.LogicalRelation.Definition Require Export Prelude Ne Universe Poly Pi Sig Nat Empty Id Squash Box Def Helper.

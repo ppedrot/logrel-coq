@@ -35,6 +35,10 @@ Fixpoint sscoped (γ : list sort) (s : sort) (t : term) {struct t} : Prop := mat
 | tInhabits A t => s = prop /\ sscoped γ set A /\ sscoped γ set t
 | tSquashElim A P h t =>
   s = prop /\ sscoped γ set A /\ sscoped (prop :: γ) set P /\ sscoped γ prop h /\ sscoped γ prop t
+| tBox A => s = set /\ sscoped γ set A
+| tReturn A t => s = set /\ sscoped γ set A /\ sscoped γ prop t
+| tBoxElim A P h t =>
+  sscoped γ set A /\ sscoped (set :: γ) set P /\ sscoped γ s h /\ sscoped γ set t
 | tQuote A t => s = set /\ sscoped γ set A /\ sscoped γ set t
 | tInject A t u e =>
   s = set /\ sscoped γ set A /\ sscoped γ set t /\ sscoped γ set u /\ sscoped γ set e
@@ -126,6 +130,9 @@ Fixpoint strip (t : term) := match t with
 | tSquash A => tSquash (strip A)
 | tInhabits A t => tInhabits (strip A) (strip t)
 | tSquashElim A P h t => tSquashElim (strip A) (strip P) (strip h) (strip t)
+| tBox A => tBox (strip A)
+| tReturn A _ => tReturn (strip A) U
+| tBoxElim A P h t => tBoxElim (strip A) (strip P) (strip h) (strip t)
 | tQuote A t => tQuote (strip A) (strip t)
 | tInject A t u e => tInject (strip A) (strip t) (strip u) (strip e)
 end.
@@ -241,6 +248,9 @@ Fixpoint relevant (γ : list sort) (t : term) {struct t} : Prop := match t with
   relevant γ A /\ relevant γ x /\ relevant (set :: γ) P /\ relevant γ hr /\ relevant γ y /\ e = U
 | tSquash A => relevant γ A
 | tInhabits _ _ | tSquashElim _ _ _ _ => False
+| tBox A => relevant γ A
+| tReturn A t => relevant γ A /\ t = U
+| tBoxElim A P h t => relevant γ A /\ relevant (set :: γ) P /\ relevant γ h /\ relevant γ t
 | tQuote A t => relevant γ A /\ relevant γ t
 | tInject A t u e => relevant γ A /\ relevant γ t /\ relevant γ u /\ relevant γ e
 end.

@@ -43,6 +43,7 @@ Section TypingWk.
     - intros * _ IHA _ IHx _ IHy **; rewrite <- wk_Id.
       econstructor; eauto.
     - intros; cbn; econstructor; eauto.
+    - intros; cbn; econstructor; eauto.
     - intros * _ IHA ? * ?.
       econstructor.
       now eapply IHA.
@@ -134,6 +135,13 @@ Section TypingWk.
       assert [|- Δ ,, (tSquash A)⟨ρ⟩ @ prop] by (econstructor; tea; cbn; econstructor; eauto).
       eapply wfTermSquashElim; [now apply IHA|now apply IHP| |now apply IHt].
       rewrite wk_elimInhabitsHypTy; now apply IHh.
+    - intros; cbn; econstructor; eauto.
+    - intros; cbn; econstructor; eauto.
+    - intros * _ IHA _ IHP _ IHh _ IHt **.
+      rewrite <- wk_boxElim; erewrite (subst_ren_wk_up (s := set)).
+      assert [|- Δ ,, (tBox A)⟨ρ⟩ @ set] by (econstructor; tea; cbn; econstructor; eauto).
+      eapply wfTermBoxElim; [now apply IHA|now apply IHP| |now apply IHt].
+      rewrite wk_elimBoxHypTy; now apply IHh.
     - intros; cbn; now econstructor.
     - intros; cbn; econstructor; eauto.
       now apply H6.
@@ -166,6 +174,7 @@ Section TypingWk.
       eapply ih; econstructor; eauto.
     - intros * _ IHA _ IHx _ IHy **.
       rewrite <- 2!wk_Id; econstructor; eauto.
+    - intros; cbn; econstructor; eauto.
     - intros; cbn; econstructor; eauto.
     - intros * _ IHA ? ρ ?.
       eapply TypeRefl.
@@ -383,6 +392,18 @@ Section TypingWk.
       assert [|- Δ ,, (tSquash A)⟨ρ⟩ @ prop] by (econstructor; tea; cbn; econstructor; eauto).
       eapply TermSquashElimInhabits; [now apply IHA|now apply IHP| |now apply IHA'|now apply IHAA'|now apply IHa].
       rewrite wk_elimInhabitsHypTy; now apply IHh.
+    - intros; cbn; econstructor; eauto.
+    - intros; cbn; econstructor; eauto.
+    - intros * _ IHA0 _ IHA _ IHP _ IHh _ IHt **.
+      rewrite <- 2!wk_boxElim; erewrite (subst_ren_wk_up (s := set)).
+      assert [|- Δ ,, (tBox A)⟨ρ⟩ @ set] by (econstructor; tea; cbn; econstructor; eauto).
+      eapply TermBoxElimCong; [now apply IHA0|now apply IHA|now apply IHP| |now apply IHt].
+      rewrite wk_elimBoxHypTy; now apply IHh.
+    - intros * _ IHA _ IHP _ IHh _ IHA' _ IHAA' _ IHa **.
+      rewrite <- wk_boxElim; erewrite (subst_ren_wk_up (s := set)).
+      assert [|- Δ ,, (tBox A)⟨ρ⟩ @ set] by (econstructor; tea; cbn; econstructor; eauto).
+      eapply TermBoxElimReturn; [now apply IHA|now apply IHP| |now apply IHA'|now apply IHAA'|now apply IHa].
+      rewrite wk_elimBoxHypTy; now apply IHh.
     - intros * _ IHt ? ρ ?.
       now econstructor.
     - intros * _ IHt _ IHA ? ρ ?.
@@ -784,6 +805,7 @@ Module WeakDeclarativeTypingProperties.
   - now econstructor.
   - now econstructor.
   - now econstructor.
+  - now econstructor.
   Qed.
 
   #[export, refine] Instance ConvTermDeclProperties : ConvTermProperties (ta := de) := {}.
@@ -825,6 +847,8 @@ Module WeakDeclarativeTypingProperties.
   - now econstructor.
   - now econstructor.
   - now econstructor.
+  - now econstructor.
+  - now econstructor.
   - intros; now eapply TermPropIrrel.
   Qed.
 
@@ -858,6 +882,8 @@ Module WeakDeclarativeTypingProperties.
     now eapply TermTransportCong.
   - intros * ???? []; split; [now constructor|now constructor|].
     now eapply TermSquashElimCong.
+  - intros * ???? []; split; [now constructor|now constructor|].
+    now eapply TermBoxElimCong.
   - intros * ???????; econstructor; eauto using whne.
     econstructor; tea.
   - intros * ???? []; split; eauto using whne.
@@ -1001,6 +1027,16 @@ Module WeakDeclarativeTypingProperties.
     + now econstructor.
     + now apply redalg_squashElim.
     + eapply TermSquashElimCong; first [eassumption|now apply TermRefl|now apply TypeRefl].
+  - intros; split.
+    + eapply wfTermBoxElim; tea.
+      eapply wfTermConv; [|eapply TypeBoxCong, TypeSym; tea].
+      econstructor; [tea|now eapply wfTermConv].
+    + apply redalg_one_step; now econstructor.
+    + now econstructor.
+  - intros * ??? []; split.
+    + now econstructor.
+    + now apply redalg_boxElim.
+    + eapply TermBoxElimCong; first [eassumption|now apply TermRefl|now apply TypeRefl].
   - intros; split.
     + econstructor; tea; now eapply lrefl.
     + now apply redalg_quote.

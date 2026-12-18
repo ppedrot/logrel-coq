@@ -115,4 +115,23 @@ Solve All Obligations with
 Definition normRedSquash {Γ A A' l} (h : [Γ ||-<l> tSquash A ≅ tSquash A' @ prop]) : [Γ ||-Squash<l> tSquash A ≅ tSquash A'] :=
   normRedSquashr (normRedSquashl (invLRSquash h)).
 
+#[program]
+Definition normRedBoxl {Γ A B l} (h : [Γ ||-Box<l> tBox A ≅ B])
+  : [Γ ||-Box<l> tBox A ≅ B] :=
+  {| BoxRedTy.tyL := A ; BoxRedTy.tyR := h.(BoxRedTy.tyR) |}.
+Solve All Obligations with
+  intros ; destruct h ; tea; cbn; redSubst (tBox A);
+  tea; eapply redtywf_refl; gtyping.
+
+#[program]
+Definition normRedBoxr {Γ A B l} (h : [Γ ||-Box<l> B ≅ tBox A])
+  : [Γ ||-Box<l> B ≅ tBox A] :=
+  {| BoxRedTy.tyR := A ; BoxRedTy.tyL := h.(BoxRedTy.tyL) |}.
+Solve All Obligations with
+  intros ; destruct h ; tea; cbn; redSubst (tBox A);
+  tea; eapply redtywf_refl; gtyping.
+
+Definition normRedBox {Γ A A' l} (h : [Γ ||-<l> tBox A ≅ tBox A' @ set]) : [Γ ||-Box<l> tBox A ≅ tBox A'] :=
+  normRedBoxr (normRedBoxl (invLRBox h)).
+
 End Normalization.

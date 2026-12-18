@@ -216,6 +216,7 @@ all: intros; case_rzbl; split; scoping.
 + now eapply eqNf_tSig.
 + now eapply eqNf_tId.
 + now eapply eqNf_tSquash.
++ now eapply eqNf_tBox.
 Qed.
 
 #[export, refine] Instance ConvTermRzblProperties : ConvTermProperties (ta := rz) := {}.
@@ -245,6 +246,8 @@ all: try discriminate.
 + now apply eqNf_tSquash.
 + now apply (eqNf_eqNfAt prop), eqNf_tInhabits.
 + intros _ []%isVoid_tSquash.
++ now apply eqNf_tBox.
++ now apply eqNf_tReturn.
 + intros; split; [now apply cvtm_hne1|now apply cvtm_hne0].
 Qed.
 
@@ -283,6 +286,8 @@ all: repeat match goal with H : HNe _ × HNe _ |- _ => destruct H end; tea.
   split; apply HNe_tTransport; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + split; apply eqNf_tSquashElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + split; apply HNe_tSquashElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
++ now apply eqNfAt_tBoxElim.
++ split; apply HNe_tBoxElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + now apply eqNf_tQuote.
 + split; apply HNe_tQuote; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + now apply eqNf_tInject.
@@ -316,6 +321,8 @@ all: intros; case_rzbl; try (constructor; scoping; eauto using redalg_one_step, 
 + now eapply redalg_transport_eval.
 + eapply sscoped_subst1; [tea|now repeat split].
 + now apply redalg_squashElim.
++ eapply sscoped_subst1; [tea|now repeat split].
++ now apply redalg_boxElim.
 + now apply redalg_quote.
 + now apply redalg_inject.
 + reflexivity.

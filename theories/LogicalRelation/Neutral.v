@@ -280,6 +280,19 @@ Proof.
   - apply SquashRedTmEq.neR; tea; now eapply urefl.
 Qed.
 
+Lemma reflect_Box {l Γ A B} (BA : [Γ ||-Box<l> A ≅ B]) :
+  reflect (LRBox' BA).
+Proof.
+  red; intros; pose proof (whredL_conv (LRBox' BA)).
+  assert [Γ |- n : BoxRedTy.outTy BA @ set] by now eapply ty_conv.
+  assert [Γ |- n' : BoxRedTy.outTy BA @ set] by now eapply ty_conv.
+  assert [Γ |- n ~ n' : BoxRedTy.outTy BA @ set] by now eapply convneu_conv.
+  exists n n'.
+  1,2: now eapply redtmwf_refl.
+  - eapply convtm_convneu; [constructor|tea].
+  - do 2 constructor; tea; now eapply convneuat_convneu.
+Qed.
+
 Lemma reflectLR {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) : reflect RA.
 Proof.
   indLR RA; intros.
@@ -292,6 +305,7 @@ Proof.
   - now apply reflect_Sig.
   - now apply reflect_Id.
   - now apply reflect_Squash.
+  - now apply reflect_Box.
 Qed.
 
 Definition neuTerm {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) {n} :=

@@ -123,6 +123,22 @@ Proof.
   - now eapply no_neutral_empty_ctx in Hne.
 Qed.
 
+(** Closed inhabitants of box types evaluate to a constructor. *)
+
+Lemma box_canonicity {A t} : [ε |-[de] t : tBox A @ set] ->
+  ∑ A' a, [t ⤳* tReturn A' a].
+Proof.
+  intros Ht.
+  apply (Fundamental (ta := rz)) in Ht as [? VB Vt].
+  apply Properties.redValidTm in Vt.
+  set (RB := Properties.redValidTy VB) in *; clearbody RB.
+  assert (Rt : [LRBox' (NormalRed.normRedBox RB) | ε ||- t ≅ t : _ @ _]) by now eapply Transitivity.irrLREq.
+  destruct Rt as [nf ? Hred ?? Hnf].
+  destruct Hnf as [A' ? a ?|ne ? [?? Hne]].
+  - exists A', a; eapply redtm_sound, tmr_wf_red, Hred.
+  - now eapply no_neutral_empty_ctx in Hne.
+Qed.
+
 (** Strong normalization *)
 
 Section SN.

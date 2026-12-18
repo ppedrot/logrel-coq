@@ -184,6 +184,30 @@ Definition eval_body (eval : bool -> term -> option term) (murec : term -> optio
         Some (tSquashElim A P h t)
       else Some (tSquashElim A P h t)
     else None
+  | tBox A =>
+    if deep then
+      let* A := eval true A in
+      Some (tBox A)
+    else Some (tBox A)
+  | tReturn A t =>
+    if deep then
+      let* A := eval true A in
+      Some (tReturn A t)
+    else Some (tReturn A t)
+  | tBoxElim A P h t =>
+    let* t := eval false t in
+    if isBoxConstructor t then match t with
+    | tReturn _ t => eval deep (tApp h t prop)
+    | _ => None
+    end else if is_whne t then
+      if deep then
+        let* t := eval true t in
+        let* A := eval true A in
+        let* P := eval true P in
+        let* h := eval true h in
+        Some (tBoxElim A P h t)
+      else Some (tBoxElim A P h t)
+    else None
   | tQuote A t =>
     let* t := eval true t in
     if is_closedn 0 t then
@@ -276,6 +300,11 @@ Inductive bigstep : bool -> term -> term -> Set :=
 | bs_squashElim_inhabits : forall A A₀ P h t t₀ r,
   [t ↓ tInhabits A₀ t₀] -> [tApp h t₀ set ↓ r] -> [tSquashElim A P h t ↓ r]
 | bs_squashElim_ne : forall A P h t t₀, [t ↓ t₀] -> whne t₀ -> [tSquashElim A P h t ↓ tSquashElim A P h t₀]
+| bs_box : forall A, [tBox A ↓ tBox A]
+| bs_return : forall A t, [tReturn A t ↓ tReturn A t]
+| bs_boxElim_return : forall A A₀ P h t t₀ r,
+  [t ↓ tReturn A₀ t₀] -> [tApp h t₀ prop ↓ r] -> [tBoxElim A P h t ↓ r]
+| bs_boxElim_ne : forall A P h t t₀, [t ↓ t₀] -> whne t₀ -> [tBoxElim A P h t ↓ tBoxElim A P h t₀]
 | bs_quote_eval : forall A t t₀, [t ⇊ t₀] -> closed0 t₀ -> [tQuote A t ↓ qNat (quote (erase t₀))]
 | bs_quote_ne : forall A t t₀, [t ⇊ t₀] -> ~ closed0 t₀ -> [tQuote A t ↓ tQuote A t₀]
 | bs_inject_refl : forall s A X t u e x, [e ↓ tRefl s X x] -> [tInject A t u e ↓ tRefl set A t]
@@ -339,6 +368,12 @@ Inductive bigstep : bool -> term -> term -> Set :=
   [t ↓ tInhabits A₀ t₀] -> [tApp h t₀ set ⇊ r] -> [tSquashElim A P h t ⇊ r]
 | dbs_squashElim_ne : forall A A₀ P P₀ h h₀ t n t₀, [t ↓ n] -> whne n ->
   [A ⇊ A₀] -> [P ⇊ P₀] -> [h ⇊ h₀] -> [n ⇊ t₀] -> [tSquashElim A P h t ⇊ tSquashElim A₀ P₀ h₀ t₀]
+| dbs_box : forall A A₀, [A ⇊ A₀] -> [tBox A ⇊ tBox A₀]
+| dbs_return : forall A A₀ t, [A ⇊ A₀] -> [tReturn A t ⇊ tReturn A₀ t]
+| dbs_boxElim_return : forall A A₀ P h t t₀ r,
+  [t ↓ tReturn A₀ t₀] -> [tApp h t₀ prop ⇊ r] -> [tBoxElim A P h t ⇊ r]
+| dbs_boxElim_ne : forall A A₀ P P₀ h h₀ t n t₀, [t ↓ n] -> whne n ->
+  [A ⇊ A₀] -> [P ⇊ P₀] -> [h ⇊ h₀] -> [n ⇊ t₀] -> [tBoxElim A P h t ⇊ tBoxElim A₀ P₀ h₀ t₀]
 
 | dbs_quote_eval : forall A t t₀, [t ⇊ t₀] -> closed0 t₀ -> [tQuote A t ⇊ qNat (quote (erase t₀))]
 | dbs_quote_ne : forall A A₀ t t₀, [t ⇊ t₀] -> ~ closed0 t₀ -> [A ⇊ A₀] -> [tQuote A t ⇊ tQuote A₀ t₀]
@@ -411,6 +446,8 @@ Qed.
   caseconstr isPairConstructor t
 | H : context [isSquashConstructor ?t] |- _ =>
   caseconstr isSquashConstructor t
+| H : context [isBoxConstructor ?t] |- _ =>
+  caseconstr isBoxConstructor t
 | |- context [isLambda ?s ?t] =>
   caseconstr (isLambda s) t
 | |- context [isNatConstructor ?t] =>
@@ -421,6 +458,8 @@ Qed.
   caseconstr isPairConstructor t
 | |- context [isSquashConstructor ?t] =>
   caseconstr isSquashConstructor t
+| |- context [isBoxConstructor ?t] =>
+  caseconstr isBoxConstructor t
 end.
 
 #[local] Lemma is_false_not : forall b, b = false -> ~ b.
@@ -531,6 +570,14 @@ all: try now (
   destruct is_eqnf.
   - now eauto.
   - destruct deep; [|congruence].
+    repeat expandopt.
+    repeat (erewrite IHk; [|Lia.lia|tea]); cbn; congruence.
++ repeat expandopt.
+  erewrite IHk; [|Lia.lia|tea]; cbn [bindopt].
+  caseval.
+  - now eauto.
+  - casenf; [|discriminate].
+    destruct deep; [|congruence].
     repeat expandopt.
     repeat (erewrite IHk; [|Lia.lia|tea]); cbn; congruence.
 + repeat expandopt.
@@ -825,6 +872,11 @@ Inductive OneRedAlg {deep : bool} : term -> term -> Type :=
 | squashElimSubst {A P h t t'} :
   OneRedAlg (deep := false) t t' ->
   [ tSquashElim A P h t ⤳ tSquashElim A P h t' ]
+| boxElimReturn {A A' P h t} :
+  [ tBoxElim A P h (tReturn A' t) ⤳ tApp h t prop ]
+| boxElimSubst {A P h t t'} :
+  OneRedAlg (deep := false) t t' ->
+  [ tBoxElim A P h t ⤳ tBoxElim A P h t' ]
 | termEvalAlg {A t} :
   dnf t ->
   closed0 t ->
@@ -941,6 +993,18 @@ Inductive OneRedAlg {deep : bool} : term -> term -> Type :=
   dne t -> dnf A -> [ P ⤳ P' ] -> [ tSquashElim A P h t ⤳ tSquashElim A P' h t ]
 | squashElimBranch {A P h h' t} : deep ->
   dne t -> dnf A -> dnf P -> [ h ⤳ h' ] -> [ tSquashElim A P h t ⤳ tSquashElim A P h' t ]
+| boxArg {A A'} : deep ->
+  [ A ⤳ A' ] -> [ tBox A ⤳ tBox A' ]
+| returnDom {A A' t} : deep ->
+  [ A ⤳ A' ] -> [ tReturn A t ⤳ tReturn A' t ]
+| boxElimHead {A P h t t'} : deep ->
+  whne t -> [ t ⤳ t' ] -> [ tBoxElim A P h t ⤳ tBoxElim A P h t' ]
+| boxElimDom {A A' P h t} : deep ->
+  dne t -> [ A ⤳ A' ] -> [ tBoxElim A P h t ⤳ tBoxElim A' P h t ]
+| boxElimPred {A P P' h t} : deep ->
+  dne t -> dnf A -> [ P ⤳ P' ] -> [ tBoxElim A P h t ⤳ tBoxElim A P' h t ]
+| boxElimBranch {A P h h' t} : deep ->
+  dne t -> dnf A -> dnf P -> [ h ⤳ h' ] -> [ tBoxElim A P h t ⤳ tBoxElim A P h' t ]
 | quoteSubst {A t t'} :
   @OneRedAlg true t t' ->
   [ tQuote A t ⤳ tQuote A t' ]
@@ -1131,6 +1195,10 @@ Proof.
   - inversion H; subst; inv_whne; eelim dnf_nored; [|tea]; tea.
   - inversion H; subst; inv_whne; eelim dnf_nored; [|tea]; tea.
   - inversion H; subst; inv_whne; contradiction.
+  - inversion H; subst; inv_whne.
+  - inversion H; subst.
+    eapply IHred; [|trivial].
+    now constructor.
   - inversion H; subst; inv_whne.
   - inversion H; subst.
     eapply IHred; [|trivial].
@@ -1464,6 +1532,19 @@ Ltac unren t := lazymatch t with
   let h := unren h in
   let t := unren t in
   constr:(tSquashElim A P h t)
+| tBox ?A =>
+  let A := unren A in
+  constr:(tBox A)
+| tReturn ?A ?t =>
+  let A := unren A in
+  let t := unren t in
+  constr:(tReturn A t)
+| tBoxElim ?A ?P ?h ?t =>
+  let A := unren A in
+  let P := unren P in
+  let h := unren h in
+  let t := unren t in
+  constr:(tBoxElim A P h t)
 | tEmptyElim ?s ?P ?t =>
   let P := unren P in
   let t := unren t in
@@ -1596,6 +1677,12 @@ econstructor; [now constructor|reflexivity].
 Qed.
 
 Lemma redalg_squashElim {A P h t t'} : [t ⤳* t'] -> [tSquashElim A P h t ⤳* tSquashElim A P h t'].
+Proof.
+  induction 1; [reflexivity|].
+  econstructor; tea; now constructor.
+Qed.
+
+Lemma redalg_boxElim {A P h t t'} : [t ⤳* t'] -> [tBoxElim A P h t ⤳* tBoxElim A P h t'].
 Proof.
   induction 1; [reflexivity|].
   econstructor; tea; now constructor.
@@ -1942,6 +2029,51 @@ transitivity (tSquashElim A P h t₀);
     constructor; eauto.
 Qed.
 
+Lemma dredalg_box : forall A A₀, [A ⇶* A₀] -> [tBox A ⇶* tBox A₀].
+Proof.
+intros * HR; induction HR.
+- reflexivity.
+- econstructor; [|tea].
+  now constructor.
+Qed.
+
+(** The content of [tReturn] is irrelevant, hence never reduced *)
+Lemma dredalg_return : forall A A₀ t, [A ⇶* A₀] -> [tReturn A t ⇶* tReturn A₀ t].
+Proof.
+intros * HR; induction HR.
+- reflexivity.
+- econstructor; [|tea].
+  now constructor.
+Qed.
+
+Lemma dredalg_boxElim : forall A A₀ P P₀ h h₀ t t₀,
+  whne t -> [t ⇶* t₀] -> dne t₀ ->
+  [A ⇶* A₀] -> dnf A₀ -> [P ⇶* P₀] -> dnf P₀ -> [h ⇶* h₀] ->
+  [tBoxElim A P h t ⇶* tBoxElim A₀ P₀ h₀ t₀].
+Proof.
+intros A A₀ P P₀ h h₀ t t₀ Ht HRt Hne HRA HA HRP HP HRh.
+transitivity (tBoxElim A P h t₀);
+  [|transitivity (tBoxElim A₀ P h t₀);
+    [|transitivity (tBoxElim A₀ P₀ h t₀)]].
+- clear - HRt Ht; induction HRt.
+  + constructor.
+  + assert (whne t') by now eapply dred_whne.
+    econstructor; [|now eauto].
+    now constructor.
+- clear - HRA Hne; induction HRA.
+  + constructor.
+  + econstructor; [|now eauto].
+    constructor; eauto.
+- clear - HRP Hne HA; induction HRP.
+  + constructor.
+  + econstructor; [|now eauto].
+    constructor; eauto.
+- clear - HRh Hne HA HP; induction HRh.
+  + constructor.
+  + econstructor; [|now eauto].
+    constructor; eauto.
+Qed.
+
 Lemma dredalg_quote : forall A A₀ t,
   dnf t -> ~ closed0 t ->
   [A ⇶* A₀] ->
@@ -2047,6 +2179,14 @@ all: try now (inversion Heval; subst; eauto using bigstep, whnf, whne).
 + inversion Heval; subst.
   - match goal with H : [t ↓ tInhabits _ _] |- _ => apply bigstep_whnf_det in H end; [subst; inversion d|eauto using dnf, dne, dnf_whnf].
   - eauto using bigstep.
++ assert (Ht' : whne t') by now eapply dred_whne.
+  inversion Heval; subst.
+  - eapply bigstep_nf in Ht'; [|tea]; now inv_whne.
+  - assert (t' = n) by eauto using bigstep_whnf_det, whne, whnf; subst.
+    eauto using bigstep, whnf_bigstep, whnf, whne.
++ inversion Heval; subst.
+  - match goal with H : [t ↓ tReturn _ _] |- _ => apply bigstep_whnf_det in H end; [subst; inversion d|eauto using dnf, dne, dnf_whnf].
+  - eauto using bigstep.
 + assert (He' : whne e') by now eapply dred_whne.
   inversion Heval; subst.
   - eapply bigstep_nf in He'; [|tea]; now inv_whne.
@@ -2090,9 +2230,9 @@ Lemma bigstep_dredalg : forall deep t r, bigstep deep t r -> RedClosureAlg (deep
 Proof.
 induction 1; eauto using @RedClosureAlg, @OneRedAlg, gred_trans, gred_red,
   redalg_app, redalg_natElim, redalg_natEmpty, redalg_fst, redalg_snd, redalg_idElim,
-  redalg_quote, redalg_squashElim,
+  redalg_quote, redalg_squashElim, redalg_boxElim,
   dredalg_prod, dredalg_lambda, dredalg_app, dredalg_succ,
-  dredalg_sig, dredalg_pair, dredalg_fst, dredalg_snd, dredalg_id, dredalg_refl, dredalg_squash, dredalg_inhabits,
+  dredalg_sig, dredalg_pair, dredalg_fst, dredalg_snd, dredalg_id, dredalg_refl, dredalg_squash, dredalg_inhabits, dredalg_box, dredalg_return,
   bigstep_dnf, bigstep_whne_dne.
 + etransitivity; [eapply redalg_transport_eval|]; eauto using bigstep_dnf.
 + eauto using redalg_transport, bigstep_dnf.
@@ -2114,6 +2254,8 @@ induction 1; eauto using @RedClosureAlg, @OneRedAlg, gred_trans, gred_red,
 + etransitivity; [eapply gred_red, redalg_transport|apply dredalg_transport]; eauto using bigstep_dnf.
 + etransitivity; [|apply dredalg_squashElim; eauto using bigstep_dnf, bigstep_whne_dne].
   eauto using gred_red, bigstep_dnf, bigstep_whne_dne, redalg_squashElim.
++ etransitivity; [|apply dredalg_boxElim; eauto using bigstep_dnf, bigstep_whne_dne].
+  eauto using gred_red, bigstep_dnf, bigstep_whne_dne, redalg_boxElim.
 + eauto 7 using gred_red, gred_trans, @OneRedAlg, redalg_quote, bigstep_dnf, redalg_one_step.
 + eauto 7 using gred_red, gred_trans, @OneRedAlg, redalg_quote, dredalg_quote, bigstep_dnf, redalg_one_step.
 + eauto 7 using gred_red, gred_trans, @OneRedAlg, redalg_inject, bigstep_dnf, redalg_one_step.

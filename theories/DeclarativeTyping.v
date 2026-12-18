@@ -57,6 +57,9 @@ Section Definitions.
   | wftTypeSquash {Γ} {A} :
     [Γ |- A @ set] ->
     [Γ |- tSquash A @ prop]
+  | wftTypeBox {Γ} {A} :
+    [Γ |- A @ prop] ->
+    [Γ |- tBox A @ set]
   | wfTypeSort {Γ} {A s} :
     [Γ |- A : tSort s @ set] -> 
     [Γ |- A @ s]
@@ -159,6 +162,19 @@ Section Definitions.
     [Γ |- h : elimInhabitsHypTy A P @ prop] ->
     [Γ |- t : tSquash A @ prop] ->
     [Γ |- tSquashElim A P h t : P[t..] @ prop]
+  | wfTermBox {Γ A} :
+    [Γ |- A : PROP @ set] ->
+    [Γ |- tBox A : U @ set]
+  | wfTermReturn {Γ A t} :
+    [Γ |- A @ prop] ->
+    [Γ |- t : A @ prop] ->
+    [Γ |- tReturn A t : tBox A @ set]
+  | wfTermBoxElim {Γ A P h t s} :
+    [Γ |- A @ prop] ->
+    [Γ,, tBox A @ set |- P @ s] ->
+    [Γ |- h : elimBoxHypTy A P @ s] ->
+    [Γ |- t : tBox A @ set] ->
+    [Γ |- tBoxElim A P h t : P[t..] @ s]
   | wfTermQuote {Γ A t} :
     [Γ |- A @ set] ->
     [Γ |- t ≅ t : A @ set] ->
@@ -204,6 +220,9 @@ Section Definitions.
   | TypeSquashCong {Γ A A'} :
     [Γ |- A ≅ A' @ set] ->
     [Γ |- tSquash A ≅ tSquash A' @ prop]
+  | TypeBoxCong {Γ A A'} :
+    [Γ |- A ≅ A' @ prop] ->
+    [Γ |- tBox A ≅ tBox A' @ set]
   | TypeRefl {Γ} {A s} : 
     [Γ |- A @ s] ->
     [Γ |- A ≅ A @ s]
@@ -425,6 +444,28 @@ Section Definitions.
     [Γ |- A ≅ A' @ set] ->
     [Γ |- a : A @ set] ->
     [Γ |- tSquashElim A P h (tInhabits A' a) ≅ tApp h a set : P[(tInhabits A' a)..] @ prop]
+  | TermBoxCong {Γ A A'} :
+    [Γ |- A ≅ A' : PROP @ set] ->
+    [Γ |- tBox A ≅ tBox A' : U @ set]
+  | TermReturnCong {Γ A A' t t'} :
+    [Γ |- A ≅ A' @ prop] ->
+    [Γ |- t ≅ t' : A @ prop] ->
+    [Γ |- tReturn A t ≅ tReturn A' t' : tBox A @ set]
+  | TermBoxElimCong {Γ A A' P P' h h' t t' s} :
+    [Γ |- A @ prop] ->
+    [Γ |- A ≅ A' @ prop] ->
+    [Γ,, tBox A @ set |- P ≅ P' @ s] ->
+    [Γ |- h ≅ h' : elimBoxHypTy A P @ s] ->
+    [Γ |- t ≅ t' : tBox A @ set] ->
+    [Γ |- tBoxElim A P h t ≅ tBoxElim A' P' h' t' : P[t..] @ s]
+  | TermBoxElimReturn {Γ A A' P h a s} :
+    [Γ |- A @ prop] ->
+    [Γ,, tBox A @ set |- P @ s] ->
+    [Γ |- h : elimBoxHypTy A P @ s] ->
+    [Γ |- A' @ prop] ->
+    [Γ |- A ≅ A' @ prop] ->
+    [Γ |- a : A @ prop] ->
+    [Γ |- tBoxElim A P h (tReturn A' a) ≅ tApp h a prop : P[(tReturn A' a)..] @ s]
   | TermRefl {Γ} {t A s} :
     [Γ |- t : A @ s] -> 
     [Γ |- t ≅ t : A @ s]
@@ -540,6 +581,13 @@ Section Definitions.
       [Γ |- h ≅ h' : elimInhabitsHypTy A P @ prop] ->
       [Γ |- e ~ e' : tSquash A @ prop] ->
       [Γ |- tSquashElim A P h e ~ tSquashElim A' P' h' e' : P[e..] @ prop]
+
+  | neuConvBox {A A' P P' h h' e e' s} :
+      [Γ |- A ≅ A' @ prop] ->
+      [Γ,, tBox A @ set |- P ≅ P' @ s] ->
+      [Γ |- h ≅ h' : elimBoxHypTy A P @ s] ->
+      [Γ |- e ~ e' : tBox A @ set] ->
+      [Γ |- tBoxElim A P h e ~ tBoxElim A' P' h' e' : P[e..] @ s]
 
   | neuConvConv {A B n n' s} :
       [Γ |- n ~ n' : A @ s] ->

@@ -51,6 +51,9 @@ match t with
 | tSquash A => noccurn n A
 | tInhabits A t => noccurn n A && noccurn n t
 | tSquashElim A P h t => noccurn n A && noccurn (S n) P && noccurn n h && noccurn n t
+| tBox A => noccurn n A
+| tReturn A t => noccurn n A && noccurn n t
+| tBoxElim A P h t => noccurn n A && noccurn (S n) P && noccurn n h && noccurn n t
 | tQuote A t => noccurn n A && noccurn n t
 | tInject A t u e => noccurn n A && noccurn n t && noccurn n u && noccurn n e
 end.
@@ -185,6 +188,9 @@ Fixpoint erase (t : term) := match t with
 | tSquash A => tSquash (erase A)
 | tInhabits A t => tInhabits (erase A) (erase t)
 | tSquashElim A P h t => tSquashElim (erase A) (erase P) (erase h) (erase t)
+| tBox A => tBox (erase A)
+| tReturn A _ => tReturn (erase A) U
+| tBoxElim A P h t => tBoxElim (erase A) (erase P) (erase h) (erase t)
 | tQuote A t => tQuote (erase A) (erase t)
 | tInject A t u e => tInject (erase A) (erase t) (erase u) (erase e)
 end.
@@ -395,6 +401,9 @@ all: case_sorts; cbn in *.
   rewrite erase_ren, erase_ren; eauto using shift_inj.
 + f_equal; eauto.
   etransitivity; [eapply IHt3|].
+  f_equal; now apply ext_term.
++ f_equal; eauto.
+  etransitivity; [eapply IHt2|].
   f_equal; now apply ext_term.
 + f_equal; eauto.
   etransitivity; [eapply IHt2|].

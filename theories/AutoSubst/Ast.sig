@@ -29,5 +29,9 @@ tSquash : term -> term
 tInhabits : term -> term -> term
 tSquashElim : term -> (bind term in term) -> term -> term -> term
 
+tBox : term -> term
+tReturn : term -> term -> term
+tBoxElim : term -> (bind term in term) -> term -> term -> term
+
 tQuote : term -> term -> term
 tInject : term -> term -> term -> term -> term

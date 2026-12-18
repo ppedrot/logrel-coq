@@ -269,6 +269,9 @@ Section GenericTyping.
     wft_squash {Γ} {A} :
       [Γ |- A @ set] ->
       [Γ |- tSquash A @ prop] ;
+    wft_box {Γ} {A} :
+      [Γ |- A @ prop] ->
+      [Γ |- tBox A @ set] ;
     wft_term {Γ} {A s} :
       [ Γ |- A : tSort s @ set ] ->
       [ Γ |- A @ s ] ;
@@ -371,6 +374,19 @@ Section GenericTyping.
       [Γ |- h : elimInhabitsHypTy A P @ prop] ->
       [Γ |- t : tSquash A @ prop] ->
       [Γ |- tSquashElim A P h t : P[t..] @ prop];
+    ty_box {Γ A} :
+      [Γ |- A : PROP @ set] ->
+      [Γ |- tBox A : U @ set];
+    ty_return {Γ A t} :
+      [Γ |- A @ prop] ->
+      [Γ |- t : A @ prop] ->
+      [Γ |- tReturn A t : tBox A @ set];
+    ty_boxElim {Γ A P h t s} :
+      [Γ |- A @ prop] ->
+      [Γ ,, tBox A @ set |- P @ s] ->
+      [Γ |- h : elimBoxHypTy A P @ s] ->
+      [Γ |- t : tBox A @ set] ->
+      [Γ |- tBoxElim A P h t : P[t..] @ s];
     ty_quote {Γ A t} :
       [ Γ |- A @ set ] ->
       [ Γ |- t ≅ t : A @ set ] ->
@@ -425,6 +441,9 @@ Section GenericTyping.
     convty_squash {Γ A A'} :
       [Γ |- A ≅ A' @ set] ->
       [Γ |- tSquash A ≅ tSquash A' @ prop] ;
+    convty_box {Γ A A'} :
+      [Γ |- A ≅ A' @ prop] ->
+      [Γ |- tBox A ≅ tBox A' @ set] ;
   }.
 
   Class ConvTermProperties :=
@@ -498,6 +517,13 @@ Section GenericTyping.
       [Γ |- A ≅ A' @ set] ->
       [Γ |- t ≅ t' : A @ set] ->
       [Γ |- tInhabits A t ≅ tInhabits A' t' : tSquash A @ prop] ;
+    convtm_box {Γ A A'} :
+      [Γ |- A ≅ A' : PROP @ set] ->
+      [Γ |- tBox A ≅ tBox A' : U @ set] ;
+    convtm_return {Γ A A' t t'} :
+      [Γ |- A ≅ A' @ prop] ->
+      [Γ |- t ≅ t' : A @ prop] ->
+      [Γ |- tReturn A t ≅ tReturn A' t' : tBox A @ set] ;
     (* Any two well-formed irrelevant terms are convertible. *)
     convtm_irrel {Γ A t t'} :
       [Γ |- A @ prop] ->
@@ -576,6 +602,13 @@ Section GenericTyping.
       [Γ |- h ≅ h' : elimInhabitsHypTy A P @ prop] ->
       [Γ |- e ~ e' : tSquash A @ prop] ->
       [Γ |- tSquashElim A P h e ~ tSquashElim A' P' h' e' : P[e..] @ prop];
+    convneu_boxElim {Γ A A' P P' h h' e e' s} :
+      [Γ |- A @ prop] ->
+      [Γ |- A ≅ A' @ prop] ->
+      [Γ ,, tBox A @ set |- P ≅ P' @ s] ->
+      [Γ |- h ≅ h' : elimBoxHypTy A P @ s] ->
+      [Γ |- e ~ e' : tBox A @ set] ->
+      [Γ |- tBoxElim A P h e ~ tBoxElim A' P' h' e' : P[e..] @ s];
     convneu_quote {Γ A A' n n'} :
       [Γ |- A @ set] ->
       [Γ |- A ≅ A' @ set] ->
@@ -733,6 +766,20 @@ Section GenericTyping.
       [Γ |- h : elimInhabitsHypTy A P @ prop] ->
       [Γ |- t ⤳* t' : tSquash A @ prop] ->
       [Γ |- tSquashElim A P h t ⤳* tSquashElim A P h t' : P[t..] @ prop];
+    redtm_boxElimReturn {Γ A A' P h a s} :
+      [Γ |- A @ prop] ->
+      [Γ ,, tBox A @ set |- P @ s] ->
+      [Γ |- h : elimBoxHypTy A P @ s] ->
+      [Γ |- A' @ prop] ->
+      [Γ |- A ≅ A' @ prop] ->
+      [Γ |- a : A @ prop] ->
+      [Γ |- tBoxElim A P h (tReturn A' a) ⤳* tApp h a prop : P[(tReturn A' a)..] @ s];
+    redtm_boxElim {Γ A P h t t' s} :
+      [Γ |- A @ prop] ->
+      [Γ ,, tBox A @ set |- P @ s] ->
+      [Γ |- h : elimBoxHypTy A P @ s] ->
+      [Γ |- t ⤳* t' : tBox A @ set] ->
+      [Γ |- tBoxElim A P h t ⤳* tBoxElim A P h t' : P[t..] @ s];
     redtm_quote {Γ A t t'} :
       [Γ |- A @ set] ->
       [Γ |- t ≅ t' : A @ set] ->
@@ -848,11 +895,11 @@ Class SNCompleteTypingProperties `(ta : tag) `(WfContext ta) `(WfType ta) `(Typi
 #[export] Hint Resolve wfc_wft wfc_ty wfc_convty wfc_convtm wfc_redty wfc_redtm : gen_typing.
 (* Priority 2 *)
 #[export] Hint Resolve wfc_nil wfc_cons | 2 : gen_typing.
-#[export] Hint Resolve wft_wk wft_U wft_PROP wft_prod wft_sig wft_Id wft_squash | 2 : gen_typing.
-#[export] Hint Resolve ty_wk ty_var ty_prod ty_lam ty_app ty_nat ty_empty ty_zero ty_succ ty_natElim ty_emptyElim ty_sig ty_pair ty_fst ty_snd ty_Id ty_refl ty_IdElim ty_squash ty_inhabits ty_squashElim | 2 : gen_typing.
-#[export] Hint Resolve convty_wk convty_uni convty_PROP convty_prod convty_sig convty_Id convty_squash | 2 : gen_typing.
-#[export] Hint Resolve convtm_wk convtm_prod convtm_sig convtm_eta convtm_nat convtm_empty convtm_zero convtm_succ convtm_eta_sig convtm_Id convtm_refl convtm_squash convtm_inhabits | 2 : gen_typing.
-#[export] Hint Resolve convneu_wk convneu_var convneu_app convneu_natElim convneu_emptyElim convneu_emptyPropElim convneu_fst convneu_snd convneu_IdElim convneu_squashElim | 2 : gen_typing.
+#[export] Hint Resolve wft_wk wft_U wft_PROP wft_prod wft_sig wft_Id wft_squash wft_box | 2 : gen_typing.
+#[export] Hint Resolve ty_wk ty_var ty_prod ty_lam ty_app ty_nat ty_empty ty_zero ty_succ ty_natElim ty_emptyElim ty_sig ty_pair ty_fst ty_snd ty_Id ty_refl ty_IdElim ty_squash ty_inhabits ty_squashElim ty_box ty_return ty_boxElim | 2 : gen_typing.
+#[export] Hint Resolve convty_wk convty_uni convty_PROP convty_prod convty_sig convty_Id convty_squash convty_box | 2 : gen_typing.
+#[export] Hint Resolve convtm_wk convtm_prod convtm_sig convtm_eta convtm_nat convtm_empty convtm_zero convtm_succ convtm_eta_sig convtm_Id convtm_refl convtm_squash convtm_inhabits convtm_box convtm_return | 2 : gen_typing.
+#[export] Hint Resolve convneu_wk convneu_var convneu_app convneu_natElim convneu_emptyElim convneu_emptyPropElim convneu_fst convneu_snd convneu_IdElim convneu_squashElim convneu_boxElim | 2 : gen_typing.
 #[export] Hint Resolve redty_ty_src redtm_ty_src | 2 : gen_typing.
 (* Priority 4 *)
 #[export] Hint Resolve wft_term convty_term convtm_convneu | 4 : gen_typing.

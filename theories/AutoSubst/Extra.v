@@ -128,6 +128,21 @@ Qed.
 Lemma elimInhabitsHypTy_cod A P a : P[tInhabits A⟨↑⟩ (tRel 0)]⇑[a..] = P[(tInhabits A a)..].
 Proof. now asimpl. Qed.
 
+(** Type of the branch of [tBoxElim A P] *)
+Definition elimBoxHypTy A P :=
+  tProd A prop P[tReturn A⟨↑⟩ (tRel 0)]⇑.
+
+Lemma elimBoxHypTy_subst A P σ :
+  (elimBoxHypTy A P)[σ] = elimBoxHypTy A[σ] P[up_term_term σ].
+Proof.
+  unfold elimBoxHypTy; cbn; f_equal; asimpl; eapply ext_term; intros [|n]; cbn.
+  - now asimpl.
+  - unfold funcomp; now rewrite rinstInst'_term.
+Qed.
+
+Lemma elimBoxHypTy_cod A P a : P[tReturn A⟨↑⟩ (tRel 0)]⇑[a..] = P[(tReturn A a)..].
+Proof. now asimpl. Qed.
+
 Definition ren_inj (ρ : nat -> nat) := forall m n, ρ m = ρ n -> m = n.
 
 Lemma shift_inj : ren_inj ↑.

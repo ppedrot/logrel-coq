@@ -62,6 +62,11 @@ Inductive sim : term -> term -> Set :=
 (* These terms are always irrelevant, so there is no need to reduce them. *)
 | sim_inhabits {A t} : [tInhabits A t ⇉ tInhabits A t]
 | sim_squashelim {A P h t} : [tSquashElim A P h t ⇉ tSquashElim A P h t]
+| sim_box {A A'} : [A ⇉ A'] -> [tBox A ⇉ tBox A']
+| sim_return {A A' t} : [A ⇉ A'] -> [tReturn A t ⇉ tReturn A' t]
+| sim_boxelim {A A' P P' h h' t t'} :
+  [A ⇉ A'] -> [P ⇉ P'] -> [h ⇉ h'] -> [t ⇉ t'] -> [tBoxElim A P h t ⇉ tBoxElim A' P' h' t']
+| sim_boxelimreturn {A P h h' B t} : [h ⇉ h'] -> [tBoxElim A P h (tReturn B t) ⇉ tApp h' t prop]
 | sim_quote {A A' t t'} : [A ⇉ A'] -> [t ⇉ t'] -> [tQuote A t ⇉ tQuote A' t']
 | sim_quoteeval {A t} : dnf t -> closed0 t -> [tQuote A t ⇉ qNat (quote (erase t))]
 | sim_inject {A A' t t' u u' e e'} :
@@ -267,6 +272,18 @@ inversion Hs; subst.
 eapply simNf_exp; [apply redalg_one_step, idElimRefl|]; eauto.
 Qed.
 
+Lemma simNf_tBoxElim_return : forall A A₀ P h t t₀ r t',
+  t₀ = U -> [t ↓ tReturn A₀ t₀] -> simAt false t (tReturn A₀ t₀) -> simAt deep (tApp h t₀ prop) r ->
+  [tBoxElim A P h t ⇉ t'] -> simNf deep r t'.
+Proof.
+intros * -> Ht IHt IHr H; inversion H; subst.
++ match goal with Ht : [t ⇉ _] |- _ => simred IHt Ht end.
+  eapply simNf_exp; [eapply redalg_boxElim; exact Hr|].
+  inversion Hs; subst.
+  eapply simNf_exp; [apply redalg_one_step, boxElimReturn|]; eauto using sim.
++ inversion Ht; subst; eauto using sim.
+Qed.
+
 Lemma simNf_tTransport_eval : forall A x x₀ P hr y y₀ e r t',
   simAt true x x₀ -> simAt true y y₀ -> eqnf x₀ y₀ -> simAt deep hr r ->
   [tTransport A x P hr y e ⇉ t'] -> simNf deep r t'.
@@ -374,6 +391,7 @@ all: try match type of Ht' with
 | [tSnd _ ⇉ _] => solve [eapply simNf_tSnd_pair; [..|exact Ht']; tea]
 | [tIdElim _ _ _ _ _ _ ⇉ _] => solve [eapply simNf_tIdElim_refl; [..|exact Ht']; tea]
 | [tTransport _ _ _ _ _ _ ⇉ _] => solve [eapply simNf_tTransport_eval; [..|exact Ht']; tea]
+| [tBoxElim _ _ _ _ ⇉ _] => solve [eapply simNf_tBoxElim_return; [..|exact Ht']; tea]
 | [tInject _ _ _ _ ⇉ _] => solve [eapply simNf_tInject_refl; [..|exact Ht']; tea|eapply simNf_tInject_refl; [..|exact Ht']; tea; apply simNf_tRefl]
 | [tQuote _ _ ⇉ _] => solve [eapply simNf_tQuote_eval; [..|exact Ht']; tea]
 end.
@@ -393,11 +411,12 @@ all: repeat match goal with H : whne ?t -> whne _, H' : whne ?t |- _ => speciali
 all: try match goal with |- simNf false _ _ => eexists; prod_splitter; [first [
     eapply redalg_app; tea|eapply redalg_natElim; tea|eapply redalg_natEmpty; tea
   | eapply redalg_fst; tea|eapply redalg_snd; tea|eapply redalg_idElim; tea|eapply redalg_inject; tea
+  | eapply redalg_boxElim; tea
   | eapply redalg_transport; eauto using isnf_red, isnf_dnf|eapply redalg_quote; eauto using isnf_red]
   |intros _; constructor; eauto using isnf_dnf|constructor; tea] end.
 (* Deep constructors and neutral terms *)
 all: try match goal with |- simNf true _ _ => eexists; prod_splitter; [solve [
-    eauto using dnf_isNf, dnf, dne, isNf_tProd, isNf_tLambda, isNf_tSig, isNf_tId, isNf_tRefl, isNf_tSquash, isNf_tSucc, isNf_tEmptyPropElim, isNf_tPair
+    eauto using dnf_isNf, dnf, dne, isNf_tProd, isNf_tLambda, isNf_tSig, isNf_tId, isNf_tRefl, isNf_tSquash, isNf_tBox, isNf_tReturn, isNf_tSucc, isNf_tEmptyPropElim, isNf_tPair
   | eapply isNf_exp; [eapply redalg_app; tea|]; eapply isNf_tApp; tea
   | eapply isNf_exp; [eapply redalg_app; tea|]; eapply isNf_tAppProp; tea
   | eapply isNf_exp; [eapply redalg_natElim; tea|]; eapply isNf_tNatElim; tea
@@ -405,6 +424,7 @@ all: try match goal with |- simNf true _ _ => eexists; prod_splitter; [solve [
   | eapply isNf_exp; [eapply redalg_fst; tea|]; eapply isNf_tFst; tea
   | eapply isNf_exp; [eapply redalg_snd; tea|]; eapply isNf_tSnd; tea
   | eapply isNf_exp; [eapply redalg_idElim; tea|]; eapply isNf_tIdElim; tea
+  | eapply isNf_exp; [eapply redalg_boxElim; tea|]; eapply isNf_tBoxElim; tea
   | eapply isNf_exp; [eapply redalg_inject; tea|]; eapply isNf_tInject; tea]
   |unfold eqnf in *; cbn; repeat match goal with H : erase _ = erase _ |- _ => rewrite H; clear H end; reflexivity
   |constructor; tea] end.

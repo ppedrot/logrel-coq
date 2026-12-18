@@ -1,7 +1,7 @@
 From LogRel Require Import Utils Syntax.All GenericTyping LogicalRelation.
 From LogRel.Syntax Require Import Simulation.
 From LogRel.LogicalRelation Require Import Properties.
-From LogRel.LogicalRelation.Introductions Require Import Universe Nat Sigma SimpleArr Id Squash.
+From LogRel.LogicalRelation.Introductions Require Import Universe Nat Sigma SimpleArr Id Squash Box.
 
 Set Universe Polymorphism.
 Set Printing Primitive Projection Parameters.
@@ -112,6 +112,8 @@ indLR rA; cbn.
   exists (tId s T₀ lhs₀ rhs₀); now apply isNf_tId.
 + intros [T]; cbn; intros [T₀].
   exists (tSquash T₀); now eapply isNf_TypeRedWf_exp, isNf_tSquash.
++ intros [T]; cbn; intros [T₀].
+  exists (tBox T₀); now eapply isNf_TypeRedWf_exp, isNf_tBox.
 Qed.
 
 Lemma isNf_tSucc_inv : forall t t₀, isNf (tSucc t) (tSucc t₀) -> isNf t t₀.
@@ -163,6 +165,14 @@ inversion Hr; subst.
 split; eauto using bigstep_dredalg, bigstep_dnf.
 Qed.
 
+Lemma isNf_tBox_inv : forall A A₀, isNf (tBox A) (tBox A₀) -> isNf A A₀.
+Proof.
+intros * [Hred Hnf].
+assert (Hr : [tBox A ⇊ tBox A₀]) by now apply dredalg_bigstep.
+inversion Hr; subst.
+split; eauto using bigstep_dredalg, bigstep_dnf.
+Qed.
+
 Lemma eqnf_nfeval_subst_compat : forall γ s f f₀ g g₀ a b v₀ w₀,
   sscoped (s :: γ) set f -> sscoped (s :: γ) set g -> sscoped γ s a -> sscoped γ s b ->
   isNf f f₀ -> isNf g g₀ -> (s = set -> eqNf a b) ->
@@ -209,6 +219,8 @@ Inductive same_head : term -> term -> Set :=
 | same_head_Refl : forall s A1 A2 t1 t2, same_head (tRefl s A1 t1) (tRefl s A2 t2)
 | same_head_Squash : forall A1 A2, same_head (tSquash A1) (tSquash A2)
 | same_head_Inhabits : forall A1 A2 t1 t2, same_head (tInhabits A1 t1) (tInhabits A2 t2)
+| same_head_Box : forall A1 A2, same_head (tBox A1) (tBox A2)
+| same_head_Return : forall A1 A2 t1 t2, same_head (tReturn A1 t1) (tReturn A2 t2)
 | same_head_whne : forall w1 w2, whne w1 -> whne w2 -> same_head w1 w2.
 
 Lemma whne_same_head_refl : forall t, whne t -> same_head t t.
@@ -474,6 +486,14 @@ inversion Heq; subst; eauto using whnf.
 + now eapply whne_without_eta, NeNf_whne.
 Qed.
 
+Lemma BoxPropEq_without_eta : forall Γ A B (r : BoxRedTyPack Γ A B) t u, BoxRedTmEq.BoxPropEq r t u -> without_eta t.
+Proof.
+intros * Heq.
+inversion Heq; subst; eauto using whnf.
++ constructor.
++ now eapply whne_without_eta, NeNf_whne.
+Qed.
+
 Lemma eqnf_without_eta_same_head : forall t u,
   whnf t -> whnf u -> eqnf t u -> without_eta t -> without_eta u -> same_head t u.
 Proof.
@@ -541,6 +561,13 @@ constructor; now eapply NeNf_whne.
 Qed.
 
 Lemma IdPropEq_whnf : forall Γ A B (r : IdRedTyPack Γ set A B) t u, IdRedTmEq.IdPropEq r t u -> whnf t.
+Proof.
+intros * Heq.
+inversion Heq; subst; eauto using whnf.
+constructor; now eapply NeNf_whne.
+Qed.
+
+Lemma BoxPropEq_whnf : forall Γ A B (r : BoxRedTyPack Γ A B) t u, BoxRedTmEq.BoxPropEq r t u -> whnf t.
 Proof.
 intros * Heq.
 inversion Heq; subst; eauto using whnf.
@@ -810,6 +837,41 @@ intros * t t₀ u u₀ rt ru ?? Heq.
 now eapply (irrelRedTmProp (LRSquash' SA)).
 Qed.
 
+Lemma eqnf_complete_Box : forall Γ l A A' (BA : [Γ ||-Box<l> A ≅ A']), eqnf_complete (LRBox' BA).
+Proof.
+intros * t t₀ u u₀ rt ru ?? Heq; cbn in *.
+destruct rt as [nft nft' ??? Hrt], ru as [nfu nfu' ??? Hru]; cbn in *.
+assert (isNf nft t₀) by eauto using isNf_TermRedWf_red.
+assert (isNf nfu u₀) by eauto using isNf_TermRedWf_red.
+assert (whnf nft) by eauto using BoxPropEq_whnf.
+assert (whnf nfu) by eauto using BoxPropEq_whnf.
+assert (without_eta nft) by now eapply BoxPropEq_without_eta.
+assert (without_eta nfu) by now eapply BoxPropEq_without_eta.
+assert (Hh : same_head nft nfu) by now eapply isNf_eqnf_same_head.
+assert [Γ |- nft ≅ nfu : tBox (BoxRedTy.tyL BA) @ set].
+{ now eapply sncmp_convtm. }
+exists nft nfu; tea; cbn in *.
+destruct Hrt as [A_ ? t_ ?|ne]; cbn in *.
++ assert (Hinv : ∑ B_, ∑ u_, nfu = tReturn B_ u_).
+  { inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end].
+    do 2 eexists; reflexivity. }
+  destruct Hinv as (B_&u_&?); subst.
+  inversion Hru; subst.
+  * constructor; tea.
+    (* The contents are irrelevant, hence always related *)
+    now eapply (irrelRedTmProp (BoxRedTy.tyRed BA)).
+  * assert (Hne : whne (tReturn B_ u_)) by eauto using NeNf_whne.
+    inversion Hne.
++ assert (whne ne) by now eapply NeNf_whne.
+  assert (Hne : whne nfu) by now eapply whne_same_head_whne.
+  assert [Γ ||-NeNf nfu ≅ nfu' : BoxRedTyPack.outTy (BoxRedTy.toPack BA) @ set].
+  { inversion Hru; subst; [inversion Hne|tea]. }
+  do 2 constructor; cbn in *.
+  - eauto using NeNf.tyL.
+  - eauto using NeNf.tyL.
+  - eapply sncmp_convneu; [eapply (NeNf.conv (s := set))|eapply (NeNf.conv (s := set))|..]; eauto.
+Qed.
+
 Lemma red_eqnf_complete_zero : forall Γ A A' s (rA : [Γ ||-<zero> A ≅ A' @ s]), eqnf_complete rA.
 Proof.
 intros *.
@@ -828,6 +890,7 @@ indLR rA; cbn.
 + intros; apply eqnf_complete_Σ; auto.
 + intros; apply eqnf_complete_Id; auto.
 + intros; now apply eqnf_complete_Squash.
++ intros; now apply eqnf_complete_Box.
 Qed.
 
 Lemma redTy_param_eqn_complete : forall T sdom scod, ((T = fun dom cod => tProd dom sdom cod) + [× T = tSig, sdom = set & scod = set]) ->
@@ -1134,6 +1197,43 @@ indLR rA; cbn in *.
   eapply IHA; tea; try reflexivity.
   - now eapply lrefl.
   - unfold eqnf in Heq; cbn in Heq; now injection Heq.
++ intros [tyL]; cbn; intros IHA ???? rB ?? Heq; subst l.
+  destruct (redFwd' rB) as [rB' _]; symmetry in rB'.
+  destruct (whredtyL rB) as [B' HB]; cbn [tyred_whnf] in *.
+  assert (isNf (tBox tyL) A₀) by eauto using isNf_TypeRedWf_red.
+  assert (isNf B' B₀) by eauto using isNf_TypeRedWf_red.
+  assert (whnf B') by now apply isType_whnf.
+  assert (without_eta B') by now apply isType_without_eta.
+  assert (Hh : same_head (tBox tyL) B').
+  { eapply isNf_eqnf_same_head; eauto using whnf, whne_without_eta; constructor. }
+  assert (∑ tyB, B' = tBox tyB) as (tyB&?); [|subst].
+  { inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end].
+    eexists; reflexivity. }
+  eapply redSubst, tyr_wf_red; [|tea].
+  symmetry; eapply redSubst, tyr_wf_red; [|tea]; symmetry.
+  apply invLRBox in rB'; destruct rB' as [tyB'].
+  assert (Hinv : tBox tyB = tBox tyB').
+  { eapply redtywf_whnf; eauto using whnf. }
+  injection Hinv; intros; subst tyB'; clear Hinv.
+
+  assert (Hnf : ∑ tyL₀, A₀ = tBox tyL₀).
+  { assert (Hh' : same_head (tBox tyL) A₀) by eauto using isNf_whnf_same_head, whnf.
+    inversion Hh'; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end].
+    eexists; reflexivity. }
+  destruct Hnf as (tyL₀&?); subst.
+
+  assert (Hnf : ∑ tyB₀, B₀ = tBox tyB₀).
+  { assert (Hh' : same_head (tBox tyB) B₀) by eauto using isNf_whnf_same_head, whnf.
+    inversion Hh'; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end].
+    eexists; reflexivity. }
+  destruct Hnf as (tyB₀&?); subst.
+
+  repeat match goal with [ H : isNf (tBox _) _ |- _ ] => apply isNf_tBox_inv in H end.
+
+  apply BoxRed.
+  eapply IHA; tea; try reflexivity.
+  - now eapply lrefl.
+  - unfold eqnf in Heq; cbn in Heq; now injection Heq.
 Qed.
 
 Lemma red_eqnf_complete_one : forall Γ A A' s (rA : [Γ ||-<one> A ≅ A' @ s]), eqnf_complete rA.
@@ -1162,6 +1262,7 @@ indLR rA; cbn.
 + intros; apply eqnf_complete_Σ; auto.
 + intros; apply eqnf_complete_Id; auto.
 + intros; now apply eqnf_complete_Squash.
++ intros; now apply eqnf_complete_Box.
 Qed.
 
 Lemma red_eqnf_complete : forall Γ l A A' s (rA : [Γ ||-<l> A ≅ A' @ s]), eqnf_complete rA.

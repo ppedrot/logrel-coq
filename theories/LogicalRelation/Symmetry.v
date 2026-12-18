@@ -265,6 +265,43 @@ Section Symmetry.
 
   End SymSquash.
 
+  Section SymBox.
+  Context {Γ l A B} (BA: [Γ ||-Box< l > A ≅ B]) (ihdom:  sym (BoxRedTy.tyRed BA)).
+
+  Lemma symBox : [Γ ||-Box<l> B ≅ A].
+  Proof.
+    destruct BA as [tyL tyR]; exists tyR tyL; [tea|tea|now symmetry|now eapply ihdom].
+  Defined.
+
+  Lemma symBoxPropEq {t u} : BoxPropEq BA t u <≈> BoxPropEq symBox u t.
+  Proof.
+    pose proof (escapeEq (BA.(BoxRedTy.tyRed))).
+    split; intros []; constructor; tea.
+    - etransitivity; tea; now symmetry.
+    - etransitivity; tea; now symmetry.
+    - now eapply ihdom.
+    - eapply symNeNf, NeNf.conv_; tea; eapply BoxRedTy.eq.
+    - now etransitivity.
+    - now etransitivity.
+    - now eapply ihdom.
+    - eapply symNeNf, NeNf.conv_; tea; eapply BoxRedTy.eq.
+  Qed.
+
+  Lemma symBoxRedTmEq {t u} : BoxRedTmEq BA t u <≈> BoxRedTmEq symBox u t.
+  Proof.
+    split; intros [nt nu ??? ?%symBoxPropEq]; exists nu nt; tea.
+    3,6: eapply convtm_conv; [now symmetry|]; eapply BoxRedTy.eq.
+    all: eapply redtmwf_conv; tea; eapply BoxRedTy.eq.
+  Qed.
+
+  Lemma symLRBox : sym (LRBox' BA).
+  Proof.
+    exists (LRBox' symBox).
+    intros; split; eapply symBoxRedTmEq.
+  Qed.
+
+  End SymBox.
+
   End SymLemmas.
 
   Arguments sym : clear implicits.
@@ -308,6 +345,7 @@ Section Symmetry.
     - intros ΣA ihdom ihcod ih; eapply symLRΣ; intros; eauto.
     - intros s IA ihdom ih; eapply symLRId; eauto.
     - intros SA ihdom ih; eapply symLRSquash; eauto.
+    - intros BA ihdom ih; eapply symLRBox; eauto.
   Qed.
 
 

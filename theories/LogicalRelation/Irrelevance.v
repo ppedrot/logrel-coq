@@ -201,6 +201,25 @@ Section Irrelevance.
 
   End IrrSquash.
 
+  Section IrrBox.
+  Context {l1 l2 Γ A B1 B2} (BA: [Γ ||-Box< l1 > A ≅ B1]) (BA': [Γ ||-Box< l2 > A ≅ B2])
+    (ih: forall B2 (R2 : [Γ ||-< l2 > BoxRedTy.tyL BA ≅ B2 @ prop]), irr (BoxRedTy.tyRed BA) R2)
+    (eqty: BoxRedTy.tyL BA' = BoxRedTy.tyL BA).
+
+  Lemma irrBoxPropEq : forall t u, BoxPropEq BA t u <≈> BoxPropEq BA' t u.
+  Proof.
+    destruct BA, BA'; cbn in *; subst.
+    intros ??; split; intros []; constructor; tea; cbn in *; now eapply ih.
+  Qed.
+
+  Lemma irrBox : irr (LRBox' BA) (LRBox' BA').
+  Proof.
+    intros ??; split; intros [????? p%irrBoxPropEq]; exists nfL nfR; tea.
+    all: cbn in *; first [now rewrite eqty|now rewrite <- eqty].
+  Qed.
+
+  End IrrBox.
+
 
   Lemma irrLR_rec@{h h'}
     {l1 l2 s}
@@ -234,6 +253,7 @@ Section Irrelevance.
         as [IA' [-> ???]] by (destruct s, i as [? []]; eexists; split; eassumption).
       now eapply irrId.
     - intros SA ih ?? [SA' [-> ?]] ?; now eapply irrSquash.
+    - intros BA ih ?? [BA' [-> ?]] ?; now eapply irrBox.
   Qed.
 
 
@@ -286,6 +306,8 @@ Proof.
       apply (irrLR_rec (fun l lt _ => ih l lt) tyRed); now etransitivity.
   - intros [] IHPar ?; cbn in *.
     eapply LRSquash'; exists tyL tyR; [tea|tea|tea|now eapply IHPar].
+  - intros [] IHPar ?; cbn in *.
+    eapply LRBox'; exists tyL tyR; [tea|tea|tea|now eapply IHPar].
 Qed.
 
 End Irrelevance.

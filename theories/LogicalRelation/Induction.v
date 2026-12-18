@@ -54,6 +54,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     | LRSig _ PA PAad => LRSig _ PA (embedPolyAd PAad)
     | LRId _ IA IAad => LRId _ IA {| IdRedTyPack.tyAd := LR_embedding l_ IAad.(IdRedTyPack.tyAd) ; |}
     | LRSquash _ SA SAad => LRSquash _ SA {| SquashRedTyPack.tyAd := LR_embedding l_ SAad.(SquashRedTyPack.tyAd) ; |}
+    | LRBox _ BA BAad => LRBox _ BA {| BoxRedTyPack.tyAd := LR_embedding l_ BAad.(BoxRedTyPack.tyAd) ; |}
     end.
 
   (** A basic induction principle, that handles only the first point in the list above *)
@@ -96,11 +97,14 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall Γ A B (SA : SquashRedTyPack@{j} Γ A B) (SAad : SquashRedTyAdequate (LR rec) SA),
       P SAad.(SquashRedTyPack.tyAd) -> P (LRSquash rec SA SAad)) ->
 
+    (forall Γ A B (BA : BoxRedTyPack@{j} Γ A B) (BAad : BoxRedTyAdequate (LR rec) BA),
+      P BAad.(BoxRedTyPack.tyAd) -> P (LRBox rec BA BAad)) ->
+
     forall (Γ : context) (A B : term) (s : sort) (tmeq  : term -> term -> Type@{j}) (lr : LR@{i j k} rec Γ A B s tmeq),
       P lr.
   Proof.
     cbn.
-    intros HU HPROP Hne HPi HNat HEmpty HSig HId HSquash.
+    intros HU HPROP Hne HPi HNat HEmpty HSig HId HSquash HBox.
     fix HRec 6.
     destruct lr.
     - eapply HU.
@@ -114,6 +118,7 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
       all: intros; eapply HRec.
     - eapply HId; intros; eapply HRec.
     - eapply HSquash; eapply HRec.
+    - eapply HBox; eapply HRec.
   Defined.
 
   Definition LR_rec@{i j k} := LR_rect@{i j k Set}.
@@ -156,16 +161,20 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall l Γ A B (SA : [Γ ||-Squash<l> A ≅ B]),
       P (SA.(SquashRedTy.tyRed).(LRAd.adequate)) -> P (LRSquash' SA).(LRAd.adequate)) ->
 
+    (forall l Γ A B (BA : [Γ ||-Box<l> A ≅ B]),
+      P (BA.(BoxRedTy.tyRed).(LRAd.adequate)) -> P (LRBox' BA).(LRAd.adequate)) ->
+
     forall (l : TypeLevel) (Γ : context) (A B : term) (s : sort) (tmeq  : term -> term -> Type@{k})
       (lr : LR@{j k l} (LogRelRec@{i j k} l) Γ A B s tmeq),
       P lr.
   Proof.
-    intros ??? HPi ?? HSig HId HSquash **; eapply LR_rect@{j k l o}.
+    intros ??? HPi ?? HSig HId HSquash HBox **; eapply LR_rect@{j k l o}.
     1,2,3,5,6: auto.
     - intros; eapply (HPi _ _ _ _ _ _ (ParamRedTy.from HAad)); eauto.
     - intros; eapply (HSig _ _ _ _ (ParamRedTy.from HAad)); eauto.
     - intros; eapply (HId _ _ _ _ _ (IdRedTy.from IAad)) ; eauto.
     - intros; eapply (HSquash _ _ _ _ (SquashRedTy.from SAad)) ; eauto.
+    - intros; eapply (HBox _ _ _ _ (BoxRedTy.from BAad)) ; eauto.
   Defined.
 
   Notation PolyHypTyUr P Γ ΠA G :=
@@ -204,10 +213,13 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
     (forall l Γ A B (SA : [Γ ||-Squash<l> A ≅ B]),
       P (SA.(SquashRedTy.tyRed)) -> P (LRSquash' SA)) ->
 
+    (forall l Γ A B (BA : [Γ ||-Box<l> A ≅ B]),
+      P (BA.(BoxRedTy.tyRed)) -> P (LRBox' BA)) ->
+
     forall (l : TypeLevel) (Γ : context) (A B : term) (s : sort) (lr : [LogRel@{i j k l} l | Γ ||- A ≅ B @ s]),
       P lr.
   Proof.
-    intros HU HPROP Hne HPi HNat HEmpty HSig HId HSquash l Γ A B s lr.
+    intros HU HPROP Hne HPi HNat HEmpty HSig HId HSquash HBox l Γ A B s lr.
     apply (LR_rect_LogRelRec@{i j k l o} (fun l Γ A B s _ lr => P l Γ A B s (LRbuild lr))).
     all: auto.
   Defined.
@@ -239,6 +251,9 @@ same. Both need to be proven simultaneously, because of contravariance in the pr
 
     (forall l Γ A B (SA : [Γ ||-Squash<l> A ≅ B]),
       P (LRSquash' SA)) ->
+
+    (forall l Γ A B (BA : [Γ ||-Box<l> A ≅ B]),
+      P (LRBox' BA)) ->
 
     forall (l : TypeLevel) (Γ : context) (A B : term) (s : sort) (lr : [LogRel@{i j k l} l | Γ ||- A ≅ B @ s]),
       P lr.
@@ -279,6 +294,7 @@ Proof.
   - apply neRedTmWhRedTm.
   - apply IdRedTmWhRedRel.
   - apply SquashRedTmWhRedRel.
+  - apply BoxRedTmWhRedRel.
 Defined.
 
 
@@ -319,6 +335,9 @@ Section Inversions.
   Definition squashparam (A : term) :=
     match A with | tSquash P => P | _ => A end.
 
+  Definition boxparam (A : term) :=
+    match A with | tBox P => P | _ => A end.
+
   (** All the type formers live in sort [set], except for [tEmpty], [tId] and [tProd] which exist in all
     sorts and [tSquash] which only lives in [prop]. *)
   Definition invLRTyEqL {Γ l s A B A'} (lr : [Γ ||-<l> A ≅ B @ s]) (w : isType A') : Type :=
@@ -337,6 +356,7 @@ Section Inversions.
       | IdType => ∑ (h : [Γ||-Id<l> A ≅ B @ set]), [× lr = LRId' h, h.(IdRedTy.tyL) = idparam A', h.(IdRedTy.lhsL) = idlhs A' & h.(IdRedTy.rhsL) = idrhs A']
       | NeType _ => ∑ (h : [Γ ||-ne A ≅ B @ set]), lr = LRne_ l h × h.(neRedTy.tyL) = A'
       | SquashType => False
+      | BoxType => ∑ (h : [Γ ||-Box<l> A ≅ B]), lr = LRBox' h × h.(BoxRedTy.tyL) = boxparam A'
       end
     | prop => fun lr =>
       match w with
@@ -409,6 +429,11 @@ Section Inversions.
   Lemma invLRSquash {Γ l A B} : [Γ ||-<l> tSquash A ≅ B @ prop] -> [Γ ||-Squash<l> tSquash A ≅ B].
   Proof.
     intros; now unshelve eapply (invLREqL (s:=prop) _ redIdAlg SquashType).π1.
+  Qed.
+
+  Lemma invLRBox {Γ l A B} : [Γ ||-<l> tBox A ≅ B @ set] -> [Γ ||-Box<l> tBox A ≅ B].
+  Proof.
+    intros; now unshelve eapply (invLREqL (s:=set) _ redIdAlg BoxType).π1.
   Qed.
 
 End Inversions.

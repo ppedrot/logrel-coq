@@ -1,7 +1,7 @@
 (** * LogRel.LogicalRelation.Definition.Helper: Auxilliary definitions and rebundling of structures from the logical relation *)
 From Stdlib Require Import CRelationClasses.
 From LogRel Require Import Utils Syntax.All GenericTyping.
-From LogRel.LogicalRelation.Definition Require Import Prelude Ne Universe Poly Pi Sig Nat Empty Id Squash Def.
+From LogRel.LogicalRelation.Definition Require Import Prelude Ne Universe Poly Pi Sig Nat Empty Id Squash Box Def.
 
 Set Primitive Projections.
 Set Universe Polymorphism.
@@ -426,6 +426,82 @@ Instance SquashRedTmWhRedRel `{GenericTypingProperties} {Γ l A B} (SA : [Γ ||-
   : WhRedTmRel Γ prop (SquashRedTy.outTy SA) (SquashRedTmEq SA) :=
   {| whredtmL := fun t u Rtu => SquashRedTmEq.whredL Rtu ;
      whredtmR := fun t u Rtu => SquashRedTmEq.whredR Rtu ; |}.
+Next Obligation. now destruct h. Qed.
+
+Module BoxRedTy.
+Section BoxRedTy.
+
+  Context `{ta : tag}
+    `{!WfContext ta} `{!WfType ta} `{!Typing ta}
+    `{!ConvType ta} `{!ConvTerm ta} `{!ConvNeuConv ta}
+    `{!RedType ta} `{!RedTerm ta}.
+
+  Record BoxRedTy@{i j k l} {Γ : context} {l} {A B : term} : Type :=
+  {
+    tyL : term ;
+    tyR : term ;
+    redL : [Γ |- A :⤳*: tBox tyL @ set] ;
+    redR : [Γ |- B :⤳*: tBox tyR @ set] ;
+    eq : [Γ |- tBox tyL ≅ tBox tyR @ set] ;
+    tyRed : [ LogRel@{i j k l} l | Γ ||- tyL ≅ tyR @ prop ] ;
+  }.
+
+  Definition from@{i j k l} {Γ l A B} {BA : BoxRedTyPack@{k} Γ A B} (BAad : BoxRedTyAdequate@{k l} (LogRel@{i j k l} l) BA)
+    : @BoxRedTy@{i j k l} Γ l A B.
+  Proof.
+    unshelve econstructor; try (exact BA.(BoxRedTyPack.redL) + exact BA.(BoxRedTyPack.redR)).
+    - exact BA.(BoxRedTyPack.eq).
+    - econstructor; apply BAad.
+  Defined.
+
+  Definition toPack@{i j k l} {Γ l A B} (BA : @BoxRedTy@{i j k l} Γ l A B) : BoxRedTyPack@{k} Γ A B.
+  Proof.
+    unshelve econstructor; try (exact BA.(BoxRedTy.redL) + exact BA.(BoxRedTy.redR)).
+    - exact BA.(eq).
+    - apply BA.(tyRed).
+  Defined.
+
+  Definition to@{i j k l} {Γ l A B} (BA : @BoxRedTy@{i j k l} Γ l A B) : BoxRedTyAdequate@{k l} (LogRel@{i j k l} l) (toPack BA).
+  Proof.
+    econstructor; apply BA.(tyRed).
+  Defined.
+
+  Definition BoxRedTmEq {Γ l A B} (BA : @BoxRedTy Γ l A B) := BoxRedTmEq (toPack BA).
+  Definition BoxPropEq {Γ l A B} (BA : @BoxRedTy Γ l A B) := BoxPropEq (toPack BA).
+
+  Definition LRBox'@{i j k l} {l Γ A B} (BA : @BoxRedTy@{i j k l} Γ l A B)
+    : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ set] :=
+    LRbuild (LRBox (LogRelRec l) _ (to BA)).
+End BoxRedTy.
+
+Arguments BoxRedTy {_ _ _ _ _ _ _ _ _}.
+
+  Definition whredL `{GenericTypingProperties} {l Γ A B} : BoxRedTy Γ l A B -> [Γ |- A ↘ @ set ].
+  Proof. intros []; econstructor; tea; constructor. Defined.
+
+  Definition whredR `{GenericTypingProperties} {l Γ A B} : BoxRedTy Γ l A B -> [Γ |- B ↘ @ set ].
+  Proof. intros []; econstructor; tea; constructor. Defined.
+
+  Definition outTy `{GenericTypingProperties} {l Γ A B} (BA : BoxRedTy Γ l A B) := BoxRedTyPack.outTy (toPack BA).
+
+End BoxRedTy.
+
+Export BoxRedTy(BoxRedTy, Build_BoxRedTy,BoxRedTmEq,BoxPropEq,LRBox').
+Arguments BoxRedTy.outTy {_ _ _ _ _ _ _ _ _ _ _ _ _ _} _ /.
+
+Notation "[ Γ ||-Box< l > A ≅ B ]" := (BoxRedTy Γ l A B) (at level 0, Γ, l, A, B at level 50).
+
+#[program]
+Instance BoxRedTyWhRed `{GenericTypingProperties} {Γ l} : WhRedTyRel Γ set (BoxRedTy Γ l) :=
+  {| whredtyL := fun A B RAB => BoxRedTy.whredL RAB ;
+     whredtyR := fun A B RAB => BoxRedTy.whredR RAB ; |}.
+Next Obligation. now destruct h. Qed.
+
+#[program]
+Instance BoxRedTmWhRedRel `{GenericTypingProperties} {Γ l A B} (BA : [Γ ||-Box<l> A ≅ B])
+  : WhRedTmRel Γ set (BoxRedTy.outTy BA) (BoxRedTmEq BA) :=
+  {| whredtmL := fun t u Rtu => BoxRedTmEq.whredL Rtu ;
+     whredtmR := fun t u Rtu => BoxRedTmEq.whredR Rtu ; |}.
 Next Obligation. now destruct h. Qed.
 
 #[program]
