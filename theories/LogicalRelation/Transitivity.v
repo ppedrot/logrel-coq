@@ -90,6 +90,14 @@ Section Transitivity.
       { eapply convneuat_prop; [apply IA|..]; tea; now symmetry. }
       econstructor; tea.
       - now do 2 constructor.
+    + intros SA _ _ ???? [nt nt' ????] [nu nu' ????]; cbn in *.
+      exists nt nu'; tea.
+      eapply convtm_irrel.
+      - eapply tyr_wf_r, SA.(SquashRedTy.redL).
+      - now eapply tmr_wf_r.
+      - now eapply tmr_wf_r.
+      - now eapply lrefl.
+      - now eapply urefl.
   Qed.
 
   Definition transPolyRed {Γ l1 l2 A1 B1 C1 A2 B2 C2 sdom scod}
@@ -414,6 +422,60 @@ Section Transitivity.
 
   End transId.
 
+  Section transSquash.
+  Context (SAB : [Γ ||-Squash<l1> A ≅ B]) (SBC : [Γ ||-Squash<l2> B ≅ C])
+    (ihty: forall l2 C (RBC : [Γ ||-< l2 > SquashRedTy.tyR SAB ≅ C @ set]), trans (SquashRedTy.tyRed SAB) RBC)
+    (eqty: SquashRedTy.tyL SBC = SquashRedTy.tyR SAB).
+
+  Definition transSquash : [Γ ||-Squash<l1> A ≅ C].
+  Proof.
+    exists (SquashRedTy.tyL SAB) (SquashRedTy.tyR SBC).
+    - exact (SquashRedTy.redL SAB).
+    - exact (SquashRedTy.redR SBC).
+    - destruct SAB, SBC; cbn in *; subst; now etransitivity.
+    - eapply ihty; rewrite <- eqty; eapply SquashRedTy.tyRed.
+  Defined.
+
+  #[local]
+  Lemma squashPropLeft {t} : SquashProp SAB t -> SquashProp transSquash t.
+  Proof.
+    intros []; [apply SquashRedTmEq.inhabitsR|apply SquashRedTmEq.neR]; tea.
+    cbn in *; now eapply irrLR.
+  Qed.
+
+  #[local]
+  Lemma squashPropRight {t} : SquashProp SBC t -> SquashProp transSquash t.
+  Proof.
+    pose proof (escapeEq SAB.(SquashRedTy.tyRed)).
+    assert [Γ |- tSquash (SquashRedTy.tyL SBC) ≅ tSquash (SquashRedTy.tyL SAB) @ prop].
+    { rewrite eqty; symmetry; apply SquashRedTy.eq. }
+    intros []; [apply SquashRedTmEq.inhabitsR|apply SquashRedTmEq.neR]; tea; cbn in *.
+    - etransitivity; tea; now rewrite <- eqty.
+    - destruct SBC; cbn in *; subst.
+      now eapply (symLR _).(symRedTm), irrLR, (symLR _).(symRedTm).
+    - now eapply ty_conv.
+    - now eapply convneu_conv.
+  Qed.
+
+  Definition transLRSquash : trans (LRSquash' SAB) (LRSquash' SBC).
+  Proof.
+    exists (LRSquash' transSquash); intros t u v Rtu Ruv.
+    (* Normal forms are not unique in prop, rely on irrelevance instead *)
+    assert (Rvv : [Γ ||-<l1> v ≅ v : _ | LRSquash' transSquash]).
+    { destruct Ruv as [? nv ?? eqv ? pv%squashPropRight]; cbn in *.
+      assert [Γ |- tSquash (SquashRedTy.tyL SBC) ≅ tSquash (SquashRedTy.tyL SAB) @ prop].
+      { rewrite eqty; symmetry; apply SquashRedTy.eq. }
+      exists nv nv; tea; cbn.
+      1,2: now eapply redtmwf_conv.
+      eapply convtm_conv; tea; now eapply urefl. }
+    assert (Rtt : [Γ ||-<l1> t ≅ t : _ | LRSquash' transSquash]).
+    { destruct Rtu as [nt ??? eqt pt%squashPropLeft ?]; cbn in *.
+      exists nt nt; tea; cbn; now eapply lrefl. }
+    now eapply irrelRedTmProp.
+  Qed.
+
+  End transSquash.
+
   End TransitivityLemmas.
 
   Arguments trans : clear implicits.
@@ -523,6 +585,7 @@ Section Transitivity.
       assert (∑ IBC, [× RBC = LRId' IBC, IBC.(IdRedTy.tyL) = IAB.(IdRedTy.tyR), IBC.(IdRedTy.lhsL) = IAB.(IdRedTy.lhsR) & IBC.(IdRedTy.rhsL) = IAB.(IdRedTy.rhsR)])
         as [IBC [-> ???]] by (destruct s, i as [? []]; eexists; split; eassumption).
       eapply transLRId; eauto.
+    - intros SAB ihty ???? [SBC [-> ?]]; cbn in *; eapply transLRSquash; eauto.
   Qed.
 
   Theorem transLR0@{i j k l i' j' k' l' v}  {Γ l2 s A B C} (RAB : [Γ ||-<zero> A ≅ B @ s]) (RBC : [Γ ||-<l2> B ≅ C @ s]) :

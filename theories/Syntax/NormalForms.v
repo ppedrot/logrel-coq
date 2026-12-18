@@ -29,6 +29,11 @@ Definition isIdConstructor (t : term) := match t with
 | _ => false
 end.
 
+Definition isSquashConstructor (t : term) := match t with
+| tInhabits _ _ => true
+| _ => false
+end.
+
 Unset Elimination Schemes.
 
 Inductive dnf : term -> Set :=
@@ -43,6 +48,8 @@ Inductive dnf : term -> Set :=
   | dnf_tPair {A B a b} : dnf a -> dnf b -> dnf (tPair A B a b)
   | dnf_tId {s A x y} : dnf A -> dnf x -> dnf y -> dnf (tId s A x y)
   | dnf_tRefl {s A x} : dnf A -> dnf x -> dnf (tRefl s A x)
+  | dnf_tSquash {A} : dnf A -> dnf (tSquash A)
+  | dnf_tInhabits {A t} : dnf A -> dnf t -> dnf (tInhabits A t)
   | dnf_dne {n} : dne n -> dnf n
 with dne : term -> Set :=
   | dne_tRel {v} : dne (tRel v)
@@ -57,6 +64,7 @@ with dne : term -> Set :=
   | dne_tTransport {A x P hr y e} :
     (* Blocked as long as the endpoints differ, whatever the proof [e] is. *)
     dnf A -> dnf x -> dnf P -> dnf hr -> dnf y -> ~ eqnf x y -> dne (tTransport A x P hr y e)
+  | dne_tSquashElim {A P h t} : dnf A -> dnf P -> dnf h -> dne t -> dne (tSquashElim A P h t)
   | dne_tQuote {A t} : dnf A -> ~ closed0 t -> dnf t -> dne (tQuote A t)
   | dne_tInject {A t u e} : dnf A -> dnf t -> dnf u -> dne e -> dne (tInject A t u e)
 .
@@ -67,10 +75,10 @@ Scheme
   Induction for dnf Sort Type with
   Induction for dne Sort Type.
 
-Definition dnf_dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 :=
+Definition dnf_dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 :=
   pair
-    (dnf_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24)
-    (dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24).
+    (dnf_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27)
+    (dne_rect P Q p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27).
 
 (** ** Weak-head normal forms and neutrals. *)
 
@@ -86,6 +94,8 @@ Inductive whnf : term -> Type :=
   | whnf_tPair {A B a b} : whnf (tPair A B a b)
   | whnf_tId {s A x y} : whnf (tId s A x y)
   | whnf_tRefl {s A x} : whnf (tRefl s A x)
+  | whnf_tSquash {A} : whnf (tSquash A)
+  | whnf_tInhabits {A t} : whnf (tInhabits A t)
   | whnf_whne {n} : whne n -> whnf n
 with whne : term -> Type :=
   | whne_tRel {v} : whne (tRel v)
@@ -97,6 +107,7 @@ with whne : term -> Type :=
   | whne_tSnd {p} : whne p -> whne (tSnd p)
   | whne_tIdElim {A x P hr y e} : whne e -> whne (tIdElim A x P hr y e)
   | whne_tTransport {A x P hr y e} : dnf x -> dnf y -> ~ eqnf x y -> whne (tTransport A x P hr y e)
+  | whne_tSquashElim {A P h t} : whne t -> whne (tSquashElim A P h t)
   | whne_tQuote {A t} : ~ closed0 t -> dnf t -> whne (tQuote A t)
   | whne_tInject {A t u e} : whne e -> whne (tInject A t u e)
 .
@@ -159,7 +170,7 @@ Qed.
 Fixpoint prop_head (t : term) : option term :=
 match t with
 | tApp t _ _ | tNatElim _ _ _ t | tEmptyElim set _ t | tFst t | tSnd t
-| tIdElim _ _ _ _ _ t | tInject _ _ _ t => prop_head t
+| tIdElim _ _ _ _ _ t | tSquashElim _ _ _ t | tInject _ _ _ t => prop_head t
 | tEmptyElim prop _ t | tTransport _ _ _ _ _ t => Some t
 | _ => None
 end.
@@ -265,6 +276,7 @@ Inductive isType : term -> Type :=
   | EmptyType {s} : isType (tEmpty s)
   | SigType {A B} : isType (tSig A B)
   | IdType {s A x y} : isType (tId s A x y)
+  | SquashType {A} : isType (tSquash A)
   | NeType {A}  : whne A -> isType A.
 
 Derive Signature for isType.
@@ -274,6 +286,7 @@ Inductive isPosType : term -> Type :=
   | NatPos : isPosType tNat
   | EmptyPos {s} : isPosType (tEmpty s)
   | IdPos {s A x y} : isPosType (tId s A x y)
+  | SquashPos {A} : isPosType (tSquash A)
   | NePos {A}  : whne A -> isPosType A.
 
 Inductive isFun : term -> Type :=
@@ -412,7 +425,9 @@ Inductive isCanonical : term -> Type :=
   | can_tSig {A B} : isCanonical (tSig A B)
   | can_tPair {A B a b}: isCanonical (tPair A B a b)
   | can_tId {s A x y}: isCanonical (tId s A x y)
-  | can_tRefl {s A x}: isCanonical (tRefl s A x).
+  | can_tRefl {s A x}: isCanonical (tRefl s A x)
+  | can_tSquash {A}: isCanonical (tSquash A)
+  | can_tInhabits {A t}: isCanonical (tInhabits A t).
 
 #[global] Hint Constructors isCanonical : gen_typing.
 
@@ -454,7 +469,8 @@ Variant dest_entry : Type :=
 | eApp (u : term) (s : sort)
 | eFst
 | eSnd
-| eIdElim (A x P hr y : term).
+| eIdElim (A x P hr y : term)
+| eSquashElim (A P h : term).
 
 Definition zip1 (t : term) (e : dest_entry) : term :=
 match e with
@@ -464,6 +480,7 @@ match e with
   | eFst => tFst t
   | eSnd => tSnd t
   | eIdElim A x P hr y => tIdElim A x P hr y t
+  | eSquashElim A P h => tSquashElim A P h t
 end.
 
 Definition stack := list dest_entry.
@@ -480,7 +497,8 @@ Variant ty_entry : term -> Type :=
 | eNat : ty_entry tNat
 | eEmpty s : ty_entry (tEmpty s)
 | eSig A B : ty_entry (tSig A B)
-| eId s A x y : ty_entry (tId s A x y).
+| eId s A x y : ty_entry (tId s A x y)
+| eSquash A : ty_entry (tSquash A).
 
 Variant nat_entry : term -> Type :=
 | eZero : nat_entry tZero
@@ -623,6 +641,9 @@ Fixpoint is_nf ne t {struct t} := match t with
   is_nf false A && is_nf false x && is_nf false P && is_nf false hr && is_nf false y && is_nf true e
 | tTransport A x P hr y _ =>
   is_nf false A && is_nf false x && is_nf false P && is_nf false hr && is_nf false y && negb (is_eqnf x y)
+| tSquash A => negb ne && is_nf false A
+| tInhabits A t => negb ne && is_nf false A && is_nf false t
+| tSquashElim A P h t => is_nf false A && is_nf false P && is_nf false h && is_nf true t
 | tQuote A t => is_nf false A && is_nf false t && negb (is_closedn 0 t)
 | tInject A t u e => is_nf false A && is_nf false t && is_nf false u && is_nf true e
 end.
@@ -648,6 +669,9 @@ Fixpoint is_wnf ne t {struct t} := match t with
 | tSnd t => is_wnf true t
 | tIdElim A x P hr y e => is_wnf true e
 | tTransport A x P hr y _ => is_dnf x && is_dnf y && negb (is_eqnf x y)
+| tSquash A => negb ne
+| tInhabits A t => negb ne
+| tSquashElim A P h t => is_wnf true t
 | tQuote A t => is_dnf t && negb (is_closedn 0 t)
 | tInject A t u e => is_wnf true e
 end.

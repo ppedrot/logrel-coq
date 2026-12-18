@@ -40,6 +40,8 @@ Proof.
     econstructor; tea; constructor; tea; now eapply red_redtywf_trans.
   - intros s [] **; cbn in *; apply LRId'.
     econstructor; tea; now eapply red_redtywf_trans.
+  - intros [] **; cbn in *; apply LRSquash'.
+    econstructor; tea; now eapply red_redtywf_trans.
 Qed.
 
 Lemma redwfSubst {Γ A B B' l s} :
@@ -127,6 +129,10 @@ Proof.
     4: tea.
     2: now eapply red_redtmwf_trans.
     all: cbn; eauto.
+  - intros * ? * [] **; unshelve econstructor.
+    4: tea.
+    2: now eapply red_redtmwf_trans.
+    all: cbn; eauto.
 Qed.
 
 
@@ -184,6 +190,9 @@ Proof.
   - intros s [] _; cbn in *; apply LRId'; econstructor.
     1,2: eapply redtywf_refl; gtyping.
     all: tea.
+  - intros [] _; cbn in *; apply LRSquash'; econstructor.
+    1,2: eapply redtywf_refl; gtyping.
+    all: tea.
 Qed.
 
 Lemma redFwd' {Γ l s A B} (lr : [Γ ||-<l> A ≅ B @ s]) :
@@ -228,7 +237,7 @@ Lemma redTmFwd {Γ l s A B t u} {RA : [Γ ||-<l> A ≅ B @ s]}
   (Rtu : [Γ ||-<l> t ≅ u : A | RA]) :
   [Γ ||-<l> (whredtmL Rtu).(tmred_whnf) ≅ (whredtmR Rtu).(tmred_whnf) : _  | RA].
 Proof.
-  revert Rtu; caseLR RA; [| |intros s|intros sdom scod| |intros s| |intros s]; intros h []; cbn in *; unshelve econstructor.
+  revert Rtu; caseLR RA; [| |intros s|intros sdom scod| |intros s| |intros s|]; intros h []; cbn in *; unshelve econstructor.
   all: try match goal with
     | [|- URedTm _ _ _] => tea ; (unshelve now eapply redFwdURedTm) ; [| | | tea]
     | [|- PROPRedTm _ _ _] => tea ; (unshelve now eapply redFwdPROPRedTm) ; [| | | tea]

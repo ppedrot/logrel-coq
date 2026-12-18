@@ -113,6 +113,21 @@ Proof. now asimpl. Qed.
 Definition elimSuccHypTy P :=
   tProd tNat set (arr P P[tSucc (tRel 0)]⇑).
 
+(** Type of the branch of [tSquashElim A P] *)
+Definition elimInhabitsHypTy A P :=
+  tProd A set P[tInhabits A⟨↑⟩ (tRel 0)]⇑.
+
+Lemma elimInhabitsHypTy_subst A P σ :
+  (elimInhabitsHypTy A P)[σ] = elimInhabitsHypTy A[σ] P[up_term_term σ].
+Proof.
+  unfold elimInhabitsHypTy; cbn; f_equal; asimpl; eapply ext_term; intros [|n]; cbn.
+  - now asimpl.
+  - unfold funcomp; now rewrite rinstInst'_term.
+Qed.
+
+Lemma elimInhabitsHypTy_cod A P a : P[tInhabits A⟨↑⟩ (tRel 0)]⇑[a..] = P[(tInhabits A a)..].
+Proof. now asimpl. Qed.
+
 Definition ren_inj (ρ : nat -> nat) := forall m n, ρ m = ρ n -> m = n.
 
 Lemma shift_inj : ren_inj ↑.

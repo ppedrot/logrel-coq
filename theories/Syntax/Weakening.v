@@ -470,6 +470,14 @@ Lemma wk_transport {A x P hr y e Δ Γ} (ρ : Δ ≤ Γ) :
   tTransport A⟨ρ⟩ x⟨ρ⟩ P⟨wk_up set A ρ⟩ hr⟨ρ⟩ y⟨ρ⟩ e⟨ρ⟩ = (tTransport A x P hr y e)⟨ρ⟩.
 Proof.  now cbn. Qed.
 
+Lemma wk_elimInhabitsHypTy {A P Δ Γ s} (ρ : Δ ≤ Γ) :
+  elimInhabitsHypTy A⟨ρ⟩ P⟨wk_up s (tSquash A) ρ⟩ = (elimInhabitsHypTy A P)⟨ρ⟩.
+Proof. unfold elimInhabitsHypTy; now bsimpl. Qed.
+
+Lemma wk_squashElim {A P h t Δ Γ} (ρ : Δ ≤ Γ) :
+  tSquashElim A⟨ρ⟩ P⟨wk_up prop (tSquash A) ρ⟩ h⟨ρ⟩ t⟨ρ⟩ = (tSquashElim A P h t)⟨ρ⟩.
+Proof.  now cbn. Qed.
+
 Lemma wk_comp_lunit {Γ Δ} (ρ : Δ ≤ Γ) : wk_id ∘w ρ =1 ρ.
 Proof. now bsimpl. Qed.
 

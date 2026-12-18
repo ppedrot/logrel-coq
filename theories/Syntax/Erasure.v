@@ -48,6 +48,9 @@ match t with
 | tRefl _ A t => noccurn n A && noccurn n t
 | tIdElim A x P hr y t => noccurn n A && noccurn n x && noccurn (S (S n)) P && noccurn n hr && noccurn n y && noccurn n t
 | tTransport A x P hr y t => noccurn n A && noccurn n x && noccurn (S n) P && noccurn n hr && noccurn n y && noccurn n t
+| tSquash A => noccurn n A
+| tInhabits A t => noccurn n A && noccurn n t
+| tSquashElim A P h t => noccurn n A && noccurn (S n) P && noccurn n h && noccurn n t
 | tQuote A t => noccurn n A && noccurn n t
 | tInject A t u e => noccurn n A && noccurn n t && noccurn n u && noccurn n e
 end.
@@ -179,6 +182,9 @@ Fixpoint erase (t : term) := match t with
 | tRefl s A t => tRefl s (erase A) (erase t)
 | tIdElim A x P hr y t => tIdElim (erase A) (erase x) (erase P) (erase hr) (erase y) (erase t)
 | tTransport A x P hr y _ => tTransport (erase A) (erase x) (erase P) (erase hr) (erase y) U
+| tSquash A => tSquash (erase A)
+| tInhabits A t => tInhabits (erase A) (erase t)
+| tSquashElim A P h t => tSquashElim (erase A) (erase P) (erase h) (erase t)
 | tQuote A t => tQuote (erase A) (erase t)
 | tInject A t u e => tInject (erase A) (erase t) (erase u) (erase e)
 end.
@@ -389,6 +395,9 @@ all: case_sorts; cbn in *.
   rewrite erase_ren, erase_ren; eauto using shift_inj.
 + f_equal; eauto.
   etransitivity; [eapply IHt3|].
+  f_equal; now apply ext_term.
++ f_equal; eauto.
+  etransitivity; [eapply IHt2|].
   f_equal; now apply ext_term.
 Qed.
 

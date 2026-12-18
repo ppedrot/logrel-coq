@@ -54,6 +54,9 @@ Section Definitions.
     [Γ |- x : A @ set] ->
     [Γ |- y : A @ set] ->
     [Γ |- tId s A x y @ s]
+  | wftTypeSquash {Γ} {A} :
+    [Γ |- A @ set] ->
+    [Γ |- tSquash A @ prop]
   | wfTypeSort {Γ} {A s} :
     [Γ |- A : tSort s @ set] -> 
     [Γ |- A @ s]
@@ -143,6 +146,19 @@ Section Definitions.
     [Γ |- y ≅ y₀ : A @ set] ->
     [Γ |- e : tId prop A x y @ prop] ->
     [Γ |- tTransport A x₀ P hr y₀ e : P[y..] @ s]
+  | wfTermSquash {Γ A} :
+    [Γ |- A : U @ set] ->
+    [Γ |- tSquash A : PROP @ set]
+  | wfTermInhabits {Γ A t} :
+    [Γ |- A @ set] ->
+    [Γ |- t : A @ set] ->
+    [Γ |- tInhabits A t : tSquash A @ prop]
+  | wfTermSquashElim {Γ A P h t} :
+    [Γ |- A @ set] ->
+    [Γ,, tSquash A @ prop |- P @ prop] ->
+    [Γ |- h : elimInhabitsHypTy A P @ prop] ->
+    [Γ |- t : tSquash A @ prop] ->
+    [Γ |- tSquashElim A P h t : P[t..] @ prop]
   | wfTermQuote {Γ A t} :
     [Γ |- A @ set] ->
     [Γ |- t ≅ t : A @ set] ->
@@ -185,6 +201,9 @@ Section Definitions.
     [Γ |- x ≅ x' : A @ set] ->
     [Γ |- y ≅ y' : A @ set] ->
     [Γ |- tId s A x y ≅ tId s A' x' y' @ s]
+  | TypeSquashCong {Γ A A'} :
+    [Γ |- A ≅ A' @ set] ->
+    [Γ |- tSquash A ≅ tSquash A' @ prop]
   | TypeRefl {Γ} {A s} : 
     [Γ |- A @ s] ->
     [Γ |- A ≅ A @ s]
@@ -384,6 +403,28 @@ Section Definitions.
     [Γ |- x ≅ y : A @ set] ->
     [Γ |- e : tId prop A x y @ prop] ->
     [Γ |- tTransport A x P hr y e ≅ hr : P[y..] @ s]
+  | TermSquashCong {Γ A A'} :
+    [Γ |- A ≅ A' : U @ set] ->
+    [Γ |- tSquash A ≅ tSquash A' : PROP @ set]
+  | TermInhabitsCong {Γ A A' t t'} :
+    [Γ |- A ≅ A' @ set] ->
+    [Γ |- t ≅ t' : A @ set] ->
+    [Γ |- tInhabits A t ≅ tInhabits A' t' : tSquash A @ prop]
+  | TermSquashElimCong {Γ A A' P P' h h' t t'} :
+    [Γ |- A @ set] ->
+    [Γ |- A ≅ A' @ set] ->
+    [Γ,, tSquash A @ prop |- P ≅ P' @ prop] ->
+    [Γ |- h ≅ h' : elimInhabitsHypTy A P @ prop] ->
+    [Γ |- t ≅ t' : tSquash A @ prop] ->
+    [Γ |- tSquashElim A P h t ≅ tSquashElim A' P' h' t' : P[t..] @ prop]
+  | TermSquashElimInhabits {Γ A A' P h a} :
+    [Γ |- A @ set] ->
+    [Γ,, tSquash A @ prop |- P @ prop] ->
+    [Γ |- h : elimInhabitsHypTy A P @ prop] ->
+    [Γ |- A' @ set] ->
+    [Γ |- A ≅ A' @ set] ->
+    [Γ |- a : A @ set] ->
+    [Γ |- tSquashElim A P h (tInhabits A' a) ≅ tApp h a set : P[(tInhabits A' a)..] @ prop]
   | TermRefl {Γ} {t A s} :
     [Γ |- t : A @ s] -> 
     [Γ |- t ≅ t : A @ s]
@@ -492,6 +533,13 @@ Section Definitions.
       [Γ |- e ≅ e' : tId prop A x y @ prop] ->
       dnf x -> dnf x' -> dnf y -> dnf y' -> ~ eqnf x y -> ~ eqnf x' y' ->
       [Γ |- tTransport A x P hr y e ~ tTransport A' x' P' hr' y' e' : P[y..] @ s]
+
+  | neuConvSquash {A A' P P' h h' e e'} :
+      [Γ |- A ≅ A' @ set] ->
+      [Γ,, tSquash A @ prop |- P ≅ P' @ prop] ->
+      [Γ |- h ≅ h' : elimInhabitsHypTy A P @ prop] ->
+      [Γ |- e ~ e' : tSquash A @ prop] ->
+      [Γ |- tSquashElim A P h e ~ tSquashElim A' P' h' e' : P[e..] @ prop]
 
   | neuConvConv {A B n n' s} :
       [Γ |- n ~ n' : A @ s] ->

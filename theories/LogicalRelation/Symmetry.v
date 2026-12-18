@@ -227,6 +227,44 @@ Section Symmetry.
 
   End SymId.
 
+  Section SymSquash.
+  Context {Γ l A B} (SA: [Γ ||-Squash< l > A ≅ B]) (ihdom:  sym (SquashRedTy.tyRed SA)).
+
+  Lemma symSquash : [Γ ||-Squash<l> B ≅ A].
+  Proof.
+    destruct SA as [tyL tyR]; exists tyR tyL; [tea|tea|now symmetry|now eapply ihdom].
+  Defined.
+
+  Lemma symSquashProp {t} : SquashProp SA t <≈> SquashProp symSquash t.
+  Proof.
+    pose proof (escapeEq (SA.(SquashRedTy.tyRed))).
+    pose proof (SA.(SquashRedTy.eq)).
+    split; intros []; [apply SquashRedTmEq.inhabitsR|apply SquashRedTmEq.neR|apply SquashRedTmEq.inhabitsR|apply SquashRedTmEq.neR]; tea.
+    - etransitivity; tea; now symmetry.
+    - now eapply ihdom.
+    - now eapply ty_conv.
+    - now eapply convneu_conv.
+    - now etransitivity.
+    - now eapply ihdom.
+    - eapply ty_conv; tea; now symmetry.
+    - eapply convneu_conv; tea; now symmetry.
+  Qed.
+
+  Lemma symSquashRedTmEq {t u} : SquashRedTmEq SA t u <≈> SquashRedTmEq symSquash u t.
+  Proof.
+    split; intros [nt nu ??? ?%symSquashProp ?%symSquashProp]; exists nu nt; tea.
+    3,6: eapply convtm_conv; [now symmetry|]; eapply SquashRedTy.eq.
+    all: eapply redtmwf_conv; tea; eapply SquashRedTy.eq.
+  Qed.
+
+  Lemma symLRSquash : sym (LRSquash' SA).
+  Proof.
+    exists (LRSquash' symSquash).
+    intros; split; eapply symSquashRedTmEq.
+  Qed.
+
+  End SymSquash.
+
   End SymLemmas.
 
   Arguments sym : clear implicits.
@@ -269,6 +307,7 @@ Section Symmetry.
       + intro; cbn; split; intros []; econstructor; tea; now eapply symNeNf.
     - intros ΣA ihdom ihcod ih; eapply symLRΣ; intros; eauto.
     - intros s IA ihdom ih; eapply symLRId; eauto.
+    - intros SA ihdom ih; eapply symLRSquash; eauto.
   Qed.
 
 

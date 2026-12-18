@@ -1,7 +1,7 @@
 (** * LogRel.LogicalRelation.Definition.Def : Definition of the logical relation *)
 From Stdlib Require Import CRelationClasses.
 From LogRel Require Import Utils Syntax.All GenericTyping.
-From LogRel.LogicalRelation.Definition Require Import Prelude Ne Universe Poly Pi Sig Nat Empty Id.
+From LogRel.LogicalRelation.Definition Require Import Prelude Ne Universe Poly Pi Sig Nat Empty Id Squash.
 
 
 Set Primitive Projections.
@@ -37,6 +37,8 @@ Inductive LR@{i j k} `{ta : tag}
     LR rec Γ A B set (SigRedTmEq ΣA)
   | LRId {Γ A B s} (IA : IdRedTyPack@{j} Γ s A B) (IAad : IdRedTyAdequate@{j k} (LR rec) IA) :
     LR rec Γ A B s (IdRedTmEq IA)
+  | LRSquash {Γ A B} (SA : SquashRedTyPack@{j} Γ A B) (SAad : SquashRedTyAdequate@{j k} (LR rec) SA) :
+    LR rec Γ A B prop (SquashRedTmEq SA)
   .
 
 Set Elimination Schemes.
@@ -116,6 +118,11 @@ Section MoreDefs.
     (IAad : IdRedTyAdequate (LR (LogRelRec@{i j k} l)) IA)
     : [LogRel@{i j k l} l | Γ ||- A ≅ B @ s] :=
     LRbuild (LRId (LogRelRec l) IA IAad).
+
+  Definition LRSquash_@{i j k l} l {Γ A B} (SA : SquashRedTyPack@{k} Γ A B)
+    (SAad : SquashRedTyAdequate (LR (LogRelRec@{i j k} l)) SA)
+    : [LogRel@{i j k l} l | Γ ||- A ≅ B @ prop] :=
+    LRbuild (LRSquash (LogRelRec l) SA SAad).
 
 End MoreDefs.
 

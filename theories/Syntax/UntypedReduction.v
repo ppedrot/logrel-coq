@@ -159,6 +159,31 @@ Definition eval_body (eval : bool -> term -> option term) (murec : term -> optio
       let* hr := eval true hr in
       Some (tTransport A x P hr y e)
     else Some (tTransport A x P hr y e)
+  | tSquash A =>
+    if deep then
+      let* A := eval true A in
+      Some (tSquash A)
+    else Some (tSquash A)
+  | tInhabits A t =>
+    if deep then
+      let* A := eval true A in
+      let* t := eval true t in
+      Some (tInhabits A t)
+    else Some (tInhabits A t)
+  | tSquashElim A P h t =>
+    let* t := eval false t in
+    if isSquashConstructor t then match t with
+    | tInhabits _ t => eval deep (tApp h t set)
+    | _ => None
+    end else if is_whne t then
+      if deep then
+        let* t := eval true t in
+        let* A := eval true A in
+        let* P := eval true P in
+        let* h := eval true h in
+        Some (tSquashElim A P h t)
+      else Some (tSquashElim A P h t)
+    else None
   | tQuote A t =>
     let* t := eval true t in
     if is_closedn 0 t then
@@ -246,6 +271,11 @@ Inductive bigstep : bool -> term -> term -> Set :=
   [x ⇊ x₀] -> [y ⇊ y₀] -> eqnf x₀ y₀ -> [hr ↓ r] -> [tTransport A x P hr y e ↓ r]
 | bs_transport_ne : forall A x x₀ P hr y y₀ e,
   [x ⇊ x₀] -> [y ⇊ y₀] -> ~ eqnf x₀ y₀ -> [tTransport A x P hr y e ↓ tTransport A x₀ P hr y₀ e]
+| bs_squash : forall A, [tSquash A ↓ tSquash A]
+| bs_inhabits : forall A t, [tInhabits A t ↓ tInhabits A t]
+| bs_squashElim_inhabits : forall A A₀ P h t t₀ r,
+  [t ↓ tInhabits A₀ t₀] -> [tApp h t₀ set ↓ r] -> [tSquashElim A P h t ↓ r]
+| bs_squashElim_ne : forall A P h t t₀, [t ↓ t₀] -> whne t₀ -> [tSquashElim A P h t ↓ tSquashElim A P h t₀]
 | bs_quote_eval : forall A t t₀, [t ⇊ t₀] -> closed0 t₀ -> [tQuote A t ↓ qNat (quote (erase t₀))]
 | bs_quote_ne : forall A t t₀, [t ⇊ t₀] -> ~ closed0 t₀ -> [tQuote A t ↓ tQuote A t₀]
 | bs_inject_refl : forall s A X t u e x, [e ↓ tRefl s X x] -> [tInject A t u e ↓ tRefl set A t]
@@ -303,6 +333,12 @@ Inductive bigstep : bool -> term -> term -> Set :=
 | dbs_transport_ne : forall A A₀ x x₀ P P₀ hr hr₀ y y₀ e,
   [x ⇊ x₀] -> [y ⇊ y₀] -> ~ eqnf x₀ y₀ -> [A ⇊ A₀] -> [P ⇊ P₀] -> [hr ⇊ hr₀] ->
   [tTransport A x P hr y e ⇊ tTransport A₀ x₀ P₀ hr₀ y₀ e]
+| dbs_squash : forall A A₀, [A ⇊ A₀] -> [tSquash A ⇊ tSquash A₀]
+| dbs_inhabits : forall A A₀ t t₀, [A ⇊ A₀] -> [t ⇊ t₀] -> [tInhabits A t ⇊ tInhabits A₀ t₀]
+| dbs_squashElim_inhabits : forall A A₀ P h t t₀ r,
+  [t ↓ tInhabits A₀ t₀] -> [tApp h t₀ set ⇊ r] -> [tSquashElim A P h t ⇊ r]
+| dbs_squashElim_ne : forall A A₀ P P₀ h h₀ t n t₀, [t ↓ n] -> whne n ->
+  [A ⇊ A₀] -> [P ⇊ P₀] -> [h ⇊ h₀] -> [n ⇊ t₀] -> [tSquashElim A P h t ⇊ tSquashElim A₀ P₀ h₀ t₀]
 
 | dbs_quote_eval : forall A t t₀, [t ⇊ t₀] -> closed0 t₀ -> [tQuote A t ⇊ qNat (quote (erase t₀))]
 | dbs_quote_ne : forall A A₀ t t₀, [t ⇊ t₀] -> ~ closed0 t₀ -> [A ⇊ A₀] -> [tQuote A t ⇊ tQuote A₀ t₀]
@@ -373,6 +409,8 @@ Qed.
   caseconstr isIdConstructor t
 | H : context [isPairConstructor ?t] |- _ =>
   caseconstr isPairConstructor t
+| H : context [isSquashConstructor ?t] |- _ =>
+  caseconstr isSquashConstructor t
 | |- context [isLambda ?s ?t] =>
   caseconstr (isLambda s) t
 | |- context [isNatConstructor ?t] =>
@@ -381,6 +419,8 @@ Qed.
   caseconstr isIdConstructor t
 | |- context [isPairConstructor ?t] =>
   caseconstr isPairConstructor t
+| |- context [isSquashConstructor ?t] =>
+  caseconstr isSquashConstructor t
 end.
 
 #[local] Lemma is_false_not : forall b, b = false -> ~ b.
@@ -491,6 +531,14 @@ all: try now (
   destruct is_eqnf.
   - now eauto.
   - destruct deep; [|congruence].
+    repeat expandopt.
+    repeat (erewrite IHk; [|Lia.lia|tea]); cbn; congruence.
++ repeat expandopt.
+  erewrite IHk; [|Lia.lia|tea]; cbn [bindopt].
+  caseval.
+  - now eauto.
+  - casenf; [|discriminate].
+    destruct deep; [|congruence].
     repeat expandopt.
     repeat (erewrite IHk; [|Lia.lia|tea]); cbn; congruence.
 + repeat expandopt.
@@ -772,6 +820,11 @@ Inductive OneRedAlg {deep : bool} : term -> term -> Type :=
 | transportEval {A x P hr y e} :
   dnf x -> dnf y -> eqnf x y ->
   [ tTransport A x P hr y e ⤳ hr ]
+| squashElimInhabits {A A' P h t} :
+  [ tSquashElim A P h (tInhabits A' t) ⤳ tApp h t set ]
+| squashElimSubst {A P h t t'} :
+  OneRedAlg (deep := false) t t' ->
+  [ tSquashElim A P h t ⤳ tSquashElim A P h t' ]
 | termEvalAlg {A t} :
   dnf t ->
   closed0 t ->
@@ -874,6 +927,20 @@ Inductive OneRedAlg {deep : bool} : term -> term -> Type :=
 | transportBranch {A x P hr hr' y e} : deep ->
   dnf x -> dnf y -> ~ eqnf x y -> dnf A -> dnf P ->
   [ hr ⤳ hr' ] -> [ tTransport A x P hr y e ⤳ tTransport A x P hr' y e ]
+| squashArg {A A'} : deep ->
+  [ A ⤳ A' ] -> [ tSquash A ⤳ tSquash A' ]
+| inhabitsDom {A A' t} : deep ->
+  [ A ⤳ A' ] -> [ tInhabits A t ⤳ tInhabits A' t ]
+| inhabitsArg {A t t'} : deep ->
+  dnf A -> [ t ⤳ t' ] -> [ tInhabits A t ⤳ tInhabits A t' ]
+| squashElimHead {A P h t t'} : deep ->
+  whne t -> [ t ⤳ t' ] -> [ tSquashElim A P h t ⤳ tSquashElim A P h t' ]
+| squashElimDom {A A' P h t} : deep ->
+  dne t -> [ A ⤳ A' ] -> [ tSquashElim A P h t ⤳ tSquashElim A' P h t ]
+| squashElimPred {A P P' h t} : deep ->
+  dne t -> dnf A -> [ P ⤳ P' ] -> [ tSquashElim A P h t ⤳ tSquashElim A P' h t ]
+| squashElimBranch {A P h h' t} : deep ->
+  dne t -> dnf A -> dnf P -> [ h ⤳ h' ] -> [ tSquashElim A P h t ⤳ tSquashElim A P h' t ]
 | quoteSubst {A t t'} :
   @OneRedAlg true t t' ->
   [ tQuote A t ⤳ tQuote A t' ]
@@ -1064,6 +1131,10 @@ Proof.
   - inversion H; subst; inv_whne; eelim dnf_nored; [|tea]; tea.
   - inversion H; subst; inv_whne; eelim dnf_nored; [|tea]; tea.
   - inversion H; subst; inv_whne; contradiction.
+  - inversion H; subst; inv_whne.
+  - inversion H; subst.
+    eapply IHred; [|trivial].
+    now constructor.
   - inversion H ; subst.
     contradiction.
   - inversion H; subst; inv_whne.
@@ -1380,6 +1451,19 @@ Ltac unren t := lazymatch t with
   let y := unren y in
   let t := unren t in
   constr:(tTransport A x P hr y t)
+| tSquash ?A =>
+  let A := unren A in
+  constr:(tSquash A)
+| tInhabits ?A ?t =>
+  let A := unren A in
+  let t := unren t in
+  constr:(tInhabits A t)
+| tSquashElim ?A ?P ?h ?t =>
+  let A := unren A in
+  let P := unren P in
+  let h := unren h in
+  let t := unren t in
+  constr:(tSquashElim A P h t)
 | tEmptyElim ?s ?P ?t =>
   let P := unren P in
   let t := unren t in
@@ -1509,6 +1593,12 @@ Lemma redalg_transport_eval {A x x' P hr y y' e} :
 Proof.
 intros; etransitivity; [now eapply redalg_transport|].
 econstructor; [now constructor|reflexivity].
+Qed.
+
+Lemma redalg_squashElim {A P h t t'} : [t ⤳* t'] -> [tSquashElim A P h t ⤳* tSquashElim A P h t'].
+Proof.
+  induction 1; [reflexivity|].
+  econstructor; tea; now constructor.
 Qed.
 
 Lemma redalg_quote {A t t'} : [t ⇶* t'] -> [tQuote A t ⤳* tQuote A t'].
@@ -1800,6 +1890,58 @@ transitivity (tIdElim A x P hr y t₀);
     constructor; eauto.
 Qed.
 
+Lemma dredalg_squash : forall A A₀, [A ⇶* A₀] -> [tSquash A ⇶* tSquash A₀].
+Proof.
+intros * HR; induction HR.
+- reflexivity.
+- econstructor; [|tea].
+  now constructor.
+Qed.
+
+Lemma dredalg_inhabits : forall A A₀ t t₀,
+  [A ⇶* A₀] -> dnf A₀ -> [t ⇶* t₀] ->
+  [tInhabits A t ⇶* tInhabits A₀ t₀].
+Proof.
+intros A A₀ t t₀ HRA HAnf HRt.
+transitivity (tInhabits A₀ t).
+- clear - HRA; induction HRA.
+  * constructor.
+  * econstructor; [|now eauto].
+    now constructor.
+- clear - HAnf HRt; induction HRt.
+  * constructor.
+  * econstructor; [|now eauto].
+    now constructor.
+Qed.
+
+Lemma dredalg_squashElim : forall A A₀ P P₀ h h₀ t t₀,
+  whne t -> [t ⇶* t₀] -> dne t₀ ->
+  [A ⇶* A₀] -> dnf A₀ -> [P ⇶* P₀] -> dnf P₀ -> [h ⇶* h₀] ->
+  [tSquashElim A P h t ⇶* tSquashElim A₀ P₀ h₀ t₀].
+Proof.
+intros A A₀ P P₀ h h₀ t t₀ Ht HRt Hne HRA HA HRP HP HRh.
+transitivity (tSquashElim A P h t₀);
+  [|transitivity (tSquashElim A₀ P h t₀);
+    [|transitivity (tSquashElim A₀ P₀ h t₀)]].
+- clear - HRt Ht; induction HRt.
+  + constructor.
+  + assert (whne t') by now eapply dred_whne.
+    econstructor; [|now eauto].
+    now constructor.
+- clear - HRA Hne; induction HRA.
+  + constructor.
+  + econstructor; [|now eauto].
+    constructor; eauto.
+- clear - HRP Hne HA; induction HRP.
+  + constructor.
+  + econstructor; [|now eauto].
+    constructor; eauto.
+- clear - HRh Hne HA HP; induction HRh.
+  + constructor.
+  + econstructor; [|now eauto].
+    constructor; eauto.
+Qed.
+
 Lemma dredalg_quote : forall A A₀ t,
   dnf t -> ~ closed0 t ->
   [A ⇶* A₀] ->
@@ -1897,6 +2039,14 @@ all: try now (inversion Heval; subst; eauto using bigstep, whnf, whne).
   - eapply bigstep_nf in He'; [|tea]; now inv_whne.
   - assert (e' = n) by eauto using bigstep_whnf_det, whne, whnf; subst.
     eauto using bigstep, whnf_bigstep, whnf, whne.
++ assert (Ht' : whne t') by now eapply dred_whne.
+  inversion Heval; subst.
+  - eapply bigstep_nf in Ht'; [|tea]; now inv_whne.
+  - assert (t' = n) by eauto using bigstep_whnf_det, whne, whnf; subst.
+    eauto using bigstep, whnf_bigstep, whnf, whne.
++ inversion Heval; subst.
+  - match goal with H : [t ↓ tInhabits _ _] |- _ => apply bigstep_whnf_det in H end; [subst; inversion d|eauto using dnf, dne, dnf_whnf].
+  - eauto using bigstep.
 + assert (He' : whne e') by now eapply dred_whne.
   inversion Heval; subst.
   - eapply bigstep_nf in He'; [|tea]; now inv_whne.
@@ -1940,9 +2090,9 @@ Lemma bigstep_dredalg : forall deep t r, bigstep deep t r -> RedClosureAlg (deep
 Proof.
 induction 1; eauto using @RedClosureAlg, @OneRedAlg, gred_trans, gred_red,
   redalg_app, redalg_natElim, redalg_natEmpty, redalg_fst, redalg_snd, redalg_idElim,
-  redalg_quote, redalg_quote,
+  redalg_quote, redalg_squashElim,
   dredalg_prod, dredalg_lambda, dredalg_app, dredalg_succ,
-  dredalg_sig, dredalg_pair, dredalg_fst, dredalg_snd, dredalg_id, dredalg_refl,
+  dredalg_sig, dredalg_pair, dredalg_fst, dredalg_snd, dredalg_id, dredalg_refl, dredalg_squash, dredalg_inhabits,
   bigstep_dnf, bigstep_whne_dne.
 + etransitivity; [eapply redalg_transport_eval|]; eauto using bigstep_dnf.
 + eauto using redalg_transport, bigstep_dnf.
@@ -1962,6 +2112,8 @@ induction 1; eauto using @RedClosureAlg, @OneRedAlg, gred_trans, gred_red,
   eauto using gred_red, bigstep_dnf, bigstep_whne_dne, redalg_idElim.
 + etransitivity; [eapply gred_red, redalg_transport_eval|]; eauto using bigstep_dnf.
 + etransitivity; [eapply gred_red, redalg_transport|apply dredalg_transport]; eauto using bigstep_dnf.
++ etransitivity; [|apply dredalg_squashElim; eauto using bigstep_dnf, bigstep_whne_dne].
+  eauto using gred_red, bigstep_dnf, bigstep_whne_dne, redalg_squashElim.
 + eauto 7 using gred_red, gred_trans, @OneRedAlg, redalg_quote, bigstep_dnf, redalg_one_step.
 + eauto 7 using gred_red, gred_trans, @OneRedAlg, redalg_quote, dredalg_quote, bigstep_dnf, redalg_one_step.
 + eauto 7 using gred_red, gred_trans, @OneRedAlg, redalg_inject, bigstep_dnf, redalg_one_step.

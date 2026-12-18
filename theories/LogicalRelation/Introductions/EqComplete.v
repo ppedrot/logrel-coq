@@ -1,7 +1,7 @@
 From LogRel Require Import Utils Syntax.All GenericTyping LogicalRelation.
 From LogRel.Syntax Require Import Simulation.
 From LogRel.LogicalRelation Require Import Properties.
-From LogRel.LogicalRelation.Introductions Require Import Universe Nat Sigma SimpleArr Id.
+From LogRel.LogicalRelation.Introductions Require Import Universe Nat Sigma SimpleArr Id Squash.
 
 Set Universe Polymorphism.
 Set Printing Primitive Projection Parameters.
@@ -110,6 +110,8 @@ indLR rA; cbn.
   apply hasNf_red in rL as [lhs₀].
   apply hasNf_red in rR as [rhs₀].
   exists (tId s T₀ lhs₀ rhs₀); now apply isNf_tId.
++ intros [T]; cbn; intros [T₀].
+  exists (tSquash T₀); now eapply isNf_TypeRedWf_exp, isNf_tSquash.
 Qed.
 
 Lemma isNf_tSucc_inv : forall t t₀, isNf (tSucc t) (tSucc t₀) -> isNf t t₀.
@@ -151,6 +153,14 @@ intros * [Hred Hnf].
 assert (Hr : [tId s A t u ⇊ tId s A₀ t₀ u₀]) by now apply dredalg_bigstep.
 inversion Hr; subst.
 split; [|split]; split; eauto using bigstep_dredalg, bigstep_dnf.
+Qed.
+
+Lemma isNf_tSquash_inv : forall A A₀, isNf (tSquash A) (tSquash A₀) -> isNf A A₀.
+Proof.
+intros * [Hred Hnf].
+assert (Hr : [tSquash A ⇊ tSquash A₀]) by now apply dredalg_bigstep.
+inversion Hr; subst.
+split; eauto using bigstep_dredalg, bigstep_dnf.
 Qed.
 
 Lemma eqnf_nfeval_subst_compat : forall γ s f f₀ g g₀ a b v₀ w₀,
@@ -197,6 +207,8 @@ Inductive same_head : term -> term -> Set :=
 | same_head_Pair : forall A1 A2 B1 B2 a1 a2 b1 b2, same_head (tPair A1 B1 a1 b1) (tPair A2 B2 a2 b2)
 | same_head_Id : forall s A1 A2 t1 t2 u1 u2, same_head (tId s A1 t1 u1) (tId s A2 t2 u2)
 | same_head_Refl : forall s A1 A2 t1 t2, same_head (tRefl s A1 t1) (tRefl s A2 t2)
+| same_head_Squash : forall A1 A2, same_head (tSquash A1) (tSquash A2)
+| same_head_Inhabits : forall A1 A2 t1 t2, same_head (tInhabits A1 t1) (tInhabits A2 t2)
 | same_head_whne : forall w1 w2, whne w1 -> whne w2 -> same_head w1 w2.
 
 Lemma whne_same_head_refl : forall t, whne t -> same_head t t.
@@ -792,6 +804,12 @@ induction Hrt as [A_ ? t_ ?|ne]; cbn in *.
   - eapply sncmp_convneu; [eapply (NeNf.conv (s := set))|eapply (NeNf.conv (s := set))|..]; eauto.
 Qed.
 
+Lemma eqnf_complete_Squash : forall Γ l A A' (SA : [Γ ||-Squash<l> A ≅ A']), eqnf_complete (LRSquash' SA).
+Proof.
+intros * t t₀ u u₀ rt ru ?? Heq.
+now eapply (irrelRedTmProp (LRSquash' SA)).
+Qed.
+
 Lemma red_eqnf_complete_zero : forall Γ A A' s (rA : [Γ ||-<zero> A ≅ A' @ s]), eqnf_complete rA.
 Proof.
 intros *.
@@ -809,6 +827,7 @@ indLR rA; cbn.
 + intros; apply eqnf_complete_Empty.
 + intros; apply eqnf_complete_Σ; auto.
 + intros; apply eqnf_complete_Id; auto.
++ intros; now apply eqnf_complete_Squash.
 Qed.
 
 Lemma redTy_param_eqn_complete : forall T sdom scod, ((T = fun dom cod => tProd dom sdom cod) + [× T = tSig, sdom = set & scod = set]) ->
@@ -1078,6 +1097,43 @@ indLR rA; cbn in *.
     * eapply lrefl, irrLREq; [|tea]; reflexivity.
     * eapply symLR, lrefl, irrLREq; [|tea]; reflexivity.
     * unfold eqnf in Heq; cbn in Heq; now injection Heq.
++ intros [tyL]; cbn; intros IHA ???? rB ?? Heq; subst l.
+  destruct (redFwd' rB) as [rB' _]; symmetry in rB'.
+  destruct (whredtyL rB) as [B' HB]; cbn [tyred_whnf] in *.
+  assert (isNf (tSquash tyL) A₀) by eauto using isNf_TypeRedWf_red.
+  assert (isNf B' B₀) by eauto using isNf_TypeRedWf_red.
+  assert (whnf B') by now apply isType_whnf.
+  assert (without_eta B') by now apply isType_without_eta.
+  assert (Hh : same_head (tSquash tyL) B').
+  { eapply isNf_eqnf_same_head; eauto using whnf, whne_without_eta; constructor. }
+  assert (∑ tyB, B' = tSquash tyB) as (tyB&?); [|subst].
+  { inversion Hh; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end].
+    eexists; reflexivity. }
+  eapply redSubst, tyr_wf_red; [|tea].
+  symmetry; eapply redSubst, tyr_wf_red; [|tea]; symmetry.
+  apply invLRSquash in rB'; destruct rB' as [tyB'].
+  assert (Hinv : tSquash tyB = tSquash tyB').
+  { eapply redtywf_whnf; eauto using whnf. }
+  injection Hinv; intros; subst tyB'; clear Hinv.
+
+  assert (Hnf : ∑ tyL₀, A₀ = tSquash tyL₀).
+  { assert (Hh' : same_head (tSquash tyL) A₀) by eauto using isNf_whnf_same_head, whnf.
+    inversion Hh'; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end].
+    eexists; reflexivity. }
+  destruct Hnf as (tyL₀&?); subst.
+
+  assert (Hnf : ∑ tyB₀, B₀ = tSquash tyB₀).
+  { assert (Hh' : same_head (tSquash tyB) B₀) by eauto using isNf_whnf_same_head, whnf.
+    inversion Hh'; subst; [|match goal with [ H : whne _ |- _ ] => now inversion H end].
+    eexists; reflexivity. }
+  destruct Hnf as (tyB₀&?); subst.
+
+  repeat match goal with [ H : isNf (tSquash _) _ |- _ ] => apply isNf_tSquash_inv in H end.
+
+  apply SquashRed.
+  eapply IHA; tea; try reflexivity.
+  - now eapply lrefl.
+  - unfold eqnf in Heq; cbn in Heq; now injection Heq.
 Qed.
 
 Lemma red_eqnf_complete_one : forall Γ A A' s (rA : [Γ ||-<one> A ≅ A' @ s]), eqnf_complete rA.
@@ -1105,6 +1161,7 @@ indLR rA; cbn.
 + intros; apply eqnf_complete_Empty.
 + intros; apply eqnf_complete_Σ; auto.
 + intros; apply eqnf_complete_Id; auto.
++ intros; now apply eqnf_complete_Squash.
 Qed.
 
 Lemma red_eqnf_complete : forall Γ l A A' s (rA : [Γ ||-<l> A ≅ A' @ s]), eqnf_complete rA.

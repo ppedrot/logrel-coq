@@ -224,6 +224,17 @@ Section Weakenings.
     - apply perLRTm.
   Defined.
 
+  Lemma wkSquash@{i j k l} {Γ l A B} (SA : SquashRedTy@{i j k l} Γ l A B)
+    (ih : kripke@{i j k l} SA.(SquashRedTy.tyRed)) {Δ} (ρ : Δ ≤ Γ) (wfΔ : [|- Δ]) :
+    SquashRedTy@{i j k l} Δ l A⟨ρ⟩ B⟨ρ⟩.
+  Proof.
+    exists (SquashRedTy.tyL SA)⟨ρ⟩ (SquashRedTy.tyR SA)⟨ρ⟩.
+    - exact (redtywf_wk ρ wfΔ SA.(SquashRedTy.redL)).
+    - exact (redtywf_wk ρ wfΔ SA.(SquashRedTy.redR)).
+    - exact (convty_wk ρ wfΔ SA.(SquashRedTy.eq)).
+    - now eapply ih.(wkRed).
+  Defined.
+
   Lemma wkNeNfEq {Γ Δ k k' A s} (ρ : Δ ≤ Γ) (wfΔ : [|-Δ]) :
     [Γ ||-NeNf k ≅ k' : A @ s] -> [Δ ||-NeNf k⟨ρ⟩ ≅ k'⟨ρ⟩ : A⟨ρ⟩ @ s].
   Proof.
@@ -273,6 +284,20 @@ Section Weakenings.
         1,2: now eapply convty_wk.
         5: now eapply wkNeNfEq.
         all: now eapply ihty.
+    - intros SA ihty ih; unshelve econstructor.
+      + intros ; eapply LRSquash', wkSquash; eauto.
+      + intros ? ρ wfΔ t u.
+        assert (wkProp : forall t, SquashProp SA t -> SquashProp (wkSquash SA (ihty ih) ρ wfΔ) t⟨ρ⟩).
+        { intros ? []; [apply SquashRedTmEq.inhabitsR|apply SquashRedTmEq.neR]; cbn in *.
+          - now eapply wft_wk.
+          - now eapply convty_wk.
+          - now eapply ihty.
+          - now eapply (ty_wk (A := tSquash _)).
+          - now eapply (convneu_wk (A := tSquash _)). }
+        intros [nt nu ????]; exists nt⟨ρ⟩ nu⟨ρ⟩; cbn in *.
+        1,2: now eapply (redtmwf_wk (A := tSquash _)).
+        1: now eapply (convtm_wk (A := tSquash _)).
+        all: now apply wkProp.
   Qed.
 
   Theorem wkLR0@{i j k l} : wkStmt@{i j k l} zero.

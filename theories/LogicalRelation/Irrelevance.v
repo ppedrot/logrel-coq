@@ -182,6 +182,25 @@ Section Irrelevance.
 
   End IrrId.
 
+  Section IrrSquash.
+  Context {l1 l2 Γ A B1 B2} (SA: [Γ ||-Squash< l1 > A ≅ B1]) (SA': [Γ ||-Squash< l2 > A ≅ B2])
+    (ih: forall B2 (R2 : [Γ ||-< l2 > SquashRedTy.tyL SA ≅ B2 @ set]), irr (SquashRedTy.tyRed SA) R2)
+    (eqty: SquashRedTy.tyL SA' = SquashRedTy.tyL SA).
+
+  Lemma irrSquashProp : forall t, SquashProp SA t <≈> SquashProp SA' t.
+  Proof.
+    destruct SA, SA'; cbn in *; subst.
+    intros ?; split; intros []; constructor; tea; cbn in *; now eapply ih.
+  Qed.
+
+  Lemma irrSquash : irr (LRSquash' SA) (LRSquash' SA').
+  Proof.
+    intros ??; split; intros [????? pL%irrSquashProp pR%irrSquashProp]; exists nfL nfR; tea.
+    all: cbn in *; first [now rewrite eqty|now rewrite <- eqty].
+  Qed.
+
+  End IrrSquash.
+
 
   Lemma irrLR_rec@{h h'}
     {l1 l2 s}
@@ -214,6 +233,7 @@ Section Irrelevance.
       assert (∑ IA', [× R2 = LRId' IA', IA'.(IdRedTy.tyL) = IA.(IdRedTy.tyL), IA'.(IdRedTy.lhsL) = IA.(IdRedTy.lhsL) & IA'.(IdRedTy.rhsL) = IA.(IdRedTy.rhsL)])
         as [IA' [-> ???]] by (destruct s, i as [? []]; eexists; split; eassumption).
       now eapply irrId.
+    - intros SA ih ?? [SA' [-> ?]] ?; now eapply irrSquash.
   Qed.
 
 
@@ -264,6 +284,8 @@ Proof.
       apply (irrLR_rec (fun l lt _ => ih l lt) tyRed); now symmetry.
     + intros ??? ?%(irrLR_rec (fun l lt _ => ih l lt) tyRed) ?%(irrLR_rec (fun l lt _ => ih l lt) tyRed).
       apply (irrLR_rec (fun l lt _ => ih l lt) tyRed); now etransitivity.
+  - intros [] IHPar ?; cbn in *.
+    eapply LRSquash'; exists tyL tyR; [tea|tea|tea|now eapply IHPar].
 Qed.
 
 End Irrelevance.

@@ -31,6 +31,10 @@ Fixpoint sscoped (γ : list sort) (s : sort) (t : term) {struct t} : Prop := mat
 | tTransport A x P hr y e =>
   sscoped γ set A /\ sscoped γ set x /\ sscoped (set :: γ) set P /\
   sscoped γ s hr /\ sscoped γ set y /\ sscoped γ prop e
+| tSquash A => s = set /\ sscoped γ set A
+| tInhabits A t => s = prop /\ sscoped γ set A /\ sscoped γ set t
+| tSquashElim A P h t =>
+  s = prop /\ sscoped γ set A /\ sscoped (prop :: γ) set P /\ sscoped γ prop h /\ sscoped γ prop t
 | tQuote A t => s = set /\ sscoped γ set A /\ sscoped γ set t
 | tInject A t u e =>
   s = set /\ sscoped γ set A /\ sscoped γ set t /\ sscoped γ set u /\ sscoped γ set e
@@ -119,6 +123,9 @@ Fixpoint strip (t : term) := match t with
 | tRefl s A t => tRefl s (strip A) (strip t)
 | tIdElim A x P hr y t => tIdElim (strip A) (strip x) (strip P) (strip hr) (strip y) (strip t)
 | tTransport A x P hr y _ => tTransport (strip A) (strip x) (strip P) (strip hr) (strip y) U
+| tSquash A => tSquash (strip A)
+| tInhabits A t => tInhabits (strip A) (strip t)
+| tSquashElim A P h t => tSquashElim (strip A) (strip P) (strip h) (strip t)
 | tQuote A t => tQuote (strip A) (strip t)
 | tInject A t u e => tInject (strip A) (strip t) (strip u) (strip e)
 end.
@@ -211,7 +218,8 @@ Qed.
 (** ** Stripped relevant terms *)
 
 (** These do not mention irrelevant variables at all. We could define them as the stripping of relevant
-  terms, but it is simpler to define them directly. *)
+  terms, but it is simpler to define them directly. The introduction and elimination of [tSquash] only
+  produce proofs, so they never occur in there. *)
 
 Fixpoint relevant (γ : list sort) (t : term) {struct t} : Prop := match t with
 | tRel n => nth_error γ n = Some set
@@ -231,18 +239,20 @@ Fixpoint relevant (γ : list sort) (t : term) {struct t} : Prop := match t with
   relevant γ A /\ relevant γ x /\ relevant (set :: set :: γ) P /\ relevant γ hr /\ relevant γ y /\ relevant γ e
 | tTransport A x P hr y e =>
   relevant γ A /\ relevant γ x /\ relevant (set :: γ) P /\ relevant γ hr /\ relevant γ y /\ e = U
+| tSquash A => relevant γ A
+| tInhabits _ _ | tSquashElim _ _ _ _ => False
 | tQuote A t => relevant γ A /\ relevant γ t
 | tInject A t u e => relevant γ A /\ relevant γ t /\ relevant γ u /\ relevant γ e
 end.
 
 Lemma relevant_strip : forall t γ, sscoped γ set t -> relevant γ (strip t).
 Proof.
-induction t; intros γ Ht; cbn in *; try destruct s; cbn; splits; eauto.
+induction t; intros γ Ht; cbn in *; try destruct s; cbn; splits; try discriminate; eauto.
 Qed.
 
 Lemma strip_relevant : forall t γ, relevant γ t -> strip t = t.
 Proof.
-induction t; intros γ Ht; cbn in *; try destruct s; cbn in *; splits; subst; f_equal; eauto.
+induction t; intros γ Ht; cbn in *; try destruct s; cbn in *; splits; try contradiction; subst; f_equal; eauto.
 Qed.
 
 Lemma relevant_ren : forall t γ δ ρ,
@@ -301,7 +311,7 @@ Proof.
 assert (Hup : forall (γ : list sort) σ τ s₀, (forall n, nth_error γ n = Some set -> σ n = τ n) ->
   (forall n, nth_error (s₀ :: γ) n = Some set -> up_term_term σ n = up_term_term τ n)).
 { intros * Hσ []; cbn; [eauto|]; intros; unfold funcomp; f_equal; eauto. }
-induction t; intros γ σ τ Ht Hσ; cbn in *; try destruct s; splits; subst; f_equal; eauto 10.
+induction t; intros γ σ τ Ht Hσ; cbn in *; try destruct s; splits; try contradiction; subst; f_equal; eauto 10.
 Qed.
 
 Lemma relevant_subst1_irr : forall t u u' γ, relevant (prop :: γ) t -> t[u..] = t[u'..].
@@ -323,7 +333,7 @@ Qed.
 Lemma strip_red1 : forall deep t u, @OneRedAlg deep t u ->
   forall γ, sscoped γ set t -> @OneRedAlg deep (strip t) (strip u).
 Proof.
-intros deep t u Hr; induction Hr; intros γ Ht; cbn in *; splits.
+intros deep t u Hr; induction Hr; intros γ Ht; cbn in *; splits; try discriminate.
 all: try now (constructor; eauto using dnf_strip, dne_strip, whne_strip).
 all: try now (constructor; eauto using dnf_strip, dne_strip, whne_strip; now intros ?%eqnf_strip_rev).
 + erewrite strip_beta; [constructor|tea].
@@ -344,7 +354,7 @@ Qed.
 
 Lemma relevant_red1 : forall deep t u, @OneRedAlg deep t u -> forall γ, relevant γ t -> relevant γ u.
 Proof.
-intros deep t u Hr; induction Hr; intros γ Ht; cbn in *; splits; subst; eauto using relevant_qNat.
+intros deep t u Hr; induction Hr; intros γ Ht; cbn in *; splits; try contradiction; subst; eauto using relevant_qNat.
 eapply relevant_subst1; [tea|]; intros; subst; tea.
 Qed.
 

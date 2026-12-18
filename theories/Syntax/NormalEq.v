@@ -204,6 +204,23 @@ Proof.
 unfold eqnf; cbn; now intros -> -> -> -> ->.
 Qed.
 
+Lemma eqnf_tSquash {A A'} : eqnf A A' -> eqnf (tSquash A) (tSquash A').
+Proof.
+unfold eqnf; cbn; now intros ->.
+Qed.
+
+Lemma eqnf_tInhabits {A A' t t'} : eqnf A A' -> eqnf t t' -> eqnf (tInhabits A t) (tInhabits A' t').
+Proof.
+unfold eqnf; cbn; now intros -> ->.
+Qed.
+
+Lemma eqnf_tSquashElim {A A' P P' h h' t t'} :
+  eqnf A A' -> eqnf P P' -> eqnf h h' -> eqnf t t' ->
+  eqnf (tSquashElim A P h t) (tSquashElim A' P' h' t').
+Proof.
+unfold eqnf; cbn; now intros -> -> -> ->.
+Qed.
+
 Lemma eqnf_tQuote {A A' t t'} :
   eqnf A A' -> eqnf t t' -> eqnf (tQuote A t) (tQuote A' t').
 Proof.
@@ -257,6 +274,7 @@ all: eauto using dnf, dne.
 + constructor; eauto.
   intros Heq; unfold eqnf in Heq.
   erewrite 2!erase_is_closedn_subst_id in Heq; tea; contradiction.
++ eauto 7 using dnf, dne.
 + eauto 7 using dnf, dne.
 Qed.
 

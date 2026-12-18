@@ -266,6 +266,20 @@ Proof.
   all: now eapply convneu_conv.
 Qed.
 
+Lemma reflect_Squash {l Γ A B} (SA : [Γ ||-Squash<l> A ≅ B]) :
+  reflect (LRSquash' SA).
+Proof.
+  red; intros; pose proof (whredL_conv (LRSquash' SA)).
+  assert [Γ |- n : SquashRedTy.outTy SA @ prop] by now eapply ty_conv.
+  assert [Γ |- n' : SquashRedTy.outTy SA @ prop] by now eapply ty_conv.
+  assert [Γ |- n ~ n' : SquashRedTy.outTy SA @ prop] by now eapply convneu_conv.
+  exists n n'.
+  1,2: now eapply redtmwf_refl.
+  - eapply convtm_convneu; [constructor|tea].
+  - apply SquashRedTmEq.neR; tea; now eapply lrefl.
+  - apply SquashRedTmEq.neR; tea; now eapply urefl.
+Qed.
+
 Lemma reflectLR {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) : reflect RA.
 Proof.
   indLR RA; intros.
@@ -277,6 +291,7 @@ Proof.
   - now apply reflect_Empty.
   - now apply reflect_Sig.
   - now apply reflect_Id.
+  - now apply reflect_Squash.
 Qed.
 
 Definition neuTerm {l s Γ A B} (RA : [Γ ||-<l> A ≅ B @ s]) {n} :=

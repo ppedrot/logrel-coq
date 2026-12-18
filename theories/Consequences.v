@@ -107,6 +107,22 @@ Proof.
   now eapply redalg_transport_eval.
 Qed.
 
+(** Closed inhabitants of squash types evaluate to a constructor, even though they are irrelevant. *)
+
+Lemma squash_canonicity {A t} : [ε |-[de] t : tSquash A @ prop] ->
+  ∑ A' a, [t ⤳* tInhabits A' a].
+Proof.
+  intros Ht.
+  apply (Fundamental (ta := rz)) in Ht as [? VS Vt].
+  apply Properties.redValidTm in Vt.
+  set (RS := Properties.redValidTy VS) in *; clearbody RS.
+  assert (Rt : [LRSquash' (NormalRed.normRedSquash RS) | ε ||- t ≅ t : _ @ _]) by now eapply Transitivity.irrLREq.
+  destruct Rt as [nf ? Hred ?? Hnf ?].
+  destruct Hnf as [A' a|ne ? Hne].
+  - exists A', a; eapply redtm_sound, tmr_wf_red, Hred.
+  - now eapply no_neutral_empty_ctx in Hne.
+Qed.
+
 (** Strong normalization *)
 
 Section SN.

@@ -96,4 +96,23 @@ Solve All Obligations with
 Definition normRedId {Γ s A A' x x' y y' l} (h : [Γ ||-<l> tId s A x y ≅ tId s A' x' y' @ s]) : [Γ ||-Id<l> tId s A x y ≅ tId s A' x' y' @ s] :=
   normRedIdr (normRedIdl (invLRId h)).
 
+#[program]
+Definition normRedSquashl {Γ A B l} (h : [Γ ||-Squash<l> tSquash A ≅ B])
+  : [Γ ||-Squash<l> tSquash A ≅ B] :=
+  {| SquashRedTy.tyL := A ; SquashRedTy.tyR := h.(SquashRedTy.tyR) |}.
+Solve All Obligations with
+  intros ; destruct h ; tea; cbn; redSubst (tSquash A);
+  tea; eapply redtywf_refl; gtyping.
+
+#[program]
+Definition normRedSquashr {Γ A B l} (h : [Γ ||-Squash<l> B ≅ tSquash A])
+  : [Γ ||-Squash<l> B ≅ tSquash A] :=
+  {| SquashRedTy.tyR := A ; SquashRedTy.tyL := h.(SquashRedTy.tyL) |}.
+Solve All Obligations with
+  intros ; destruct h ; tea; cbn; redSubst (tSquash A);
+  tea; eapply redtywf_refl; gtyping.
+
+Definition normRedSquash {Γ A A' l} (h : [Γ ||-<l> tSquash A ≅ tSquash A' @ prop]) : [Γ ||-Squash<l> tSquash A ≅ tSquash A'] :=
+  normRedSquashr (normRedSquashl (invLRSquash h)).
+
 End Normalization.

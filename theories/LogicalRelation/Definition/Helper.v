@@ -1,7 +1,7 @@
 (** * LogRel.LogicalRelation.Definition.Helper: Auxilliary definitions and rebundling of structures from the logical relation *)
 From Stdlib Require Import CRelationClasses.
 From LogRel Require Import Utils Syntax.All GenericTyping.
-From LogRel.LogicalRelation.Definition Require Import Prelude Ne Universe Poly Pi Sig Nat Empty Id Def.
+From LogRel.LogicalRelation.Definition Require Import Prelude Ne Universe Poly Pi Sig Nat Empty Id Squash Def.
 
 Set Primitive Projections.
 Set Universe Polymorphism.
@@ -350,6 +350,82 @@ Instance IdRedTmWhRedRel `{GenericTypingProperties} {Γ l s A B} (IA : [Γ ||-Id
   : WhRedTmRel Γ s (IdRedTy.outTy IA) (IdRedTmEq IA) :=
   {| whredtmL := fun t u Rtu => IdRedTmEq.whredL Rtu ;
      whredtmR := fun t u Rtu => IdRedTmEq.whredR Rtu ; |}.
+Next Obligation. now destruct h. Qed.
+
+Module SquashRedTy.
+Section SquashRedTy.
+
+  Context `{ta : tag}
+    `{!WfContext ta} `{!WfType ta} `{!Typing ta}
+    `{!ConvType ta} `{!ConvTerm ta} `{!ConvNeuConv ta}
+    `{!RedType ta} `{!RedTerm ta}.
+
+  Record SquashRedTy@{i j k l} {Γ : context} {l} {A B : term} : Type :=
+  {
+    tyL : term ;
+    tyR : term ;
+    redL : [Γ |- A :⤳*: tSquash tyL @ prop] ;
+    redR : [Γ |- B :⤳*: tSquash tyR @ prop] ;
+    eq : [Γ |- tSquash tyL ≅ tSquash tyR @ prop] ;
+    tyRed : [ LogRel@{i j k l} l | Γ ||- tyL ≅ tyR @ set ] ;
+  }.
+
+  Definition from@{i j k l} {Γ l A B} {SA : SquashRedTyPack@{k} Γ A B} (SAad : SquashRedTyAdequate@{k l} (LogRel@{i j k l} l) SA)
+    : @SquashRedTy@{i j k l} Γ l A B.
+  Proof.
+    unshelve econstructor; try (exact SA.(SquashRedTyPack.redL) + exact SA.(SquashRedTyPack.redR)).
+    - exact SA.(SquashRedTyPack.eq).
+    - econstructor; apply SAad.
+  Defined.
+
+  Definition toPack@{i j k l} {Γ l A B} (SA : @SquashRedTy@{i j k l} Γ l A B) : SquashRedTyPack@{k} Γ A B.
+  Proof.
+    unshelve econstructor; try (exact SA.(SquashRedTy.redL) + exact SA.(SquashRedTy.redR)).
+    - exact SA.(eq).
+    - apply SA.(tyRed).
+  Defined.
+
+  Definition to@{i j k l} {Γ l A B} (SA : @SquashRedTy@{i j k l} Γ l A B) : SquashRedTyAdequate@{k l} (LogRel@{i j k l} l) (toPack SA).
+  Proof.
+    econstructor; apply SA.(tyRed).
+  Defined.
+
+  Definition SquashRedTmEq {Γ l A B} (SA : @SquashRedTy Γ l A B) := SquashRedTmEq (toPack SA).
+  Definition SquashProp {Γ l A B} (SA : @SquashRedTy Γ l A B) := SquashProp (toPack SA).
+
+  Definition LRSquash'@{i j k l} {l Γ A B} (SA : @SquashRedTy@{i j k l} Γ l A B)
+    : [ LogRel@{i j k l} l | Γ ||- A ≅ B @ prop] :=
+    LRbuild (LRSquash (LogRelRec l) _ (to SA)).
+End SquashRedTy.
+
+Arguments SquashRedTy {_ _ _ _ _ _ _ _ _}.
+
+  Definition whredL `{GenericTypingProperties} {l Γ A B} : SquashRedTy Γ l A B -> [Γ |- A ↘ @ prop ].
+  Proof. intros []; econstructor; tea; constructor. Defined.
+
+  Definition whredR `{GenericTypingProperties} {l Γ A B} : SquashRedTy Γ l A B -> [Γ |- B ↘ @ prop ].
+  Proof. intros []; econstructor; tea; constructor. Defined.
+
+  Definition outTy `{GenericTypingProperties} {l Γ A B} (SA : SquashRedTy Γ l A B) := SquashRedTyPack.outTy (toPack SA).
+
+End SquashRedTy.
+
+Export SquashRedTy(SquashRedTy, Build_SquashRedTy,SquashRedTmEq,SquashProp,LRSquash').
+Arguments SquashRedTy.outTy {_ _ _ _ _ _ _ _ _ _ _ _ _ _} _ /.
+
+Notation "[ Γ ||-Squash< l > A ≅ B ]" := (SquashRedTy Γ l A B) (at level 0, Γ, l, A, B at level 50).
+
+#[program]
+Instance SquashRedTyWhRed `{GenericTypingProperties} {Γ l} : WhRedTyRel Γ prop (SquashRedTy Γ l) :=
+  {| whredtyL := fun A B RAB => SquashRedTy.whredL RAB ;
+     whredtyR := fun A B RAB => SquashRedTy.whredR RAB ; |}.
+Next Obligation. now destruct h. Qed.
+
+#[program]
+Instance SquashRedTmWhRedRel `{GenericTypingProperties} {Γ l A B} (SA : [Γ ||-Squash<l> A ≅ B])
+  : WhRedTmRel Γ prop (SquashRedTy.outTy SA) (SquashRedTmEq SA) :=
+  {| whredtmL := fun t u Rtu => SquashRedTmEq.whredL Rtu ;
+     whredtmR := fun t u Rtu => SquashRedTmEq.whredR Rtu ; |}.
 Next Obligation. now destruct h. Qed.
 
 #[program]

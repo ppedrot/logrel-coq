@@ -58,6 +58,10 @@ Inductive sim : term -> term -> Set :=
   [tTransport A x P hr y e ⇉ tTransport A' x' P' hr' y' e]
 | sim_transporteval {A x P hr hr' y e z} :
   [x ⇉ z] -> [y ⇉ z] -> [hr ⇉ hr'] -> [tTransport A x P hr y e ⇉ hr']
+| sim_squash {A A'} : [A ⇉ A'] -> [tSquash A ⇉ tSquash A']
+(* These terms are always irrelevant, so there is no need to reduce them. *)
+| sim_inhabits {A t} : [tInhabits A t ⇉ tInhabits A t]
+| sim_squashelim {A P h t} : [tSquashElim A P h t ⇉ tSquashElim A P h t]
 | sim_quote {A A' t t'} : [A ⇉ A'] -> [t ⇉ t'] -> [tQuote A t ⇉ tQuote A' t']
 | sim_quoteeval {A t} : dnf t -> closed0 t -> [tQuote A t ⇉ qNat (quote (erase t))]
 | sim_inject {A A' t t' u u' e e'} :
@@ -81,12 +85,14 @@ all: repeat match goal with H : _ /\ _ |- _ => destruct H end; subst; eauto 10 u
 + destruct s; subst; eauto using sim.
 + specialize (IHt3 _ H1); specialize (IHt4 _ H2).
   destruct (eta_pair_intro (erase t3) (erase t4)); eauto using sim.
++ contradiction.
++ contradiction.
 Qed.
 
 Lemma dred_sim : forall deep t u, @OneRedAlg deep t u -> forall γ, relevant γ t -> [t ⇉ u].
 Proof.
 intros deep t u Hr; induction Hr; intros γ Ht; cbn in *.
-all: repeat match goal with H : _ /\ _ |- _ => destruct H end; subst; eauto 10 using sim, sim_refl_term.
+all: repeat match goal with H : _ /\ _ |- _ => destruct H end; try contradiction; subst; eauto 10 using sim, sim_refl_term.
 + destruct s; eauto using sim, sim_refl_term.
 + (* The common reduct of the endpoints is their erasure *)
   eapply sim_transporteval; [eapply sim_erase; tea| |apply sim_refl_term].
@@ -97,7 +103,7 @@ Qed.
 Lemma relevant_sim : forall t t' γ, [t ⇉ t'] -> relevant γ t -> relevant γ t'.
 Proof.
 intros t t' γ Ht; revert γ; induction Ht; intros γ Hγ; cbn in *.
-all: repeat match goal with H : _ /\ _ |- _ => destruct H | |- _ /\ _ => split end; subst; eauto using relevant_qNat.
+all: repeat match goal with H : _ /\ _ |- _ => destruct H | |- _ /\ _ => split end; try contradiction; subst; eauto using relevant_qNat.
 + eapply (relevant_shift _ _ s); now eapply (IHHt (s :: γ)).
 + eapply relevant_subst1; [now eapply IHHt1|intros; subst; eauto].
 Qed.
@@ -120,7 +126,7 @@ assert (Hup : forall σ σ', (forall n, [σ n ⇉ σ' n]) -> (forall n, [up_term
 { intros σ σ' Hσ []; cbn; [now constructor|].
   apply sim_ren, Hσ. apply shift_inj. }
 intros t t' γ σ σ' Ht; revert γ σ σ'; induction Ht; intros γ σ σ' Hγ Hσ; cbn in *.
-all: repeat match goal with H : _ /\ _ |- _ => destruct H end; subst; cbn; eauto 10 using sim.
+all: repeat match goal with H : _ /\ _ |- _ => destruct H end; try contradiction; subst; cbn; eauto 10 using sim.
 + constructor.
   replace (n[σ']⟨↑⟩) with (n⟨↑⟩[up_term_term σ']) by now asimpl.
   replace (eta_arg s) with (eta_arg s)[up_term_term σ'] by now destruct s.
@@ -339,7 +345,7 @@ Qed.
 Lemma bigstep_sim : forall deep t r, bigstep deep t r -> forall γ, relevant γ t -> simAt deep t r.
 Proof.
 induction 1; intros γ Hγ t' Ht'.
-all: cbn in Hγ; splits.
+all: cbn in Hγ; splits; try contradiction.
 (* Instantiate the induction hypotheses *)
 all: repeat match goal with
 | H : bigstep _ ?t ?r, Hγ : relevant ?γ ?t |- _ =>
@@ -391,7 +397,7 @@ all: try match goal with |- simNf false _ _ => eexists; prod_splitter; [first [
   |intros _; constructor; eauto using isnf_dnf|constructor; tea] end.
 (* Deep constructors and neutral terms *)
 all: try match goal with |- simNf true _ _ => eexists; prod_splitter; [solve [
-    eauto using dnf_isNf, dnf, dne, isNf_tProd, isNf_tLambda, isNf_tSig, isNf_tId, isNf_tRefl, isNf_tSucc, isNf_tEmptyPropElim, isNf_tPair
+    eauto using dnf_isNf, dnf, dne, isNf_tProd, isNf_tLambda, isNf_tSig, isNf_tId, isNf_tRefl, isNf_tSquash, isNf_tSucc, isNf_tEmptyPropElim, isNf_tPair
   | eapply isNf_exp; [eapply redalg_app; tea|]; eapply isNf_tApp; tea
   | eapply isNf_exp; [eapply redalg_app; tea|]; eapply isNf_tAppProp; tea
   | eapply isNf_exp; [eapply redalg_natElim; tea|]; eapply isNf_tNatElim; tea
