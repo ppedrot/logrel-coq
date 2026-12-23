@@ -20,7 +20,7 @@ The theory is specified in [DeclarativeTyping]. Every judgement is annotated wit
 - `tQuote`, which maps a term of any relevant type to a natural number. It computes on closed deep normal forms, up to erasure of annotations, irrelevant arguments and η-expansions;
 - `tInject`, which states that `tQuote` is injective
 
-The two latter operators imply in particular that equality is internally decidable at all types, i.e. there is a term `decide : Π(A : U), A + (A → ⊥)`.
+The two latter operators imply in particular that equality is internally decidable at all types, i.e. there is a term `decide : Π(A : U) (x y : A), (x = y) + (x = y → ⊥)`.
 
 Main results
 ------------
