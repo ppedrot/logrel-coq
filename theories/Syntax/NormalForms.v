@@ -62,7 +62,7 @@ with dne : term -> Set :=
   | dne_tRel {v} : dne (tRel v)
   | dne_tApp {n t} : dne n -> dnf t -> dne (tApp n t set)
   | dne_tAppProp {n t} : dne n -> dne (tApp n t prop) (* irrelevant argument *)
-  | dne_tNatElim {P hz hs n} : dnf P -> dnf hz -> dnf hs -> dne n -> dne (tNatElim P hz hs n)
+  | dne_tNatElim {s P hz hs n} : dnf P -> dnf hz -> dnf hs -> dne n -> dne (tNatElim s P hz hs n)
   | dne_tEmptyElim {P n} : dnf P -> dne n -> dne (tEmptyElim set P n)
   | dne_tEmptyPropElim {P n} : dnf P -> dne (tEmptyElim prop P n) (* irrelevant argument *)
   | dne_tFst {n} : dne n -> dne (tFst n)
@@ -110,7 +110,7 @@ Inductive whnf : term -> Type :=
 with whne : term -> Type :=
   | whne_tRel {v} : whne (tRel v)
   | whne_tApp {s n t} : whne n -> whne (tApp n t s)
-  | whne_tNatElim {P hz hs n} : whne n -> whne (tNatElim P hz hs n)
+  | whne_tNatElim {s P hz hs n} : whne n -> whne (tNatElim s P hz hs n)
   | whne_tEmptyElim {P e} : whne e -> whne (tEmptyElim set P e)
   | whne_tEmptyPropElim {P e} : whne (tEmptyElim prop P e)
   | whne_tFst {p} : whne p -> whne (tFst p)
@@ -180,7 +180,7 @@ Qed.
 (** The irrelevant argument blocking a neutral term, if there is one at its head. *)
 Fixpoint prop_head (t : term) : option term :=
 match t with
-| tApp t _ _ | tNatElim _ _ _ t | tEmptyElim set _ t | tFst t | tSnd t
+| tApp t _ _ | tNatElim _ _ _ _ t | tEmptyElim set _ t | tFst t | tSnd t
 | tIdElim _ _ _ _ _ t | tSquashElim _ _ _ t | tBoxElim _ _ _ t | tInject _ _ _ t => prop_head t
 | tEmptyElim prop _ t | tTransport _ _ _ _ _ t => Some t
 | _ => None
@@ -480,7 +480,7 @@ Qed.
 
 Variant dest_entry : Type :=
 | eEmptyElim (s : sort) (P : term)
-| eNatElim (P : term) (hs hz : term)
+| eNatElim (s : sort) (P : term) (hs hz : term)
 | eApp (u : term) (s : sort)
 | eFst
 | eSnd
@@ -491,7 +491,7 @@ Variant dest_entry : Type :=
 Definition zip1 (t : term) (e : dest_entry) : term :=
 match e with
   | eEmptyElim s P => (tEmptyElim s P t)
-  | eNatElim P hs hz => (tNatElim P hs hz t)
+  | eNatElim s P hs hz => (tNatElim s P hs hz t)
   | eApp u s => (tApp t u s)
   | eFst => tFst t
   | eSnd => tSnd t
@@ -650,7 +650,7 @@ Fixpoint is_nf ne t {struct t} := match t with
 | tRel _ => true
 | tApp t u set => is_nf true t && is_nf false u
 | tApp t _ prop => is_nf true t
-| tNatElim P hz hs n => is_nf false P && is_nf false hz && is_nf false hs && is_nf true n
+| tNatElim _ P hz hs n => is_nf false P && is_nf false hz && is_nf false hs && is_nf true n
 | tEmptyElim set P e => is_nf false P && is_nf true e
 | tEmptyElim prop P _ => is_nf false P
 | tFst t => is_nf true t
@@ -683,7 +683,7 @@ Fixpoint is_wnf ne t {struct t} := match t with
 | tRefl _ A t => negb ne
 | tRel _ => true
 | tApp t u s => is_wnf true t
-| tNatElim P hz hs n => is_wnf true n
+| tNatElim _ P hz hs n => is_wnf true n
 | tEmptyElim set P e => is_wnf true e
 | tEmptyElim prop P e => true
 | tFst t => is_wnf true t

@@ -12,7 +12,7 @@ The theory is specified in [DeclarativeTyping]. Every judgement is annotated wit
 
 - dependent products, with domain and codomain in arbitrary sorts, and η-conversion;
 - dependent sums in `set`, with η-conversion;
-- natural numbers, with elimination into `set`;
+- natural numbers, which can be eliminated into any sort;
 - an empty type in each sort, both of which can be eliminated into any sort;
 - identity types over relevant types, living in either sort. The relevant one has the usual J eliminator. The irrelevant one has a transport operator `tTransport`, which computes as soon as its endpoints are convertible, whatever the equality proof is, in the style of Gilbert et al.;
 - `tSquash`, turning a relevant type into a proposition, which can only be eliminated into `prop`;

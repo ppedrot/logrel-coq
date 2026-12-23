@@ -9,24 +9,24 @@ Section SimpleArrValidity.
 
   Context `{GenericTypingProperties}.
 
-  Lemma simpleArrValid {l Γ Γ' F F' G G'} (VΓ : [||-v Γ ≅ Γ'])
-    (VF : [Γ ||-v< l > F ≅ F' @ set | VΓ ])
-    (VG : [Γ ||-v< l > G ≅ G' @ set | VΓ]) :
-    [Γ ||-v<l> arr F G ≅ arr F' G' @ set | VΓ].
+  Lemma simpleArrValid {l Γ Γ' sF sG F F' G G'} (VΓ : [||-v Γ ≅ Γ'])
+    (VF : [Γ ||-v< l > F ≅ F' @ sF | VΓ ])
+    (VG : [Γ ||-v< l > G ≅ G' @ sG | VΓ]) :
+    [Γ ||-v<l> sarr F sF G ≅ sarr F' sF G' @ sG | VΓ].
   Proof.
     unshelve eapply PiValid; tea.
     erewrite <-2!wk1_ren_on.
     now eapply wk1ValidTy.
   Qed.
 
-  Lemma simple_appValid {Γ Γ' t t' u u' F F' G G' l}
+  Lemma simple_appValid {Γ Γ' t t' u u' sF sG F F' G G' l}
     (VΓ : [||-v Γ ≅ Γ'])
-    {VF : [Γ ||-v<l> F ≅ F' @ set | VΓ]}
-    (VG : [Γ ||-v<l> G ≅ G' @ set | VΓ])
-    (VΠ : [Γ ||-v<l> arr F G ≅ arr F' G' @ set | VΓ])
-    (Vt : [Γ ||-v<l> t ≅ t' : arr F G | _ | VΠ])
+    {VF : [Γ ||-v<l> F ≅ F' @ sF | VΓ]}
+    (VG : [Γ ||-v<l> G ≅ G' @ sG | VΓ])
+    (VΠ : [Γ ||-v<l> sarr F sF G ≅ sarr F' sF G' @ sG | VΓ])
+    (Vt : [Γ ||-v<l> t ≅ t' : sarr F sF G | _ | VΠ])
     (Vu : [Γ ||-v<l> u ≅ u' : F | _ | VF]) :
-    [Γ ||-v<l> tApp t u set ≅ tApp t' u' set : G| _ | VG].
+    [Γ ||-v<l> tApp t u sF ≅ tApp t' u' sF : G| _ | VG].
   Proof.
     unshelve (eapply irrValidTmRfl;[|now eapply appcongValid]).
     1: now eapply irrValidTmRfl.

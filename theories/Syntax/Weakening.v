@@ -418,11 +418,11 @@ Proof. now bsimpl. Qed.
 Lemma wk_up_wk1_ren_on Γ s F s' G (H : term) : H⟨wk_up s F (@wk1 Γ s' G)⟩ = H⟨upRen_term_term ↑⟩.
 Proof. now bsimpl. Qed.
 
-Lemma wk_arr {A B Γ Δ} (ρ : Δ ≤ Γ) : arr A⟨ρ⟩ B⟨ρ⟩ = (arr A B)⟨ρ⟩.
+Lemma wk_arr {A s B Γ Δ} (ρ : Δ ≤ Γ) : sarr A⟨ρ⟩ s B⟨ρ⟩ = (sarr A s B)⟨ρ⟩.
 Proof. now bsimpl. Qed.
 
-Lemma wk_elimSuccHypTy {P Γ Δ} s A (ρ : Δ ≤ Γ) :
-  elimSuccHypTy P⟨wk_up s A ρ⟩ = (elimSuccHypTy P)⟨ρ⟩.
+Lemma wk_elimSuccHypTy {sP P Γ Δ} s A (ρ : Δ ≤ Γ) :
+  elimSuccHypTy sP P⟨wk_up s A ρ⟩ = (elimSuccHypTy sP P)⟨ρ⟩.
 Proof.
   unfold elimSuccHypTy; cbn; f_equal; now bsimpl.
 Qed.

@@ -90,12 +90,12 @@ Section Definitions.
   | wfTermSucc {Γ n} :
     [Γ |- n : tNat @ set] ->
     [Γ |- tSucc n : tNat @ set]
-  | wfTermNatElim {Γ P hz hs n} :
-    [Γ ,, tNat @ set |- P @ set] ->
-    [Γ |- hz : P[tZero..] @ set] ->
-    [Γ |- hs : elimSuccHypTy P @ set] ->
+  | wfTermNatElim {Γ s P hz hs n} :
+    [Γ ,, tNat @ set |- P @ s] ->
+    [Γ |- hz : P[tZero..] @ s] ->
+    [Γ |- hs : elimSuccHypTy s P @ s] ->
     [Γ |- n : tNat @ set] ->
-    [Γ |- tNatElim P hz hs n : P[n..] @ set]
+    [Γ |- tNatElim s P hz hs n : P[n..] @ s]
   | wfTermEmpty {Γ s} :
     [ |- Γ ] ->
     [Γ |- tEmpty s : tSort s @ set]
@@ -314,23 +314,23 @@ Section Definitions.
   | TermSuccCong {Γ} {n n'} :
     [Γ |- n ≅ n' : tNat @ set] ->
     [Γ |- tSucc n ≅ tSucc n' : tNat @ set]
-  | TermNatElimCong {Γ P P' hz hz' hs hs' n n'} :
-    [Γ ,, tNat @ set |- P ≅ P' @ set] ->
-    [Γ |- hz ≅ hz' : P[tZero..] @ set] ->
-    [Γ |- hs ≅ hs' : elimSuccHypTy P @ set] ->
+  | TermNatElimCong {Γ s P P' hz hz' hs hs' n n'} :
+    [Γ ,, tNat @ set |- P ≅ P' @ s] ->
+    [Γ |- hz ≅ hz' : P[tZero..] @ s] ->
+    [Γ |- hs ≅ hs' : elimSuccHypTy s P @ s] ->
     [Γ |- n ≅ n' : tNat @ set] ->
-    [Γ |- tNatElim P hz hs n ≅ tNatElim P' hz' hs' n' : P[n..] @ set]        
-  | TermNatElimZero {Γ P hz hs} :
-    [Γ ,, tNat @ set |- P @ set] ->
-    [Γ |- hz : P[tZero..] @ set] ->
-    [Γ |- hs : elimSuccHypTy P @ set] ->
-    [Γ |- tNatElim P hz hs tZero ≅ hz : P[tZero..] @ set]
-  | TermNatElimSucc {Γ P hz hs n} :
-    [Γ ,, tNat @ set |- P @ set] ->
-    [Γ |- hz : P[tZero..] @ set] ->
-    [Γ |- hs : elimSuccHypTy P @ set] ->
+    [Γ |- tNatElim s P hz hs n ≅ tNatElim s P' hz' hs' n' : P[n..] @ s]        
+  | TermNatElimZero {Γ s P hz hs} :
+    [Γ ,, tNat @ set |- P @ s] ->
+    [Γ |- hz : P[tZero..] @ s] ->
+    [Γ |- hs : elimSuccHypTy s P @ s] ->
+    [Γ |- tNatElim s P hz hs tZero ≅ hz : P[tZero..] @ s]
+  | TermNatElimSucc {Γ s P hz hs n} :
+    [Γ ,, tNat @ set |- P @ s] ->
+    [Γ |- hz : P[tZero..] @ s] ->
+    [Γ |- hs : elimSuccHypTy s P @ s] ->
     [Γ |- n : tNat @ set] ->
-    [Γ |- tNatElim P hz hs (tSucc n) ≅ tApp (tApp hs n set) (tNatElim P hz hs n) set : P[(tSucc n)..] @ set]
+    [Γ |- tNatElim s P hz hs (tSucc n) ≅ tApp (tApp hs n set) (tNatElim s P hz hs n) s : P[(tSucc n)..] @ s]
   | TermEmptyElimCong {Γ s P P' e e' s'} :
     [Γ ,, tEmpty s @ s |- P ≅ P' @ s'] ->
     [Γ |- e ≅ e' : tEmpty s @ s] ->
@@ -529,12 +529,12 @@ Section Definitions.
       [Γ |- a ≅ a' : A @ sA] ->
       [Γ |- tApp n a sA ~ tApp n' a' sA : B[a..] @ sB]
 
-  | neuConvNat {P P' hz hz' hs hs' n n'} :
+  | neuConvNat {s P P' hz hz' hs hs' n n'} :
       [Γ |- n ~ n' : tNat @ set] ->
-      [Γ ,, tNat @ set |- P ≅ P' @ set] ->
-      [Γ |- hz ≅ hz' : P[tZero..] @ set] ->
-      [Γ |- hs ≅ hs' : elimSuccHypTy P @ set] ->
-      [Γ |- tNatElim P hz hs n ~ tNatElim P' hz' hs' n' : P[n..] @ set]
+      [Γ ,, tNat @ set |- P ≅ P' @ s] ->
+      [Γ |- hz ≅ hz' : P[tZero..] @ s] ->
+      [Γ |- hs ≅ hs' : elimSuccHypTy s P @ s] ->
+      [Γ |- tNatElim s P hz hs n ~ tNatElim s P' hz' hs' n' : P[n..] @ s]
 
   | neuConvEmpty {P P' e e' s} :
       [Γ ,, tEmpty set @ set |- P ≅ P' @ s] ->
@@ -733,7 +733,7 @@ Definition termGenData (Γ : context) (t T : term) : Type :=
     | tNat => T = U
     | tZero => T = tNat
     | tSucc n => T = tNat × [Γ |- n : tNat @ set]
-    |  tNatElim P hz hs n =>
+    |  tNatElim _ P hz hs n =>
       [× T = P[n..], [Γ,, tNat @ set |- P], [Γ |- hz : P[tZero..] @ set], [Γ |- hs : elimSuccHypTy P @ set] & [Γ |- n : tNat @ set]]
     | tEmpty _ => T = U
     | tEmptyElim _ P e =>

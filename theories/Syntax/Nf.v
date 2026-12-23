@@ -176,8 +176,8 @@ Proof.
 intros * []; split; eauto using dredalg_emptyPropElim, dnf, dne.
 Qed.
 
-Lemma isNf_tNatElim : forall P P₀ hz hz₀ hs hs₀ t t₀,
-  whne t -> isNf P P₀ -> isNf hz hz₀ -> isNf hs hs₀ -> isNf t t₀ -> isNf (tNatElim P hs hz t) (tNatElim P₀ hs₀ hz₀ t₀).
+Lemma isNf_tNatElim : forall s P P₀ hz hz₀ hs hs₀ t t₀,
+  whne t -> isNf P P₀ -> isNf hz hz₀ -> isNf hs hs₀ -> isNf t t₀ -> isNf (tNatElim s P hs hz t) (tNatElim s P₀ hs₀ hz₀ t₀).
 Proof.
 intros * ? [] [] [] []; split; eauto using dredalg_natElim, dnf, dne, dne_dnf_whne, dredalg_whne.
 Qed.
@@ -456,10 +456,10 @@ intros * [P₀ P₁]; exists (tEmptyElim prop P₀ t) (tEmptyElim prop P₁ t');
 eauto using isNf_tEmptyPropElim, eqnf_tEmptyPropElim.
 Qed.
 
-Lemma eqNf_tNatElim : forall P P' hz hz' hs hs' t t', whne t -> whne t' ->
-  eqNf P P' -> eqNf hz hz' -> eqNf hs hs' -> eqNf t t' -> eqNf (tNatElim P hz hs t) (tNatElim P' hz' hs' t').
+Lemma eqNf_tNatElim : forall s P P' hz hz' hs hs' t t', whne t -> whne t' ->
+  eqNf P P' -> eqNf hz hz' -> eqNf hs hs' -> eqNf t t' -> eqNf (tNatElim s P hz hs t) (tNatElim s P' hz' hs' t').
 Proof.
-intros * ?? [P₀ P₁] [hz₀ hz₁] [hs₀ hs₁] [t₀ t₁]; exists (tNatElim P₀ hz₀ hs₀ t₀) (tNatElim P₁ hz₁ hs₁ t₁);
+intros * ?? [P₀ P₁] [hz₀ hz₁] [hs₀ hs₁] [t₀ t₁]; exists (tNatElim s P₀ hz₀ hs₀ t₀) (tNatElim s P₁ hz₁ hs₁ t₁);
 eauto using isNf_tNatElim, eqnf_tNatElim.
 Qed.
 
@@ -600,6 +600,13 @@ intros [] * ?? HA Hx HP Hhr Hy He; cbn in *; [now apply eqNf_tIdElim|destruct Hh
 split; apply eqNf_tIdElim; eauto using eqNf_refl_l, eqNf_refl_r.
 Qed.
 
+Lemma eqNfAt_tNatElim : forall s s' P P' hz hz' hs hs' t t', whne t -> whne t' ->
+  eqNf P P' -> eqNfAt s hz hz' -> eqNfAt s hs hs' -> eqNf t t' -> eqNfAt s (tNatElim s' P hz hs t) (tNatElim s' P' hz' hs' t').
+Proof.
+intros [] * ?? HP Hhz Hhs Ht; cbn in *; [now apply eqNf_tNatElim|destruct Hhz, Hhs].
+split; apply eqNf_tNatElim; eauto using eqNf_refl_l, eqNf_refl_r.
+Qed.
+
 Lemma eqNfAt_tBoxElim : forall s A A' P P' h h' t t', whne t -> whne t' ->
   eqNf A A' -> eqNf P P' -> eqNfAt s h h' -> eqNf t t' -> eqNfAt s (tBoxElim A P h t) (tBoxElim A' P' h' t').
 Proof.
@@ -687,10 +694,10 @@ intros t u [] ? [t₀] Hu.
 + exists (tApp t₀ u prop); eauto using isNf_tAppProp, dne.
 Qed.
 
-Lemma HNe_tNatElim : forall P hz hs t,
-  whne t -> eqNf P P -> eqNf hz hz -> eqNf hs hs -> HNe t -> HNe (tNatElim P hz hs t).
+Lemma HNe_tNatElim : forall s P hz hs t,
+  whne t -> eqNf P P -> eqNf hz hz -> eqNf hs hs -> HNe t -> HNe (tNatElim s P hz hs t).
 Proof.
-intros * ? [P₀] [hz₀] [hs₀] [t₀]; exists (tNatElim P₀ hz₀ hs₀ t₀); eauto using isNf_tNatElim, dne, isnf_dnf.
+intros * ? [P₀] [hz₀] [hs₀] [t₀]; exists (tNatElim s P₀ hz₀ hs₀ t₀); eauto using isNf_tNatElim, dne, isnf_dnf.
 Qed.
 
 Lemma HNe_tEmptyElim : forall P t, whne t -> eqNf P P -> HNe t -> HNe (tEmptyElim set P t).

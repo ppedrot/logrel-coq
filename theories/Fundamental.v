@@ -532,11 +532,11 @@ Section Fundamental.
     intros * []; unshelve econstructor; tea; now eapply succValid'.
   Qed.
 
-  Lemma FundTmNatElim : forall (Γ : context) (P hz hs n : term),
-    FundTy (Γ,, tNat @ set) P set ->
-    FundTm Γ set P[tZero..] hz ->
-    FundTm Γ set (elimSuccHypTy P) hs ->
-    FundTm Γ set tNat n -> FundTm Γ set P[n..] (tNatElim P hz hs n).
+  Lemma FundTmNatElim : forall (Γ : context) (s : sort) (P hz hs n : term),
+    FundTy (Γ,, tNat @ set) P s ->
+    FundTm Γ s P[tZero..] hz ->
+    FundTm Γ s (elimSuccHypTy s P) hs ->
+    FundTm Γ set tNat n -> FundTm Γ s P[n..] (tNatElim s P hz hs n).
   Proof.
     intros * [] [] [] []; unshelve econstructor; tea.
     2: eapply natElimValid; irrValid.
@@ -569,37 +569,37 @@ Section Fundamental.
     intros * []; unshelve econstructor; tea; now eapply succValid'.
   Qed.
 
-  Lemma FundTmEqNatElimCong : forall (Γ : context)
+  Lemma FundTmEqNatElimCong : forall (Γ : context) (s : sort)
       (P P' hz hz' hs hs' n n' : term),
-    FundTyEq (Γ,, tNat @ set) set P P' ->
-    FundTmEq Γ set P[tZero..] hz hz' ->
-    FundTmEq Γ set (elimSuccHypTy P) hs hs' ->
+    FundTyEq (Γ,, tNat @ set) s P P' ->
+    FundTmEq Γ s P[tZero..] hz hz' ->
+    FundTmEq Γ s (elimSuccHypTy s P) hs hs' ->
     FundTmEq Γ set tNat n n' ->
-    FundTmEq Γ set P[n..] (tNatElim P hz hs n) (tNatElim P' hz' hs' n').
+    FundTmEq Γ s P[n..] (tNatElim s P hz hs n) (tNatElim s P' hz' hs' n').
   Proof.
     intros * [? VP0] [VΓ0] [] []; opector; tea.
     1: unshelve (eapply lrefl, substS; irrValid); eapply natValid.
     unshelve (eapply irrValidTm; [|eapply natElimCongValid]; irrValid); irrValid.
   Qed.
 
-  Lemma FundTmEqNatElimZero : forall (Γ : context) (P hz hs : term),
-    FundTy (Γ,, tNat @ set) P set ->
-    FundTm Γ set P[tZero..] hz ->
-    FundTm Γ set (elimSuccHypTy P) hs ->
-    FundTmEq Γ set P[tZero..] (tNatElim P hz hs tZero) hz.
+  Lemma FundTmEqNatElimZero : forall (Γ : context) (s : sort) (P hz hs : term),
+    FundTy (Γ,, tNat @ set) P s ->
+    FundTm Γ s P[tZero..] hz ->
+    FundTm Γ s (elimSuccHypTy s P) hs ->
+    FundTmEq Γ s P[tZero..] (tNatElim s P hz hs tZero) hz.
   Proof.
     intros * [] [] []; unshelve econstructor; tea.
     2: eapply natElimZeroValid; try irrValid.
     Unshelve. irrValid.
   Qed.
 
-  Lemma FundTmEqNatElimSucc : forall (Γ : context) (P hz hs n : term),
-    FundTy (Γ,, tNat @ set) P set ->
-    FundTm Γ set P[tZero..] hz ->
-    FundTm Γ set (elimSuccHypTy P) hs ->
+  Lemma FundTmEqNatElimSucc : forall (Γ : context) (s : sort) (P hz hs n : term),
+    FundTy (Γ,, tNat @ set) P s ->
+    FundTm Γ s P[tZero..] hz ->
+    FundTm Γ s (elimSuccHypTy s P) hs ->
     FundTm Γ set tNat n ->
-    FundTmEq Γ set P[(tSucc n)..] (tNatElim P hz hs (tSucc n))
-      (tApp (tApp hs n set) (tNatElim P hz hs n) set).
+    FundTmEq Γ s P[(tSucc n)..] (tNatElim s P hz hs (tSucc n))
+      (tApp (tApp hs n set) (tNatElim s P hz hs n) s).
   Proof.
     intros * [] [] [] []; unshelve econstructor; tea.
     2: eapply natElimSuccValid; try irrValid.

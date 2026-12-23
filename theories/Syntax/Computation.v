@@ -27,7 +27,7 @@ Definition tShift (α : term) := tLambda tNat set (tApp α⟨↑⟩ (tSucc (tRel
 
 (* tEval n k v ~ n evaluates to v in k steps *)
 Definition tEval (n k v : term) :=
-  tApp (tNatElim (arr tPNat U)
+  tApp (tNatElim set (arr tPNat U)
     (tLambda tPNat set (tIsVal (tApp (tRel 0) tZero set) v⟨↑⟩))
     (tLambda tNat set (tLambda (arr tPNat U) set (tLambda tPNat set
       (tAnd

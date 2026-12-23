@@ -637,7 +637,7 @@ eapply TermNatElimCong.
     eapply typing_wk; [tea|].
     auto_type.
 + apply TermRefl.
-  change (elimSuccHypTy (arr (arr tNat tNat) U)) with (arr tNat (arr (arr (arr tNat tNat) U) (arr (arr tNat tNat) U))).
+  change (elimSuccHypTy set (arr (arr tNat tNat) U)) with (arr tNat (arr (arr (arr tNat tNat) U) (arr (arr tNat tNat) U))).
   eapply wfTermLam; [auto_type|cbn].
   eapply wfTermLam; [eauto 10 using WfContextDecl, TypingDecl, WfTypeDecl|].
   eapply wfTermLam; [repeat econstructor; tea|].
@@ -865,7 +865,7 @@ Module WeakDeclarativeTypingProperties.
   - intros * []; eauto.
   - intros *; split; now econstructor.
   - intros * [] ?; split; [now constructor|now constructor|now eapply TermAppCong].
-  - intros ???????????? []; split; now econstructor.
+  - intros * ??? []; split; now econstructor.
   - intros ??????? []; split; now econstructor.
   - intros; split; [constructor|constructor|]; now econstructor.
   - intros ????? []; split; now econstructor.

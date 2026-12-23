@@ -60,9 +60,9 @@ Section NatElimValid.
     (VN := natValid (l:=l) VΓ)
     (VΓN := validSnoc VΓ VN).
 
-  Lemma elimSuccHypTyValid {P Q}
-    (VP : [Γ ,, tNat @ set ||-v<l> P ≅ Q @ set| VΓN]) :
-    [Γ ||-v<l> elimSuccHypTy P  ≅ elimSuccHypTy Q @ set | VΓ].
+  Lemma elimSuccHypTyValid {s P Q}
+    (VP : [Γ ,, tNat @ set ||-v<l> P ≅ Q @ s | VΓN]) :
+    [Γ ||-v<l> elimSuccHypTy s P ≅ elimSuccHypTy s Q @ s | VΓ].
   Proof.
     unfold elimSuccHypTy.
     unshelve eapply PiValid.
@@ -73,15 +73,15 @@ Section NatElimValid.
     eapply var0Valid.
   Qed.
 
-  Lemma natElimCongValid {P P' hz hz' hs hs'}
-    (VP : [Γ ,, tNat @ set ||-v<l> P ≅ P' @ set | VΓN ])
+  Lemma natElimCongValid {s P P' hz hz' hs hs'}
+    (VP : [Γ ,, tNat @ set ||-v<l> P ≅ P' @ s | VΓN ])
     (VPz := substS VP (zeroValid VΓ))
     (Vhz : [Γ ||-v<l> hz ≅ hz' : P[tZero..] | VΓ | VPz])
     (Vhs : [Γ ||-v<l> hs ≅ hs' : _ | VΓ | elimSuccHypTyValid VP])
     {n n'}
     (Vn : [Γ ||-v<l> n ≅ n' : tNat | VΓ | VN])
     (VPn := substS VP Vn)
-    : [Γ ||-v<l> tNatElim P hz hs n ≅ tNatElim P' hz' hs' n' : _ | VΓ | VPn].
+    : [Γ ||-v<l> tNatElim s P hz hs n ≅ tNatElim s P' hz' hs' n' : _ | VΓ | VPn].
   Proof.
     pose proof (elimSuccHypTyValid VP).
     constructor; intros; instValid Vσσ'; epose proof (Vuσ := liftSubst' VN Vσσ').
@@ -98,17 +98,17 @@ Section NatElimValid.
   Qed.
 End NatElimValid.
 
-Lemma natElimValid {Γ Γ' l P hz hz' hs hs' n n'}
+Lemma natElimValid {Γ Γ' l s P hz hz' hs hs' n n'}
     (VΓ : [||-v Γ ≅ Γ'])
     (VN := natValid (l:=l) VΓ)
     (VΓN := validSnoc VΓ VN)
-    (VP : [Γ ,, tNat @ set ||-v<l> P @ set | VΓN])
+    (VP : [Γ ,, tNat @ set ||-v<l> P @ s | VΓN])
     (VPz := substS VP (zeroValid VΓ))
     (Vhz : [Γ ||-v<l> hz ≅ hz' : P[tZero..] | VΓ | VPz])
     (Vhs : [Γ ||-v<l> hs ≅ hs' : _ | VΓ | elimSuccHypTyValid VΓ VP])
     (Vn : [Γ ||-v<l> n ≅ n' : _ | VΓ | VN])
     (VPn := substS VP Vn):
-    [Γ ||-v<l> tNatElim P hz hs n : _ | VΓ | VPn].
+    [Γ ||-v<l> tNatElim s P hz hs n : _ | VΓ | VPn].
 Proof. now eapply lrefl, natElimCongValid. Qed.
 
 Section NatElimRedValid.
@@ -116,14 +116,14 @@ Section NatElimRedValid.
     (VΓ : [||-v Γ ≅ Γ'])
     (VN := natValid (l:=l) VΓ)
     (VΓN := validSnoc VΓ VN)
-    { P P' hz hz' hs hs'}
-    (VP : [Γ ,, tNat @ set ||-v<l> P ≅ P' @ set | VΓN ])
+    {s P P' hz hz' hs hs'}
+    (VP : [Γ ,, tNat @ set ||-v<l> P ≅ P' @ s | VΓN ])
     (VPz := substS VP (zeroValid VΓ))
     (Vhz : [Γ ||-v<l> hz ≅ hz' : P[tZero..] | VΓ | VPz])
     (Vhs : [Γ ||-v<l> hs ≅ hs' : _ | VΓ | elimSuccHypTyValid VΓ VP]).
 
   Lemma natElimZeroValid  :
-    [Γ ||-v<l> tNatElim P hz hs tZero ≅ hz : _ | VΓ | VPz].
+    [Γ ||-v<l> tNatElim s P hz hs tZero ≅ hz : _ | VΓ | VPz].
   Proof.
     eapply redSubstValid. 2: now eapply lrefl.
     constructor; intros; cbn; rewrite singleSubstComm'.
@@ -136,7 +136,7 @@ Section NatElimRedValid.
   Lemma natElimSuccValid {n}
     (Vn : [Γ ||-v<l> n : tNat | VΓ | VN])
     (VPSn := substS VP (succValid _ Vn)) :
-    [Γ ||-v<l> tNatElim P hz hs (tSucc n) ≅ tApp (tApp hs n set) (tNatElim P hz hs n) set : _ | VΓ | VPSn].
+    [Γ ||-v<l> tNatElim s P hz hs (tSucc n) ≅ tApp (tApp hs n set) (tNatElim s P hz hs n) s : _ | VΓ | VPSn].
   Proof.
     eapply redSubstValid.
     * constructor; intros; rewrite singleSubstComm'.

@@ -32,11 +32,12 @@ Inductive sim : term -> term -> Set :=
 | sim_nat : [tNat ⇉ tNat]
 | sim_zero : [tZero ⇉ tZero]
 | sim_succ {t t'} : [t ⇉ t'] -> [tSucc t ⇉ tSucc t']
-| sim_natelim {P P' hz hz' hs hs' t t'} :
-  [P ⇉ P'] -> [hz ⇉ hz'] -> [hs ⇉ hs'] -> [t ⇉ t'] -> [tNatElim P hz hs t ⇉ tNatElim P' hz' hs' t']
-| sim_natelimzero {P hz hz' hs} : [hz ⇉ hz'] -> [tNatElim P hz hs tZero ⇉ hz']
+| sim_natelim {s P P' hz hz' hs hs' t t'} :
+  [P ⇉ P'] -> [hz ⇉ hz'] -> [hs ⇉ hs'] -> [t ⇉ t'] -> [tNatElim s P hz hs t ⇉ tNatElim s P' hz' hs' t']
+| sim_natelimzero {s P hz hz' hs} : [hz ⇉ hz'] -> [tNatElim s P hz hs tZero ⇉ hz']
+(* In [prop] the recursive call is irrelevant, but relevant terms only eliminate into [set]. *)
 | sim_natelimsucc {P P' hz hz' hs hs' t t'} : [P ⇉ P'] -> [hz ⇉ hz'] -> [hs ⇉ hs'] -> [t ⇉ t'] ->
-  [tNatElim P hz hs (tSucc t) ⇉ tApp (tApp hs' t' set) (tNatElim P' hz' hs' t') set]
+  [tNatElim set P hz hs (tSucc t) ⇉ tApp (tApp hs' t' set) (tNatElim set P' hz' hs' t') set]
 | sim_empty {s} : [tEmpty s ⇉ tEmpty s]
 | sim_emptyelim {P P' t t'} : [P ⇉ P'] -> [t ⇉ t'] -> [tEmptyElim set P t ⇉ tEmptyElim set P' t']
 | sim_emptypropelim {P P' t} : [P ⇉ P'] -> [tEmptyElim prop P t ⇉ tEmptyElim prop P' t]
@@ -211,9 +212,9 @@ inversion Ht; subst.
 eapply IHr, sim_subst1; tea.
 Qed.
 
-Lemma simNf_tNatElim_zero : forall P hz hs t r t',
+Lemma simNf_tNatElim_zero : forall s P hz hs t r t',
   [t ↓ tZero] -> simAt false t tZero -> simAt deep hz r ->
-  [tNatElim P hz hs t ⇉ t'] -> simNf deep r t'.
+  [tNatElim s P hz hs t ⇉ t'] -> simNf deep r t'.
 Proof.
 intros * Ht IHt IHr H; inversion H; subst.
 + match goal with Ht : [t ⇉ _] |- _ => simred IHt Ht end.
@@ -225,8 +226,8 @@ intros * Ht IHt IHr H; inversion H; subst.
 Qed.
 
 Lemma simNf_tNatElim_succ : forall P hz hs t t₀ r t',
-  [t ↓ tSucc t₀] -> simAt false t (tSucc t₀) -> simAt deep (tApp (tApp hs t₀ set) (tNatElim P hz hs t₀) set) r ->
-  [tNatElim P hz hs t ⇉ t'] -> simNf deep r t'.
+  [t ↓ tSucc t₀] -> simAt false t (tSucc t₀) -> simAt deep (tApp (tApp hs t₀ set) (tNatElim set P hz hs t₀) set) r ->
+  [tNatElim set P hz hs t ⇉ t'] -> simNf deep r t'.
 Proof.
 intros * Ht IHt IHr H; inversion H; subst.
 + match goal with Ht : [t ⇉ _] |- _ => simred IHt Ht end.
@@ -363,6 +364,7 @@ Lemma bigstep_sim : forall deep t r, bigstep deep t r -> forall γ, relevant γ 
 Proof.
 induction 1; intros γ Hγ t' Ht'.
 all: cbn in Hγ; splits; try contradiction.
+all: try match goal with H : ?s = set |- _ => is_var s; subst s end.
 (* Instantiate the induction hypotheses *)
 all: repeat match goal with
 | H : bigstep _ ?t ?r, Hγ : relevant ?γ ?t |- _ =>
@@ -386,7 +388,7 @@ all: try (
 (* Redexes *)
 all: try match type of Ht' with
 | [tApp _ _ _ ⇉ _] => solve [eapply simNf_tApp_lambda; [..|exact Ht']; tea; intros ->; cbn in *; tea]
-| [tNatElim _ _ _ _ ⇉ _] => solve [eapply simNf_tNatElim_zero; [..|exact Ht']; tea|eapply simNf_tNatElim_succ; [..|exact Ht']; tea]
+| [tNatElim _ _ _ _ _ ⇉ _] => solve [eapply simNf_tNatElim_zero; [..|exact Ht']; tea|eapply simNf_tNatElim_succ; [..|exact Ht']; tea]
 | [tFst _ ⇉ _] => solve [eapply simNf_tFst_pair; [..|exact Ht']; tea]
 | [tSnd _ ⇉ _] => solve [eapply simNf_tSnd_pair; [..|exact Ht']; tea]
 | [tIdElim _ _ _ _ _ _ ⇉ _] => solve [eapply simNf_tIdElim_refl; [..|exact Ht']; tea]

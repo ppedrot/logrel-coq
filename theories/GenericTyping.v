@@ -306,12 +306,12 @@ Section GenericTyping.
     ty_succ {Γ n} :
         [Γ |- n : tNat @ set] ->
         [Γ |- tSucc n : tNat @ set] ;
-    ty_natElim {Γ P hz hs n} :
-      [Γ ,, tNat @ set |- P @ set ] ->
-      [Γ |- hz : P[tZero..] @ set] ->
-      [Γ |- hs : elimSuccHypTy P @ set] ->
+    ty_natElim {Γ s P hz hs n} :
+      [Γ ,, tNat @ set |- P @ s ] ->
+      [Γ |- hz : P[tZero..] @ s] ->
+      [Γ |- hs : elimSuccHypTy s P @ s] ->
       [Γ |- n : tNat @ set] ->
-      [Γ |- tNatElim P hz hs n : P[n..] @ set] ;
+      [Γ |- tNatElim s P hz hs n : P[n..] @ s] ;
     ty_empty {Γ s} :
         [|-Γ] ->
         [Γ |- tEmpty s : tSort s @ set] ;
@@ -549,12 +549,12 @@ Section GenericTyping.
       [ Γ |- f ~ g : tProd A sA B @ sB ] ->
       [ Γ |- t ≅ u : A @ sA ] ->
       [ Γ |- tApp f t sA ~ tApp g u sA : B[t..] @ sB ] ;
-    convneu_natElim {Γ P P' hz hz' hs hs' n n'} :
-        [Γ ,, tNat @ set |- P ≅ P' @ set] ->
-        [Γ |- hz ≅ hz' : P[tZero..] @ set] ->
-        [Γ |- hs ≅ hs' : elimSuccHypTy P @ set] ->
+    convneu_natElim {Γ s P P' hz hz' hs hs' n n'} :
+        [Γ ,, tNat @ set |- P ≅ P' @ s] ->
+        [Γ |- hz ≅ hz' : P[tZero..] @ s] ->
+        [Γ |- hs ≅ hs' : elimSuccHypTy s P @ s] ->
         [Γ |- n ~ n' : tNat @ set] ->
-        [Γ |- tNatElim P hz hs n ~ tNatElim P' hz' hs' n' : P[n..] @ set] ;
+        [Γ |- tNatElim s P hz hs n ~ tNatElim s P' hz' hs' n' : P[n..] @ s] ;
     convneu_emptyElim {Γ P P' e e' s} :
         [Γ ,, tEmpty set @ set |- P ≅ P' @ s] ->
         [Γ |- e ~ e' : tEmpty set @ set] ->
@@ -669,27 +669,27 @@ Section GenericTyping.
       [ Γ ,, A @ sA |- t : B @ sB ] ->
       [ Γ |- u : A @ sA ] ->
       [ Γ |- tApp (tLambda A sA t) u sA ⤳* t[u..] : B[u..] @ sB ] ;
-    redtm_natElimZero {Γ P hz hs} :
-        [Γ ,, tNat @ set |- P @ set ] ->
-        [Γ |- hz : P[tZero..] @ set] ->
-        [Γ |- hs : elimSuccHypTy P @ set] ->
-        [Γ |- tNatElim P hz hs tZero ⤳* hz : P[tZero..] @ set] ;
-    redtm_natElimSucc {Γ P hz hs n} :
-        [Γ ,, tNat @ set |- P @ set ] ->
-        [Γ |- hz : P[tZero..] @ set] ->
-        [Γ |- hs : elimSuccHypTy P @ set] ->
+    redtm_natElimZero {Γ s P hz hs} :
+        [Γ ,, tNat @ set |- P @ s ] ->
+        [Γ |- hz : P[tZero..] @ s] ->
+        [Γ |- hs : elimSuccHypTy s P @ s] ->
+        [Γ |- tNatElim s P hz hs tZero ⤳* hz : P[tZero..] @ s] ;
+    redtm_natElimSucc {Γ s P hz hs n} :
+        [Γ ,, tNat @ set |- P @ s ] ->
+        [Γ |- hz : P[tZero..] @ s] ->
+        [Γ |- hs : elimSuccHypTy s P @ s] ->
         [Γ |- n : tNat @ set] ->
-        [Γ |- tNatElim P hz hs (tSucc n) ⤳* tApp (tApp hs n set) (tNatElim P hz hs n) set : P[(tSucc n)..] @ set] ;
+        [Γ |- tNatElim s P hz hs (tSucc n) ⤳* tApp (tApp hs n set) (tNatElim s P hz hs n) s : P[(tSucc n)..] @ s] ;
     redtm_app {Γ A sA B sB f f' t} :
       [ Γ |- f ⤳* f' : tProd A sA B @ sB ] ->
       [ Γ |- t : A @ sA ] ->
       [ Γ |- tApp f t sA ⤳* tApp f' t sA : B[t..] @ sB ];
-    redtm_natelim {Γ P hz hs n n'} :
-      [ Γ,, tNat @ set |- P @ set ] ->
-      [ Γ |- hz : P[tZero..] @ set ] ->
-      [ Γ |- hs : elimSuccHypTy P @ set ] ->
+    redtm_natelim {Γ s P hz hs n n'} :
+      [ Γ,, tNat @ set |- P @ s ] ->
+      [ Γ |- hz : P[tZero..] @ s ] ->
+      [ Γ |- hs : elimSuccHypTy s P @ s ] ->
       [ Γ |- n ⤳* n' : tNat @ set ] ->
-      [ Γ |- tNatElim P hz hs n ⤳* tNatElim P hz hs n' : P[n..] @ set ];
+      [ Γ |- tNatElim s P hz hs n ⤳* tNatElim s P hz hs n' : P[n..] @ s ];
     redtm_emptyelim {Γ P n n' s} :
       [ Γ,, tEmpty set @ set |- P @ s ] ->
       [ Γ |- n ⤳* n' : tEmpty set @ set ] ->
@@ -1193,11 +1193,11 @@ Section GenericConsequences.
     gen_typing.
   Qed.
 
-  Lemma redtmwf_natElimZero {Γ P hz hs} :
-    [Γ ,, tNat @ set |- P @ set ] ->
-    [Γ |- hz : P[tZero..] @ set] ->
-    [Γ |- hs : elimSuccHypTy P @ set] ->
-    [Γ |- tNatElim P hz hs tZero :⤳*: hz : P[tZero..] @ set].
+  Lemma redtmwf_natElimZero {Γ s P hz hs} :
+    [Γ ,, tNat @ set |- P @ s ] ->
+    [Γ |- hz : P[tZero..] @ s] ->
+    [Γ |- hs : elimSuccHypTy s P @ s] ->
+    [Γ |- tNatElim s P hz hs tZero :⤳*: hz : P[tZero..] @ s].
   Proof.
     intros ???; constructor; tea; gen_typing.
   Qed.
@@ -1834,7 +1834,7 @@ apply ty_and; [apply ty_isNil|].
 Qed.
 
 Lemma ty_evalBranchSucc : forall Γ,
-  [|- Γ] -> [Γ |- tEvalBranchSucc : elimSuccHypTy (arr tPNat U) @ set].
+  [|- Γ] -> [Γ |- tEvalBranchSucc : elimSuccHypTy set (arr tPNat U) @ set].
 Proof.
 intros. unfold tEvalBranchSucc.
 assert [Γ |- tNat @ set] by gen_typing.

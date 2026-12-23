@@ -59,17 +59,19 @@ Arguments ren1 {_ _ _}%_type_scope {Ren1} _ !_/.
 Arguments Ren_term _ _ /.
 Arguments Ren1_subst {_ _ _} _ _/.
 
+(** Non-dependent arrow, with a domain of arbitrary sort *)
+Notation sarr A s B := (tProd A s B⟨↑⟩).
 (** Relevant arrow *)
-Notation arr A B := (tProd A set B⟨↑⟩).
+Notation arr A B := (sarr A set B).
 Notation comp A f g := (tLambda A set (tApp f⟨↑⟩ (tApp g⟨↑⟩ (tRel 0) set) set)).
 Notation idterm A  := (tLambda A set (tRel 0)).
 
-Lemma arr_ren1 {A B} : forall ρ, (arr A B)⟨ρ⟩ = arr A⟨ρ⟩ B⟨ρ⟩.
+Lemma arr_ren1 {A s B} : forall ρ, (sarr A s B)⟨ρ⟩ = sarr A⟨ρ⟩ s B⟨ρ⟩.
 Proof.
   now asimpl.
 Qed.
 
-Lemma subst_arr A B σ : (arr A B)[σ] = arr A[σ] B[σ].
+Lemma subst_arr A s B σ : (sarr A s B)[σ] = sarr A[σ] s B[σ].
 Proof. now asimpl. Qed.
 
 Lemma subst_prod X s Y σ : (tProd X s Y)[σ] = tProd X[σ] s Y[up_term_term σ].
@@ -110,8 +112,9 @@ Qed.
 Lemma liftSubst_scons_eq {t u v: term} σ : t[u]⇑[v .: σ] = t[u[v .: σ] .: σ].
 Proof. now asimpl. Qed.
 
-Definition elimSuccHypTy P :=
-  tProd tNat set (arr P P[tSucc (tRel 0)]⇑).
+(** Type of the successor branch of [tNatElim s P], where [s] is the sort of [P] *)
+Definition elimSuccHypTy s P :=
+  tProd tNat set (sarr P s P[tSucc (tRel 0)]⇑).
 
 (** Type of the branch of [tSquashElim A P] *)
 Definition elimInhabitsHypTy A P :=

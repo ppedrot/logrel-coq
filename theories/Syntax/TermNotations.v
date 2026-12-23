@@ -48,7 +48,7 @@ Notation "'λ' x .. y , p" := (tLambda x set ( .. (tLambda y set p) ..))
 Notation "'ℕ'" := tNat (in custom mltt at level 0).
 Notation "0" := tZero (in custom mltt at level 0).
 Notation "n '.+1'" := (tSucc n) (in custom mltt at level 1).
-Notation "'indℕ' P hz hs n" := (tNatElim P hz hs n) (in custom mltt at level 1, P, hz, hs, n at level 0).
+Notation "'indℕ' P hz hs n" := (tNatElim set P hz hs n) (in custom mltt at level 1, P, hz, hs, n at level 0).
 
 Notation "n '.+2'" := (tSucc (tSucc n)) (in custom mltt at level 1).
 Notation "n '.+3'" := (tSucc (tSucc (tSucc n))) (in custom mltt at level 1).

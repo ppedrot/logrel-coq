@@ -263,7 +263,7 @@ all: repeat match goal with H : HNe _ × HNe _ |- _ => destruct H end; tea.
 + split; apply HNe_tRel.
 + now apply eqNfAt_tApp.
 + split; apply HNe_tApp; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
-+ now apply eqNf_tNatElim.
++ now apply eqNfAt_tNatElim.
 + split; apply HNe_tNatElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.
 + now apply eqNf_eqNfAt, eqNf_tEmptyElim.
 + split; apply HNe_tEmptyElim; eauto using eqNf_refl_l, eqNf_refl_r, eqNfAt_refl_l, eqNfAt_refl_r.

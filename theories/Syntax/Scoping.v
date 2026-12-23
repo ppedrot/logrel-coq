@@ -17,8 +17,8 @@ Fixpoint sscoped (γ : list sort) (s : sort) (t : term) {struct t} : Prop := mat
 | tLambda A s' t => sscoped γ set A /\ sscoped (s' :: γ) s t
 | tApp t u s' => sscoped γ s t /\ sscoped γ s' u
 | tSucc t => s = set /\ sscoped γ set t
-| tNatElim P hz hs t =>
-  s = set /\ sscoped (set :: γ) set P /\ sscoped γ set hz /\ sscoped γ set hs /\ sscoped γ set t
+| tNatElim s' P hz hs t =>
+  s = s' /\ sscoped (set :: γ) set P /\ sscoped γ s' hz /\ sscoped γ s' hs /\ sscoped γ set t
 | tEmptyElim s' P t => sscoped (s' :: γ) set P /\ sscoped γ s' t
 | tSig A B => s = set /\ sscoped γ set A /\ sscoped (set :: γ) set B
 | tPair A B a b => s = set /\ sscoped γ set A /\ sscoped (set :: γ) set B /\ sscoped γ set a /\ sscoped γ set b
@@ -118,7 +118,7 @@ Fixpoint strip (t : term) := match t with
 | tLambda A s t => tLambda U s (strip t)
 | tApp t u s => tApp (strip t) (erase_arg s (strip u)) s
 | tSucc t => tSucc (strip t)
-| tNatElim P hz hs t => tNatElim (strip P) (strip hz) (strip hs) (strip t)
+| tNatElim s P hz hs t => tNatElim s (strip P) (strip hz) (strip hs) (strip t)
 | tEmptyElim s P t => tEmptyElim s (strip P) (erase_arg s (strip t))
 | tPair A B a b => tPair U U (strip a) (strip b)
 | tFst t => tFst (strip t)
@@ -235,7 +235,7 @@ Fixpoint relevant (γ : list sort) (t : term) {struct t} : Prop := match t with
 | tLambda A s t => A = U /\ relevant (s :: γ) t
 | tApp t u s => relevant γ t /\ match s with set => relevant γ u | prop => u = U end
 | tSucc t => relevant γ t
-| tNatElim P hz hs t => relevant (set :: γ) P /\ relevant γ hz /\ relevant γ hs /\ relevant γ t
+| tNatElim s P hz hs t => s = set /\ relevant (set :: γ) P /\ relevant γ hz /\ relevant γ hs /\ relevant γ t
 | tEmptyElim s P t => relevant (s :: γ) P /\ match s with set => relevant γ t | prop => t = U end
 | tSig A B => relevant γ A /\ relevant (set :: γ) B
 | tPair A B a b => A = U /\ B = U /\ relevant γ a /\ relevant γ b
@@ -343,7 +343,7 @@ Qed.
 Lemma strip_red1 : forall deep t u, @OneRedAlg deep t u ->
   forall γ, sscoped γ set t -> @OneRedAlg deep (strip t) (strip u).
 Proof.
-intros deep t u Hr; induction Hr; intros γ Ht; cbn in *; splits; try discriminate.
+intros deep t u Hr; induction Hr; intros γ Ht; cbn in *; splits; try discriminate; subst; cbn.
 all: try now (constructor; eauto using dnf_strip, dne_strip, whne_strip).
 all: try now (constructor; eauto using dnf_strip, dne_strip, whne_strip; now intros ?%eqnf_strip_rev).
 + erewrite strip_beta; [constructor|tea].
